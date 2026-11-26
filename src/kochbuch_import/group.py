@@ -1,12 +1,12 @@
-"""Turn analysed pages into recipes: text pages, continuations and the matching dish photo.
+"""Analysierte Seiten zu Rezepten zusammenfassen: Textseiten, Fortsetzungen und das passende Foto.
 
-The photos are in roughly but not reliably page order, and dish photo pages often have no
-printed page number. Evidence used, strongest first:
-1. printed page numbers (text pages, continuations, duplicates)
-2. a title printed on the photo page
-3. the vision model comparing the photo with nearby recipes' ingredients
-4. closeness in time (photographed right before/after its recipe page)
-5. a gap in the page numbers next to the recipe (where an unnumbered photo page would sit)
+Die Fotos liegen ungefähr, aber nicht verlässlich in Seitenreihenfolge, und Bildseiten haben oft
+keine gedruckte Seitenzahl. Verwendete Hinweise, der stärkste zuerst:
+1. gedruckte Seitenzahlen (Textseiten, Fortsetzungen, Doppelaufnahmen)
+2. ein auf der Bildseite gedruckter Titel
+3. das Bildmodell vergleicht das Foto mit den Zutaten benachbarter Rezepte
+4. zeitliche Nähe (direkt vor/nach der Rezeptseite fotografiert)
+5. eine Lücke in den Seitenzahlen neben dem Rezept (dort säße eine Bildseite ohne Seitenzahl)
 """
 
 from collections import Counter
@@ -15,7 +15,7 @@ from difflib import SequenceMatcher
 
 from .vision import Vision
 
-TIME_WINDOW = 4  # photo pages are matched against recipes at most this many shots away
+TIME_WINDOW = 4  # Bildseiten werden nur mit Rezepten verglichen, die höchstens so viele Aufnahmen entfernt sind
 MAX_CANDIDATES = 5
 AUTO_MAX_DISTANCE = 2
 TITLE_MATCH_RATIO = 0.8
@@ -23,7 +23,7 @@ TITLE_MATCH_RATIO = 0.8
 
 @dataclass
 class Page:
-    label: str  # "P001", in time order - what the review page and CSV show
+    label: str  # "P001", in Aufnahmereihenfolge - so zeigen es Prüfseite und CSV
     asset_id: str
     taken_at: str
     preview: str
@@ -65,7 +65,7 @@ class Recipe:
 class Result:
     recipes: list[Recipe]
     unassigned_photos: list[dict]
-    duplicates: dict[str, str]  # label -> label of the page kept
+    duplicates: dict[str, str]  # Label -> Label der behaltenen Seite
     other_pages: list[str]
     missing_page_numbers: list[int]
     photo_page_count: int
@@ -82,7 +82,7 @@ def _title_ratio(a: str, b: str) -> float:
 
 
 def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
-    """Same printed number and type twice = the page was photographed again; keep the last shot."""
+    """Gleiche Seitenzahl und gleicher Typ zweimal = Seite neu fotografiert; die letzte Aufnahme bleibt."""
     last_shot: dict[tuple[int, str], Page] = {}
     for page in pages:
         if page.number is not None and page.type != "dish_photo":
@@ -128,7 +128,7 @@ def _build_recipes(pages: list[Page]) -> list[Recipe]:
 
 
 def _attach_continuations(pages: list[Page], recipes: list[Recipe]) -> list[Page]:
-    """Returns continuation pages that could not be attached."""
+    """Gibt die Fortsetzungsseiten zurück, die keinem Rezept zugeordnet werden konnten."""
     by_number = {r.page_number: r for r in recipes if r.page_number is not None}
     orphans = []
     for page in pages:
@@ -144,7 +144,7 @@ def _attach_continuations(pages: list[Page], recipes: list[Recipe]) -> list[Page
             owner.flag(f"Fortsetzung {page.label} nur nach Aufnahmezeit zugeordnet")
         owner.text_pages.append(page.label)
         if owner.page_number is not None and page.number is not None:
-            by_number[page.number] = owner  # a third page continues from this one
+            by_number[page.number] = owner  # eine dritte Seite kann hieran anschließen
     return orphans
 
 

@@ -3,15 +3,15 @@ python = "3.13.18"
 uv     = "0.13.10"
 
 [settings]
-# Activate uv's .venv in the shell so `kochbuch`, `pytest` and `ruff` work without `uv run`
+# uv-.venv in der Shell aktivieren, damit `kochbuch`, `pytest` und `ruff` ohne `uv run` gehen
 python.uv_venv_auto = true
 
 [tasks.setup]
-description = "Install tools and Python dependencies"
+description = "Tools und Python-Abhängigkeiten installieren"
 run = ["mise install", "uv sync"]
 
 [tasks.test]
-description = "Offline tests (no API calls)"
+description = "Offline-Tests (keine API-Aufrufe)"
 run = "uv run pytest -q"
 
 [tasks."lint:ruff"]
@@ -23,13 +23,13 @@ description = "ruff format --check"
 run = "uv run ruff format --check ."
 
 [tasks.lint]
-description = "Run every lint task"
+description = "Alle Lint-Tasks ausführen"
 depends = ["lint:*"]
 
 [tasks.check]
-description = "Tests + lint (run before every commit)"
+description = "Tests + Lint (vor jedem Commit)"
 depends = ["test", "lint"]
 
 [tasks.fmt]
-description = "Auto-fix ruff findings and format"
+description = "ruff-Befunde automatisch beheben und formatieren"
 run = ["uv run ruff check --fix .", "uv run ruff format ."]

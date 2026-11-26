@@ -1,7 +1,7 @@
 [project]
 name = "kochbuch-import"
 version = "0.1.0"
-description = "Import photographed cookbook pages from Immich into Mealie"
+description = "Abfotografierte Kochbuchseiten aus Immich nach Mealie importieren"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

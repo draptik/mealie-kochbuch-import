@@ -1,4 +1,7 @@
-"""Calls to the vision model: classify a page, and pick the recipe a dish photo belongs to."""
+"""Anfragen ans Bildmodell: Seite einordnen und das Rezept zu einem Foto auswählen.
+
+Die Prompts bleiben Englisch - das Modell folgt ihnen so am zuverlässigsten.
+"""
 
 import base64
 import json

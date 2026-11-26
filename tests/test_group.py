@@ -1,4 +1,4 @@
-"""Offline test of the grouping logic with a fake vision model (no API calls)."""
+"""Offline-Test der Zuordnungslogik mit einem Fake-Bildmodell (keine API-Aufrufe)."""
 
 from pathlib import Path
 
@@ -18,7 +18,7 @@ def analysis(page_type, number, titles=(), ingredients=(), continues=False):
 
 
 class FakeVision:
-    """Always picks the closest candidate with high confidence."""
+    """Wählt immer den nächstgelegenen Kandidaten mit hoher Sicherheit."""
 
     def __init__(self):
         self.calls = []
@@ -28,19 +28,19 @@ class FakeVision:
         return {"choice": 0, "confidence": "high", "reason": "fake", "_usage": {"input_tokens": 100}}
 
 
-# Time order of the shots; P006 is a retake of page 47 (P004).
+# Aufnahmereihenfolge; P006 ist eine zweite Aufnahme von Seite 47 (P004).
 RAW = [
-    analysis("other", None),  # P001 foreword
+    analysis("other", None),  # P001 Vorwort
     analysis("dish_photo", None),  # P002 -> Linsensuppe (model)
     analysis("recipe", 45, ["Linsensuppe"], ["Linsen"]),  # P003
-    analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"]),  # P004 duplicate
+    analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"]),  # P004 Doppelaufnahme
     analysis("dish_photo", None),  # P005 -> Zitronenkuchen (model)
     analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"]),  # P006
     analysis("recipe", 48, ["Gulasch"], ["Rind"], continues=True),  # P007
     analysis("continuation", 49),  # P008 -> Gulasch
     analysis("dish_photo", None, ["Gulasch"]),  # P009 -> Gulasch (title)
     analysis("recipe_with_photo", 51, ["Salat"], ["Gurke"]),  # P010
-    analysis("dish_photo", None),  # P011 no open recipe nearby
+    analysis("dish_photo", None),  # P011 kein offenes Rezept in der Nähe
 ]
 
 
@@ -61,7 +61,7 @@ def test_assignment():
     assert (by_title["Gulasch"].photo_page, by_title["Gulasch"].photo_method) == ("P009", "title")
     assert (by_title["Salat"].photo_page, by_title["Salat"].photo_method) == ("P010", "same_page")
     assert all(r.status == "ok" for r in result.recipes)
-    assert len(vision.calls) == 2  # titled photo needs no model call
+    assert len(vision.calls) == 2  # Foto mit Titel braucht keine Modellanfrage
 
 
 def test_leftovers_duplicates_gaps():
@@ -77,4 +77,4 @@ def test_review_output(tmp_path):
     review.write_html(result, {p.label: p for p in pages}, "Test", tmp_path / "review.html")
     review.write_csv(result, tmp_path / "recipes.csv")
     assert "Zitronenkuchen" in (tmp_path / "review.html").read_text()
-    assert (tmp_path / "recipes.csv").read_text().count("\n") == 5  # header + 4 recipes
+    assert (tmp_path / "recipes.csv").read_text().count("\n") == 5  # Kopfzeile + 4 Rezepte

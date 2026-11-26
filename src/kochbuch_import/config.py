@@ -1,4 +1,4 @@
-"""Settings from environment variables, with an optional .env file in the working directory."""
+"""Einstellungen aus Umgebungsvariablen, optional aus einer .env im Arbeitsverzeichnis."""
 
 import os
 import re
@@ -29,7 +29,7 @@ def load_settings() -> Settings:
     _load_dotenv(Path(".env"))
     missing = [k for k in ("IMMICH_URL", "IMMICH_API_KEY") if not os.environ.get(k)]
     if missing:
-        raise SystemExit(f"Missing settings: {', '.join(missing)} (see .env.example)")
+        raise SystemExit(f"Fehlende Einstellungen: {', '.join(missing)} (siehe .env.example)")
     return Settings(
         immich_url=os.environ["IMMICH_URL"].rstrip("/"),
         immich_api_key=os.environ["IMMICH_API_KEY"],

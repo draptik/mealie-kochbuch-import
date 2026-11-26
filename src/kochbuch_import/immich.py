@@ -1,4 +1,4 @@
-"""Read-only access to Immich (API v3): albums, their assets and preview images."""
+"""Lesezugriff auf Immich (API v3): Alben, ihre Assets und Vorschaubilder."""
 
 from pathlib import Path
 
@@ -24,11 +24,11 @@ class Immich:
     def find_album(self, name: str) -> dict:
         matches = [a for a in self.albums() if a["albumName"] == name]
         if len(matches) != 1:
-            raise SystemExit(f"Expected exactly one album named {name!r}, found {len(matches)}")
+            raise SystemExit(f"Genau ein Album {name!r} erwartet, gefunden: {len(matches)}")
         return matches[0]
 
     def album_assets(self, album_id: str) -> list[dict]:
-        """All images of the album, oldest first."""
+        """Alle Bilder des Albums, älteste zuerst."""
         assets: list[dict] = []
         body: dict = {
             "filter": {"albumIds": {"any": [album_id]}},
@@ -46,7 +46,7 @@ class Immich:
             body["cursor"] = page["nextCursor"]
 
     def download_preview(self, asset_id: str, target_stem: Path) -> Path:
-        """Save Immich's preview rendition (about 1440 px, already rotated upright)."""
+        """Speichert Immichs Vorschaubild (ca. 1440 px, bereits richtig gedreht)."""
         response = self._http.get(f"/assets/{asset_id}/thumbnail", params={"size": "preview"})
         response.raise_for_status()
         content_type = response.headers.get("content-type", "image/jpeg").split(";")[0]

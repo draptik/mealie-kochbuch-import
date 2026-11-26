@@ -1,4 +1,4 @@
-"""Write the review page (review.html) and the editable assignment list (recipes.csv)."""
+"""Schreibt die Prüfseite (review.html) und die bearbeitbare Zuordnungsliste (recipes.csv)."""
 
 import csv
 import html
@@ -7,6 +7,14 @@ from pathlib import Path
 from .group import Page, Result
 
 CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons"]
+
+# Anzeige von Recipe.photo_method auf der Prüfseite
+PHOTO_METHODS = {
+    "same_page": "gleiche Seite",
+    "title": "Titel",
+    "model": "Bildmodell",
+    "manual": "Hand",
+}
 
 STYLE = """
 :root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --warn:#b25000; --ok:#1a7f37; }
@@ -69,7 +77,9 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
             figures.append(_figure(pages[r.photo_page], "photo"))
         reasons = "".join(f"<li>{html.escape(x)}</li>" for x in r.reasons)
         page = f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
-        method = f" · Foto per {r.photo_method}" if r.photo_method else " · kein Foto"
+        method = (
+            f" · Foto per {PHOTO_METHODS.get(r.photo_method, r.photo_method)}" if r.photo_method else " · kein Foto"
+        )
         parts.append(
             f"<div class='card {r.status}'><div class='meta'><span class='id'>{r.id}</span><br>"
             f"<b>{html.escape(r.title)}</b><br>{page}{method}"

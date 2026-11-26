@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run  - see README.md."""
+"""kochbuch albums | fetch | analyze | group | run  - siehe README.md."""
 
 import argparse
 import hashlib
@@ -12,7 +12,7 @@ from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .vision import Vision
 
-# USD per 1M tokens, for the cost estimate only (gpt-6-luna list price)
+# USD pro 1 Mio. Tokens, nur für die Kostenschätzung (Listenpreis gpt-6-luna)
 PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
 PRICE_OUT = float(os.environ.get("PRICE_OUTPUT_PER_M", "0.50"))
 
@@ -78,7 +78,7 @@ def cmd_analyze(settings: Settings, args) -> None:
 
 
 class CachedVision:
-    """Remembers photo matches so re-running `group` after an analysis fix costs nothing extra."""
+    """Merkt sich Foto-Zuordnungen, damit ein erneutes `group` nach einer Analysekorrektur nichts extra kostet."""
 
     def __init__(self, vision: Vision, cache_file: Path):
         self._vision, self._file = vision, cache_file
