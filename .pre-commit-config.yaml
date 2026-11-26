@@ -1,0 +1,27 @@
+# Git-Hooks für dieses Repository.
+# Einrichten:      mise run setup   (bzw. nur die Hooks: mise run hooks)
+# Manuell prüfen:  mise run check
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  # Lint und Formatierung (Versionen aus uv.lock). Tests laufen mit `mise run check`.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format --check
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+
+      - id: commit-msg-format
+        name: "Commit-Nachricht: <gitmoji> <type>(<scope>): <Betreff>"
+        entry: scripts/check-commit-msg.py
+        language: script
+        stages: [commit-msg]

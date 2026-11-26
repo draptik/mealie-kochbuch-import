@@ -1,14 +1,19 @@
 [tools]
-python = "3.13.18"
-uv     = "0.13.10"
+python     = "3.13.18"
+uv         = "0.13.10"
+pre-commit = "4.7.0"
 
 [settings]
 # uv-.venv in der Shell aktivieren, damit `kochbuch`, `pytest` und `ruff` ohne `uv run` gehen
 python.uv_venv_auto = true
 
 [tasks.setup]
-description = "Tools und Python-Abhängigkeiten installieren"
-run = ["mise install", "uv sync"]
+description = "Tools, Python-Abhängigkeiten und Git-Hooks installieren"
+run = ["mise install", "uv sync", "mise run hooks"]
+
+[tasks.hooks]
+description = "Git-Hooks installieren (pre-commit + commit-msg)"
+run = "pre-commit install --hook-type pre-commit --hook-type commit-msg"
 
 [tasks.test]
 description = "Offline-Tests (keine API-Aufrufe)"

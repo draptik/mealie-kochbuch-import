@@ -27,25 +27,28 @@ Format: `<gitmoji> <type>(<scope>): <Betreff im Imperativ>`, Scope optional
 (z. B. `✨ feat(group): Layout pro Buch berücksichtigen`). Keine KI/Claude-Attribution, kein
 Co-Authored-By-Trailer, kein Claude-Session-Link.
 
-Erst den Typ wählen, dann ein Emoji aus dessen Zeile; im Zweifel das erste (Standard). Emoji
-mit Variation Selector U+FE0F schreiben, wo vorhanden (`♻️ ⚡️ 🗑️ ♿️ 📦️ 🚑️ ⬆️ ⬇️`).
-Übernommen aus einem anderen Projekt.
+Nur diese Paare verwenden - keine exotischen Gitmojis aus der offiziellen Liste:
 
-| Typ | Emoji (Standard zuerst) |
+| Emoji + Typ | Wofür |
 | --- | --- |
-| `feat` | ✨ Feature · 🚸 Bedienbarkeit · 🌐 Übersetzung/Lokalisierung · ♿️ Barrierefreiheit · 💥 Breaking Change |
-| `fix` | 🐛 Bug · 🔒 Sicherheit · 🩹 kleiner Fix · 🚑️ Hotfix · ♿️ Barrierefreiheit · 🌐 Übersetzung |
-| `refactor` | ♻️ Umbau ohne Verhaltensänderung · 🎨 Struktur · 🚚 Verschieben/Umbenennen · 🔥 Code entfernen |
-| `test` | ✅ Abdeckung/Assertions ändern · 🧪 fehlschlagender Test · 🤡 Mocks/Fakes · ♻️ Tests umbauen ohne neue Assertions |
-| `docs` | 📝 Doku · 💡 Code-Kommentare · 📄 Lizenz |
-| `style` | 💄 rein optisch · 🎨 Formatierung · 🚨 Linter-Warnungen |
-| `ci` | 👷 CI-Pipeline · 💚 kaputten CI-Build reparieren |
-| `perf` | ⚡️ Performance |
-| `build` | 📦️ Build/Packaging |
-| `chore` | 🔧 Konfiguration/Tooling · 🔨 Dev-Skripte · ⬆️ ⬇️ 📌 ➕ ➖ Abhängigkeiten · 🗑️ 🔥 Dateien entfernen · 🙈 `.gitignore` · 🚚 Verschieben · 🔖 Release · 🚀 Deploy · 🎉 erster Commit |
+| `✨ feat` | neue Funktion |
+| `🐛 fix` | Fehler beheben |
+| `📝 docs` | Doku, Kommentare, Texte (auch Übersetzungen) |
+| `🔧 chore` | Konfiguration, Tooling |
+| `⬆️ chore` | Abhängigkeit aktualisieren |
+| `♻️ refactor` | Umbau ohne Verhaltensänderung |
+| `✅ test` | Tests hinzufügen oder ändern |
+| `💄 style` | rein optische Änderung (Prüfseite) |
+| `🔒 fix` | Sicherheitsfix |
+| `🔥 chore` / `🗑️ chore` | Code oder Dateien entfernen |
+| `🚚 chore` | Dateien verschieben/umbenennen |
+| `🙈 chore` | `.gitignore` |
+| `⚡️ perf` | Performance |
+| `👷 ci` | CI |
 
-Ein Layout-Fix ist `🐛 fix`, nicht `💄 style`; Tests umsortieren ohne neue Assertions ist
-`♻️ test`, nicht `✅ test`.
+Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
+(`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
+Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-11-27)
 
