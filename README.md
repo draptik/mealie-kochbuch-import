@@ -18,6 +18,8 @@ Stand: Pilot - Laden, Analyse, Zuordnung, Prüfseite. Der Import nach Mealie fol
    `asset.read`, `asset.view`.
 3. OpenAI-API-Key, am besten ein eigener im Projekt `mealie`.
 4. `cp .env.example .env` und ausfüllen.
+5. `mise run setup` installiert Python, uv und die Abhängigkeiten (`mise tasks` zeigt alle
+   Befehle, `mise run check` führt Tests und Lint aus).
 
 ## Ablauf
 

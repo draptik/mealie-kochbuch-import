@@ -11,7 +11,8 @@ are in English; user-facing CLI output and the review page are German.
 - Never read, write or print `.env` - the user fills in API keys themselves.
 - `data/` (page photos, analyses) is gitignored and must stay local; only Immich preview
   images go to OpenAI.
-- Check: `uv run pytest -q && uv run ruff check . && uv run ruff format --check .`
+- Tooling via mise (`mise.toml`: Python, uv, tasks). Setup: `mise run setup`.
+- Check: `mise run check` (pytest + ruff check + ruff format --check); `mise run fmt` fixes.
 - `tests/test_group.py` covers the grouping logic offline with a fake vision model - extend it
   when changing `group.py`, no API calls in tests.
 
