@@ -31,10 +31,11 @@ class Immich:
         """Alle Bilder des Albums, älteste zuerst."""
         assets: list[dict] = []
         body: dict = {
-            "filter": {"albumIds": {"any": [album_id]}},
+            # v3: der Typ gehört in filter; das alte Feld "type" auf oberster Ebene ist mit
+            # filter/orderBy nicht kombinierbar (400 "Deprecated field type ...").
+            "filter": {"albumIds": {"any": [album_id]}, "type": {"eq": "IMAGE"}},
             "orderBy": {"field": "localDateTime", "direction": "asc"},
             "size": PAGE_SIZE,
-            "type": "IMAGE",
         }
         while True:
             response = self._http.post("/search/metadata", json=body)

@@ -67,7 +67,8 @@ Wenn nichts passt: fragen statt raten.
 ## Geprüfte API-Fakten
 
 - Immich v3.4.2 (Homelab): Album-Assets über `POST /api/search/metadata` mit
-  `filter.albumIds.any` und Cursor-Paginierung (`AlbumResponseDto` hat in v3 keine Asset-Liste;
+  `filter.albumIds.any`, `filter.type.eq: IMAGE` (das alte `type` auf oberster Ebene ergibt
+  zusammen mit filter/orderBy 400) und Cursor-Paginierung (`AlbumResponseDto` hat in v3 keine Asset-Liste;
   `albumIds` auf oberster Ebene ist veraltet). Vorschau:
   `GET /api/assets/{id}/thumbnail?size=preview`. Key-Rechte: `album.read`, `asset.read`,
   `asset.view`. Header `x-api-key`.
