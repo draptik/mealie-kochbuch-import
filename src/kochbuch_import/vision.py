@@ -38,6 +38,11 @@ PAGE_SCHEMA = {
 PAGE_PROMPT = """\
 This is a photo of a cookbook page. Classify it.
 
+Only describe the main page: the one that fills most of the photo. The neighbouring page is
+often partly visible at the edge (cut off, at an angle); ignore it completely - its text,
+title, ingredients and page number do not belong to this page. A full-page dish photo with a
+cut-off recipe page next to it is dish_photo, not recipe_with_photo.
+
 page_type:
 - recipe: recipe text (ingredients and/or steps), no large photo of the dish
 - recipe_with_photo: recipe text and a photo of the dish on the same page
@@ -51,9 +56,10 @@ recipe_titles: titles of the recipes on this page, exactly as printed (original 
 Also fill this for dish_photo pages if a title is printed there.
 key_ingredients: up to 8 main ingredients of the recipe(s) on this page, in the original language.
 dish_description: for pages showing a dish photo, a short description of what the photo
-shows (e.g. "Linsensuppe mit Petersilie in tiefem Teller"); otherwise null.
+shows, in the language of the book (e.g. "Linsensuppe mit Petersilie in tiefem Teller");
+otherwise null.
 continues_on_next_page: true if the recipe text is visibly cut off and continues overleaf.
-is_double_page: true if the photo shows two facing pages.
+is_double_page: true only if two facing pages are both fully visible and equally prominent.
 """
 
 MATCH_SCHEMA = {
