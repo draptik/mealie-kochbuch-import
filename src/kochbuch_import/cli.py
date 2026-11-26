@@ -119,9 +119,7 @@ def cmd_group(settings: Settings, args) -> None:
     result = group.build(pages, vision, images)
 
     (folder / "groups.json").write_text(json.dumps(result.to_json(), indent=1, ensure_ascii=False))
-    (folder / "pages.json").write_text(
-        json.dumps({p.label: p.asset_id for p in pages}, indent=1)
-    )
+    (folder / "pages.json").write_text(json.dumps({p.label: p.asset_id for p in pages}, indent=1))
     review.write_html(result, {p.label: p for p in pages}, args.album, folder / "review.html")
     csv_target = folder / "recipes.csv"
     if csv_target.exists():

@@ -45,16 +45,22 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
     checks = sum(r.status == "check" for r in recipes)
     with_photo = sum(r.photo_page is not None for r in recipes)
     parts = [
-        (f"<!doctype html><html lang='de'><head><meta charset='utf-8'>"
-        f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"<title>Prüfung {html.escape(album)}</title><style>{STYLE}</style></head><body>"),
+        (
+            f"<!doctype html><html lang='de'><head><meta charset='utf-8'>"
+            f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Prüfung {html.escape(album)}</title><style>{STYLE}</style></head><body>"
+        ),
         f"<h1>{html.escape(album)}</h1>",
-        (f"<p class='summary'>{len(recipes)} Rezepte, davon {with_photo} mit Foto, "
-        f"<b>{checks} zu prüfen</b> · {result.photo_page_count} Bildseiten · "
-        f"{len(result.unassigned_photos)} Fotos ohne Rezept · {len(result.duplicates)} Doppelaufnahmen</p>"),
-        (f"<p class='summary'>Korrekturen in <code>recipes.csv</code> (Spalte <code>photo_page</code>, "
-        f"Labels wie P017). Fehlende Seitenzahlen: "
-        f"{', '.join(map(str, result.missing_page_numbers)) or 'keine'}</p>"),
+        (
+            f"<p class='summary'>{len(recipes)} Rezepte, davon {with_photo} mit Foto, "
+            f"<b>{checks} zu prüfen</b> · {result.photo_page_count} Bildseiten · "
+            f"{len(result.unassigned_photos)} Fotos ohne Rezept · {len(result.duplicates)} Doppelaufnahmen</p>"
+        ),
+        (
+            f"<p class='summary'>Korrekturen in <code>recipes.csv</code> (Spalte <code>photo_page</code>, "
+            f"Labels wie P017). Fehlende Seitenzahlen: "
+            f"{', '.join(map(str, result.missing_page_numbers)) or 'keine'}</p>"
+        ),
         "<h2>Rezepte</h2>",
     ]
     for r in recipes:
