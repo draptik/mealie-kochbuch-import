@@ -1,0 +1,229 @@
+"""Turn analysed pages into recipes: text pages, continuations and the matching dish photo.
+
+The photos are in roughly but not reliably page order, and dish photo pages often have no
+printed page number. Evidence used, strongest first:
+1. printed page numbers (text pages, continuations, duplicates)
+2. a title printed on the photo page
+3. the vision model comparing the photo with nearby recipes' ingredients
+4. closeness in time (photographed right before/after its recipe page)
+5. a gap in the page numbers next to the recipe (where an unnumbered photo page would sit)
+"""
+
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from difflib import SequenceMatcher
+
+from .vision import Vision
+
+TIME_WINDOW = 4  # photo pages are matched against recipes at most this many shots away
+MAX_CANDIDATES = 5
+AUTO_MAX_DISTANCE = 2
+TITLE_MATCH_RATIO = 0.8
+
+
+@dataclass
+class Page:
+    label: str  # "P001", in time order - what the review page and CSV show
+    asset_id: str
+    taken_at: str
+    preview: str
+    analysis: dict
+
+    @property
+    def number(self) -> int | None:
+        return self.analysis["printed_page_number"]
+
+    @property
+    def type(self) -> str:
+        return self.analysis["page_type"]
+
+    @property
+    def index(self) -> int:
+        return int(self.label[1:]) - 1
+
+
+@dataclass
+class Recipe:
+    id: str
+    title: str
+    page_number: int | None
+    ingredients: list[str]
+    text_pages: list[str]
+    time_index: int
+    photo_page: str | None = None
+    photo_method: str | None = None  # same_page | title | model | manual
+    status: str = "ok"  # ok | check
+    reasons: list[str] = field(default_factory=list)
+    shares_page_with: list[str] = field(default_factory=list)
+
+    def flag(self, reason: str) -> None:
+        self.status = "check"
+        self.reasons.append(reason)
+
+
+@dataclass
+class Result:
+    recipes: list[Recipe]
+    unassigned_photos: list[dict]
+    duplicates: dict[str, str]  # label -> label of the page kept
+    other_pages: list[str]
+    missing_page_numbers: list[int]
+    photo_page_count: int
+    match_usage: dict
+
+    def to_json(self) -> dict:
+        data = asdict(self)
+        data["recipes"] = [asdict(r) for r in self.recipes]
+        return data
+
+
+def _title_ratio(a: str, b: str) -> float:
+    return SequenceMatcher(None, a.casefold(), b.casefold()).ratio()
+
+
+def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
+    """Same printed number and type twice = the page was photographed again; keep the last shot."""
+    last_shot: dict[tuple[int, str], Page] = {}
+    for page in pages:
+        if page.number is not None and page.type != "dish_photo":
+            last_shot[(page.number, page.type)] = page
+    duplicates = {}
+    kept = []
+    for page in pages:
+        keeper = last_shot.get((page.number, page.type)) if page.number is not None else None
+        if keeper is not None and keeper is not page:
+            duplicates[page.label] = keeper.label
+        else:
+            kept.append(page)
+    return kept, duplicates
+
+
+def _build_recipes(pages: list[Page]) -> list[Recipe]:
+    recipes: list[Recipe] = []
+    for page in pages:
+        if page.type not in ("recipe", "recipe_with_photo"):
+            continue
+        titles = page.analysis["recipe_titles"] or ["(ohne Titel)"]
+        on_page = []
+        for title in titles:
+            recipe = Recipe(
+                id=f"R{len(recipes) + 1:03d}",
+                title=title,
+                page_number=page.number,
+                ingredients=page.analysis["key_ingredients"],
+                text_pages=[page.label],
+                time_index=page.index,
+            )
+            if page.type == "recipe_with_photo":
+                recipe.photo_page, recipe.photo_method = page.label, "same_page"
+            if title == "(ohne Titel)":
+                recipe.flag("kein Titel erkannt")
+            recipes.append(recipe)
+            on_page.append(recipe)
+        if len(on_page) > 1:
+            for recipe in on_page:
+                recipe.shares_page_with = [r.id for r in on_page if r is not recipe]
+                recipe.flag("mehrere Rezepte auf einer Seite")
+    return recipes
+
+
+def _attach_continuations(pages: list[Page], recipes: list[Recipe]) -> list[Page]:
+    """Returns continuation pages that could not be attached."""
+    by_number = {r.page_number: r for r in recipes if r.page_number is not None}
+    orphans = []
+    for page in pages:
+        if page.type != "continuation":
+            continue
+        owner = by_number.get(page.number - 1) if page.number is not None else None
+        if owner is None:
+            earlier = [r for r in recipes if r.time_index < page.index]
+            owner = max(earlier, key=lambda r: r.time_index, default=None)
+            if owner is None:
+                orphans.append(page)
+                continue
+            owner.flag(f"Fortsetzung {page.label} nur nach Aufnahmezeit zugeordnet")
+        owner.text_pages.append(page.label)
+        if owner.page_number is not None and page.number is not None:
+            by_number[page.number] = owner  # a third page continues from this one
+    return orphans
+
+
+def _expects_photo(recipe: Recipe, seen_numbers: set[int]) -> bool:
+    n = recipe.page_number
+    return n is not None and (n - 1 not in seen_numbers or n + 1 not in seen_numbers)
+
+
+def _match_photos(
+    pages: list[Page], recipes: list[Recipe], seen_numbers: set[int], vision: Vision, images: dict
+) -> tuple[list[dict], dict]:
+    usage = Counter()
+    unassigned = []
+    for page in pages:
+        if page.type != "dish_photo":
+            continue
+        open_recipes = [r for r in recipes if r.photo_page is None]
+        titled = [
+            r
+            for t in page.analysis["recipe_titles"]
+            for r in open_recipes
+            if _title_ratio(t, r.title) >= TITLE_MATCH_RATIO
+        ]
+        if len(titled) == 1:
+            recipe = titled[0]
+            recipe.photo_page, recipe.photo_method = page.label, "title"
+            continue
+
+        candidates = sorted(
+            (r for r in open_recipes if abs(r.time_index - page.index) <= TIME_WINDOW),
+            key=lambda r: abs(r.time_index - page.index),
+        )[:MAX_CANDIDATES]
+        if not candidates:
+            unassigned.append({"page": page.label, "reason": "kein Rezept ohne Foto in zeitlicher Nähe"})
+            continue
+
+        answer = vision.match_photo(
+            images[page.label], [{"title": r.title, "ingredients": r.ingredients} for r in candidates]
+        )
+        usage.update(answer.pop("_usage"))
+        choice = answer["choice"]
+        if choice is None or not 0 <= choice < len(candidates):
+            unassigned.append({"page": page.label, "reason": f"Modell: keins passt ({answer['reason']})"})
+            continue
+
+        recipe = candidates[choice]
+        recipe.photo_page, recipe.photo_method = page.label, "model"
+        distance = abs(recipe.time_index - page.index)
+        if answer["confidence"] != "high":
+            recipe.flag(f"Foto {page.label}: Modell nur '{answer['confidence']}' sicher ({answer['reason']})")
+        elif distance > AUTO_MAX_DISTANCE:
+            recipe.flag(f"Foto {page.label}: {distance} Aufnahmen vom Rezept entfernt")
+        elif recipe.page_number is not None and not _expects_photo(recipe, seen_numbers):
+            recipe.flag(f"Foto {page.label}: beide Nachbarseiten von S. {recipe.page_number} sind Textseiten")
+    return unassigned, dict(usage)
+
+
+def build(pages: list[Page], vision: Vision, images: dict) -> Result:
+    pages, duplicates = _drop_duplicates(pages)
+    seen_numbers = {p.number for p in pages if p.number is not None}
+    recipes = _build_recipes(pages)
+    orphans = _attach_continuations(pages, recipes)
+    unassigned, usage = _match_photos(pages, recipes, seen_numbers, vision, images)
+    unassigned += [{"page": p.label, "reason": "Fortsetzung ohne Rezept"} for p in orphans]
+
+    for recipe in recipes:
+        if recipe.photo_page is None and _expects_photo(recipe, seen_numbers):
+            recipe.reasons.append("kein Foto, Nachbarseite fehlt (Bildseite nicht fotografiert?)")
+
+    missing = []
+    if seen_numbers:
+        missing = [n for n in range(min(seen_numbers), max(seen_numbers) + 1) if n not in seen_numbers]
+
+    return Result(
+        recipes=recipes,
+        unassigned_photos=unassigned,
+        duplicates=duplicates,
+        other_pages=[p.label for p in pages if p.type == "other"],
+        missing_page_numbers=missing,
+        photo_page_count=sum(p.type == "dish_photo" for p in pages),
+        match_usage=usage,
+    )

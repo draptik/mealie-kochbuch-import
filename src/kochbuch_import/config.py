@@ -1,0 +1,44 @@
+"""Settings from environment variables, with an optional .env file in the working directory."""
+
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def _load_dotenv(path: Path) -> None:
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+@dataclass(frozen=True)
+class Settings:
+    immich_url: str
+    immich_api_key: str
+    openai_model: str
+    data_dir: Path
+
+
+def load_settings() -> Settings:
+    _load_dotenv(Path(".env"))
+    missing = [k for k in ("IMMICH_URL", "IMMICH_API_KEY") if not os.environ.get(k)]
+    if missing:
+        raise SystemExit(f"Missing settings: {', '.join(missing)} (see .env.example)")
+    return Settings(
+        immich_url=os.environ["IMMICH_URL"].rstrip("/"),
+        immich_api_key=os.environ["IMMICH_API_KEY"],
+        openai_model=os.environ.get("OPENAI_MODEL", "gpt-6-luna"),
+        data_dir=Path(os.environ.get("DATA_DIR", "data")),
+    )
+
+
+def slugify(name: str) -> str:
+    replacements = {"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}
+    name = "".join(replacements.get(c, c) for c in name.lower())
+    return re.sub(r"[^a-z0-9]+", "-", name).strip("-") or "album"

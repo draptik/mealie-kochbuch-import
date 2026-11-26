@@ -1,0 +1,114 @@
+"""Write the review page (review.html) and the editable assignment list (recipes.csv)."""
+
+import csv
+import html
+from pathlib import Path
+
+from .group import Page, Result
+
+CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons"]
+
+STYLE = """
+:root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --warn:#b25000; --ok:#1a7f37; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --warn:#ff9f0a; --ok:#30d158; }
+}
+body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; margin:0 auto;
+       padding:16px; max-width:1200px; }
+h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:2rem; }
+.summary { color:var(--muted); }
+.card { background:var(--card); border-radius:10px; padding:12px; margin:10px 0;
+        display:grid; grid-template-columns:220px 1fr; gap:12px; }
+.card.check { outline:2px solid var(--warn); }
+.meta b { font-size:1.05rem; } .meta .id { color:var(--muted); }
+.reasons { color:var(--warn); margin:4px 0 0; padding-left:18px; }
+.thumbs { display:flex; gap:8px; flex-wrap:wrap; }
+figure { margin:0; } figcaption { font-size:.85rem; color:var(--muted); text-align:center; }
+figure img { height:220px; border-radius:6px; display:block; }
+figure.photo img { outline:3px solid var(--ok); }
+.grid { display:flex; gap:8px; flex-wrap:wrap; }
+@media (max-width:640px) { .card { grid-template-columns:1fr; } figure img { height:160px; } }
+"""
+
+
+def _figure(page: Page, css_class: str = "") -> str:
+    caption = page.label + (f" · S. {page.number}" if page.number is not None else "")
+    return (
+        f'<figure class="{css_class}"><a href="{html.escape(page.preview)}" target="_blank">'
+        f'<img loading="lazy" src="{html.escape(page.preview)}" alt="{page.label}"></a>'
+        f"<figcaption>{html.escape(caption)}</figcaption></figure>"
+    )
+
+
+def write_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> None:
+    recipes = sorted(result.recipes, key=lambda r: (r.page_number is None, r.page_number or 0, r.time_index))
+    checks = sum(r.status == "check" for r in recipes)
+    with_photo = sum(r.photo_page is not None for r in recipes)
+    parts = [
+        (f"<!doctype html><html lang='de'><head><meta charset='utf-8'>"
+        f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>Prüfung {html.escape(album)}</title><style>{STYLE}</style></head><body>"),
+        f"<h1>{html.escape(album)}</h1>",
+        (f"<p class='summary'>{len(recipes)} Rezepte, davon {with_photo} mit Foto, "
+        f"<b>{checks} zu prüfen</b> · {result.photo_page_count} Bildseiten · "
+        f"{len(result.unassigned_photos)} Fotos ohne Rezept · {len(result.duplicates)} Doppelaufnahmen</p>"),
+        (f"<p class='summary'>Korrekturen in <code>recipes.csv</code> (Spalte <code>photo_page</code>, "
+        f"Labels wie P017). Fehlende Seitenzahlen: "
+        f"{', '.join(map(str, result.missing_page_numbers)) or 'keine'}</p>"),
+        "<h2>Rezepte</h2>",
+    ]
+    for r in recipes:
+        figures = [_figure(pages[label]) for label in r.text_pages]
+        if r.photo_page and r.photo_page not in r.text_pages:
+            figures.append(_figure(pages[r.photo_page], "photo"))
+        reasons = "".join(f"<li>{html.escape(x)}</li>" for x in r.reasons)
+        page = f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
+        method = f" · Foto per {r.photo_method}" if r.photo_method else " · kein Foto"
+        parts.append(
+            f"<div class='card {r.status}'><div class='meta'><span class='id'>{r.id}</span><br>"
+            f"<b>{html.escape(r.title)}</b><br>{page}{method}"
+            f"{f'<ul class=reasons>{reasons}</ul>' if reasons else ''}</div>"
+            f"<div class='thumbs'>{''.join(figures)}</div></div>"
+        )
+
+    def section(title: str, labels: list[str], notes: dict[str, str] | None = None) -> None:
+        if not labels:
+            return
+        parts.append(f"<h2>{title}</h2><div class='grid'>")
+        for label in labels:
+            parts.append(_figure(pages[label]))
+            if notes and label in notes:
+                parts.append(f"<p class='reasons'>{html.escape(notes[label])}</p>")
+        parts.append("</div>")
+
+    section(
+        "Fotos ohne Rezept",
+        [u["page"] for u in result.unassigned_photos],
+        {u["page"]: u["reason"] for u in result.unassigned_photos},
+    )
+    section(
+        "Doppelaufnahmen (verworfen)",
+        list(result.duplicates),
+        {k: f"gleiche Seite wie {v}" for k, v in result.duplicates.items()},
+    )
+    section("Keine Rezeptseiten", result.other_pages)
+    parts.append("</body></html>")
+    target.write_text("\n".join(parts))
+
+
+def write_csv(result: Result, target: Path) -> None:
+    with target.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        for r in result.recipes:
+            writer.writerow(
+                {
+                    "recipe_id": r.id,
+                    "title": r.title,
+                    "page": r.page_number if r.page_number is not None else "",
+                    "text_pages": " ".join(r.text_pages),
+                    "photo_page": r.photo_page or "",
+                    "status": r.status,
+                    "reasons": "; ".join(r.reasons),
+                }
+            )

@@ -1,0 +1,162 @@
+"""kochbuch albums | fetch | analyze | group | run  - see README.md."""
+
+import argparse
+import hashlib
+import json
+import os
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from . import group, review
+from .config import Settings, load_settings, slugify
+from .immich import Immich
+from .vision import Vision
+
+# USD per 1M tokens, for the cost estimate only (gpt-6-luna list price)
+PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
+PRICE_OUT = float(os.environ.get("PRICE_OUTPUT_PER_M", "0.50"))
+
+
+def _album_dir(settings: Settings, album: str) -> Path:
+    path = settings.data_dir / slugify(album)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _cost(usage: dict) -> str:
+    tokens_in, tokens_out = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
+    usd = tokens_in / 1e6 * PRICE_IN + tokens_out / 1e6 * PRICE_OUT
+    return f"{tokens_in:,} in / {tokens_out:,} out tokens, ca. ${usd:.3f}"
+
+
+def cmd_albums(settings: Settings, _args) -> None:
+    for album in sorted(Immich(settings.immich_url, settings.immich_api_key).albums(), key=lambda a: a["albumName"]):
+        print(f"{album['assetCount']:5d}  {album['albumName']}")
+
+
+def cmd_fetch(settings: Settings, args) -> None:
+    immich = Immich(settings.immich_url, settings.immich_api_key)
+    folder = _album_dir(settings, args.album)
+    previews = folder / "previews"
+    previews.mkdir(exist_ok=True)
+    assets = immich.album_assets(immich.find_album(args.album)["id"])
+    entries = []
+    for asset in assets:
+        existing = next(previews.glob(f"{asset['id']}.*"), None)
+        path = existing or immich.download_preview(asset["id"], previews / asset["id"])
+        entries.append(
+            {"asset_id": asset["id"], "taken_at": asset["localDateTime"], "preview": str(path.relative_to(folder))}
+        )
+    (folder / "assets.json").write_text(json.dumps(entries, indent=1))
+    print(f"{len(entries)} Fotos in {folder}")
+
+
+def cmd_analyze(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    entries = json.loads((folder / "assets.json").read_text())
+    out = folder / "analysis"
+    out.mkdir(exist_ok=True)
+    todo = [e for e in entries if not (out / f"{e['asset_id']}.json").exists()]
+    if args.limit:
+        todo = todo[: args.limit]
+    vision = Vision(settings.openai_model)
+
+    def analyse(entry: dict) -> None:
+        result = vision.classify_page(folder / entry["preview"])
+        (out / f"{entry['asset_id']}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+
+    print(f"Analysiere {len(todo)} von {len(entries)} Fotos ...")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, _ in enumerate(pool.map(analyse, todo), 1):
+            if i % 10 == 0:
+                print(f"  {i}/{len(todo)}")
+    usage = {"input_tokens": 0, "output_tokens": 0}
+    for f in out.glob("*.json"):
+        for key, value in json.loads(f.read_text())["_usage"].items():
+            usage[key] += value
+    print(f"Analyse gesamt bisher: {_cost(usage)}")
+
+
+class CachedVision:
+    """Remembers photo matches so re-running `group` after an analysis fix costs nothing extra."""
+
+    def __init__(self, vision: Vision, cache_file: Path):
+        self._vision, self._file = vision, cache_file
+        self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+
+    def match_photo(self, image: Path, candidates: list[dict]) -> dict:
+        key = hashlib.sha256(f"{image.name}|{json.dumps(candidates, sort_keys=True)}".encode()).hexdigest()
+        if key not in self._cache:
+            self._cache[key] = self._vision.match_photo(image, candidates)
+            self._file.write_text(json.dumps(self._cache, indent=1, ensure_ascii=False))
+            return dict(self._cache[key])
+        return {**self._cache[key], "_usage": {}}
+
+
+def cmd_group(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    entries = json.loads((folder / "assets.json").read_text())
+    pages, missing = [], 0
+    for entry in entries:
+        analysis_file = folder / "analysis" / f"{entry['asset_id']}.json"
+        if not analysis_file.exists():
+            missing += 1
+            continue
+        pages.append(
+            group.Page(
+                label=f"P{len(pages) + 1:03d}",
+                asset_id=entry["asset_id"],
+                taken_at=entry["taken_at"],
+                preview=entry["preview"],
+                analysis=json.loads(analysis_file.read_text()),
+            )
+        )
+    if missing:
+        print(f"Hinweis: {missing} Fotos noch nicht analysiert, sie fehlen in der Zuordnung.")
+
+    vision = CachedVision(Vision(settings.openai_model), folder / "matches.json")
+    images = {p.label: folder / p.preview for p in pages}
+    result = group.build(pages, vision, images)
+
+    (folder / "groups.json").write_text(json.dumps(result.to_json(), indent=1, ensure_ascii=False))
+    (folder / "pages.json").write_text(
+        json.dumps({p.label: p.asset_id for p in pages}, indent=1)
+    )
+    review.write_html(result, {p.label: p for p in pages}, args.album, folder / "review.html")
+    csv_target = folder / "recipes.csv"
+    if csv_target.exists():
+        csv_target = folder / "recipes.suggested.csv"
+        print("recipes.csv existiert schon (evtl. mit Korrekturen) - neuer Vorschlag in recipes.suggested.csv")
+    review.write_csv(result, csv_target)
+
+    checks = sum(r.status == "check" for r in result.recipes)
+    print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
+    print(f"Foto-Zuordnung (neue Anfragen): {_cost(result.match_usage)}")
+    print(f"Prüfseite: {(folder / 'review.html').resolve()}")
+
+
+def cmd_run(settings: Settings, args) -> None:
+    cmd_fetch(settings, args)
+    cmd_analyze(settings, args)
+    cmd_group(settings, args)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="kochbuch", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("albums", help="Immich-Alben auflisten")
+    for name, help_text in [
+        ("fetch", "Vorschaubilder eines Albums laden"),
+        ("analyze", "Seiten mit dem Bildmodell einordnen (kostet)"),
+        ("group", "Rezepte bilden, Fotos zuordnen, Prüfseite schreiben"),
+        ("run", "fetch + analyze + group"),
+    ]:
+        p = sub.add_parser(name, help=help_text)
+        p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+        if name in ("analyze", "run"):
+            p.add_argument("--limit", type=int, help="höchstens so viele neue Fotos analysieren")
+    args = parser.parse_args()
+    settings = load_settings()
+    {"albums": cmd_albums, "fetch": cmd_fetch, "analyze": cmd_analyze, "group": cmd_group, "run": cmd_run}[
+        args.command
+    ](settings, args)
