@@ -8,7 +8,7 @@ und Bildseiten deshalb über mehrere Hinweise zu (gedruckte Seitenzahl, Titel au
 Bildmodell-Abgleich Foto ↔ Zutaten, zeitliche Nähe, Lücken in den Seitenzahlen) und erzeugt eine
 Prüfseite, auf der nur die unsicheren Fälle von Hand geklärt werden.
 
-Stand: Pilot - Laden, Analyse, Zuordnung, Prüfseite. Der Import nach Mealie folgt danach.
+Stand: Laden, Analyse, Zuordnung, Prüfseite und Import nach Mealie.
 
 ## Einrichtung
 
@@ -32,7 +32,37 @@ uv run kochbuch group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.h
 ```
 
 `review.html` im Browser öffnen. Orange umrandete Rezepte prüfen, Korrekturen in
-`data/<album>/recipes.csv` (Spalte `photo_page`, Labels wie `P017` aus der Prüfseite).
+`data/<album>/recipes.csv`:
+
+- `photo_page`: Foto ändern (Labels wie `P017` aus der Prüfseite)
+- `verdict`: Bewertungs-Tag (`lecker`, `nicht unser Geschmack`, `umstritten` oder leer)
+- `notes`: Notizen als `Art (Person): Text`, mehrere mit ` | ` getrennt
+- `status`: `skip` lässt das Rezept beim Import aus
+
+Danach importieren (Mealie-Token in `.env`, siehe `.env.example`):
+
+```sh
+uv run kochbuch import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde
+uv run kochbuch import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
+uv run kochbuch import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
+```
+
+Jedes Rezept bekommt die Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), eine Notiz
+„Quelle“ mit Seitenzahl, die Post-it-Notizen und das zugeschnittene Foto als Bild. Was schon
+importiert ist, steht in `data/<album>/imported.json`.
+
+Rückgängig machen (vorher am besten ein Backup in Mealie: Admin → Backups):
+
+```sh
+uv run kochbuch rollback "Kochbuch: Pilot" --dry-run    # zeigt, was gelöscht würde
+uv run kochbuch rollback "Kochbuch: Pilot" --only R001
+uv run kochbuch rollback "Kochbuch: Pilot"              # alle Rezepte dieses Albums
+```
+
+Gelöscht werden nur Rezepte, die noch den Tag `ungeprüft` tragen - wer ein Rezept geprüft
+und den Tag entfernt hat, behält es (`--force` löscht trotzdem). Tags, die der Import angelegt
+hat und die danach an keinem Rezept mehr hängen, werden mit entfernt; Tags, die es vorher schon
+gab, bleiben.
 
 ## Kosten (gpt-6-luna)
 

@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run  - siehe README.md."""
+"""kochbuch albums | fetch | analyze | group | run | import  - siehe README.md."""
 
 import argparse
 import hashlib
@@ -7,9 +7,10 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import crop, group, review
+from . import crop, group, importer, review
 from .config import Settings, load_settings, slugify
 from .immich import Immich
+from .mealie import Mealie
 from .vision import PAGE_SCHEMA, Vision
 
 # USD pro 1 Mio. Tokens, nur für die Kostenschätzung (Listenpreis gpt-6-luna)
@@ -179,6 +180,47 @@ def cmd_group(settings: Settings, args) -> None:
     print(f"Prüfseite: {(folder / 'review.html').resolve()}")
 
 
+def cmd_import(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    if not (folder / "recipes.csv").exists():
+        raise SystemExit(f"{folder / 'recipes.csv'} fehlt - erst 'kochbuch group' ausführen")
+    plans = importer.load_plans(args.album, folder)
+    if args.only:
+        wanted = {x.strip().upper() for x in args.only.split(",")}
+        plans = [p for p in plans if p.recipe_id in wanted]
+    if args.limit:
+        plans = plans[: args.limit]
+    if args.dry_run:
+        for plan in plans:
+            photo = plan.photo.relative_to(folder) if plan.photo else "kein Foto"
+            texts = ", ".join(str(i.relative_to(folder)) for i in plan.text_images)
+            print(f"{plan.recipe_id} {plan.title}\n  Textseiten: {texts}\n  Foto: {photo}")
+            print(f"  Tags: {', '.join(plan.tags)}")
+            for note in plan.notes:
+                print(f"  Notiz {note['title']}: {note['text']}")
+        print(f"{len(plans)} Rezepte (Probelauf, nichts angelegt)")
+        return
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
+    created = importer.run(mealie, plans, folder / "imported.json")
+    print(f"{len(created)} neu angelegt, {len(plans) - len(created)} schon vorhanden")
+    for slug in created:
+        print(f"  {settings.mealie_url}/g/home/r/{slug}")
+
+
+def cmd_rollback(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    state_file = folder / "imported.json"
+    if not state_file.exists():
+        raise SystemExit(f"{state_file} fehlt - aus diesem Album wurde nichts importiert")
+    only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    for line in importer.rollback(mealie, state_file, only, args.force, args.dry_run):
+        print(line)
+    if args.dry_run:
+        print("(Probelauf, nichts gelöscht)")
+
+
 def cmd_run(settings: Settings, args) -> None:
     cmd_fetch(settings, args)
     cmd_analyze(settings, args)
@@ -199,8 +241,25 @@ def main() -> None:
         p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
         if name in ("analyze", "run"):
             p.add_argument("--limit", type=int, help="höchstens so viele neue Fotos analysieren")
+    p = sub.add_parser("import", help="Rezepte aus recipes.csv nach Mealie importieren (kostet)")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
+    p.add_argument("--limit", type=int, help="höchstens so viele Rezepte")
+    p = sub.add_parser("rollback", help="importierte Rezepte dieses Albums wieder aus Mealie löschen")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gelöscht würde")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
+    p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne Tag 'ungeprüft') löschen")
     args = parser.parse_args()
     settings = load_settings()
-    {"albums": cmd_albums, "fetch": cmd_fetch, "analyze": cmd_analyze, "group": cmd_group, "run": cmd_run}[
-        args.command
-    ](settings, args)
+    commands = {
+        "albums": cmd_albums,
+        "fetch": cmd_fetch,
+        "analyze": cmd_analyze,
+        "group": cmd_group,
+        "run": cmd_run,
+        "import": cmd_import,
+        "rollback": cmd_rollback,
+    }
+    commands[args.command](settings, args)

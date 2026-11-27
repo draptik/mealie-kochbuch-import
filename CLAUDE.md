@@ -61,10 +61,14 @@ Wenn nichts passt: fragen statt raten.
   (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt des Rezeptfotos nach `crops/`.
 - Post-its des Nutzers: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
   Initialen/Namen. Wird zum Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
-- Nächster Schritt: Import nach Mealie. `recipes.csv` als Eingabe (Korrekturen haben Vorrang),
-  Tags `Buch: <album>` + `ungeprüft` + Bewertungs-Tag, Notizen als Mealie-Notizen nach Art,
-  Seitenzahl in den Notizen, Zuschnitt als Rezeptbild. `MEALIE_URL`/`MEALIE_API_KEY` in
-  `.env.example` ergänzen.
+- `import` gebaut (`importer.py`, `mealie.py`): `recipes.csv` als Eingabe, KI-Import aus den
+  Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild, Tags `Buch: <album>` +
+  `ungeprüft` + Bewertung, Notizen „Quelle“ + Post-its. Zustand in `imported.json`
+  (`recipes` + `created_tags`). `rollback` löscht nur Rezepte mit Tag `ungeprüft` (sonst
+  `--force`) und nur leere Tags, die der Import selbst angelegt hat.
+- Echt getestet (2026-11-27, Backup vorher angelegt): R013 importiert, zurückgerollt (Mealie
+  wieder exakt im Ausgangszustand), erneut importiert. R013 ist aktuell in Mealie; die übrigen
+  21 Rezepte des Pilotalbums noch nicht.
 - Offen: Perspektivkorrektur schräg fotografierter Fotos; Zuschnitt aus Originalen statt
   Vorschaubildern (bräuchte Immich-Recht `asset.download`).
 
@@ -79,6 +83,12 @@ Wenn nichts passt: fragen statt raten.
 - Mealie v3.31.0 (Homelab): `POST /api/recipes/create/ai` nimmt mehrere Bilder
   (`/create/image` ist veraltet). Den Bildzuschnitt gibt es nur im KI-Import-Dialog (erstes Bild =
   Titelbild); das Bild eines bestehenden Rezepts lässt sich nur per Upload/URL ersetzen.
+- Mealie-Import (geprüft): `create/ai` ist multipart (`images[]`, `content` als Hinweistext,
+  `createNewOrganizers`, Default false) und gibt den Slug als String zurück. Die KI vergibt
+  vorhandene Tags/Kategorien (z. B. `Vegan`, `Dessert`), legt aber keine Lebensmittel/Einheiten
+  an - Zutaten sind reiner Text. Infokästen aus dem Buch landen als Notiz ohne Titel. Bild:
+  `PUT /api/recipes/{slug}/image` (multipart `image` + `extension`). Leere Tags:
+  `GET /api/organizers/tags/empty`. Rezept-URL: `/g/home/r/<slug>`.
 - OpenAI: Modell `gpt-6-luna` ($0.10/$0.50 pro 1 Mio. Tokens), Projekt `mealie`, $5 Prepaid,
   Auto-Recharge aus. Ein UI-Import mit zwei Bildern kostete ca. 8 Anfragen / 25k Tokens / ~$0.01.
 - Mealies KI-Funktionen brauchen einen in Mealie eingerichteten OpenAI-Zugang (Teil der Mealie-Installation).

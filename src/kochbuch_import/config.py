@@ -23,6 +23,8 @@ class Settings:
     immich_api_key: str
     openai_model: str
     data_dir: Path
+    mealie_url: str  # nur für "import" nötig
+    mealie_api_key: str
 
 
 def load_settings() -> Settings:
@@ -35,6 +37,8 @@ def load_settings() -> Settings:
         immich_api_key=os.environ["IMMICH_API_KEY"],
         openai_model=os.environ.get("OPENAI_MODEL", "gpt-6-luna"),
         data_dir=Path(os.environ.get("DATA_DIR", "data")),
+        mealie_url=os.environ.get("MEALIE_URL", "").rstrip("/"),
+        mealie_api_key=os.environ.get("MEALIE_API_KEY", ""),
     )
 
 
