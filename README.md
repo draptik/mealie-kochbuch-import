@@ -23,12 +23,15 @@ Stand: Laden, Analyse, Zuordnung, Prüfseite und Import nach Mealie.
 
 ## Ablauf
 
+Alles läuft über mise-Tasks (`mise tasks` zeigt alle); mise gibt dabei jeden ausgeführten
+Befehl mit aus. Argumente für das Tool stehen hinter `--`.
+
 ```sh
-uv run kochbuch albums                       # Albumnamen prüfen
-uv run kochbuch fetch "Kochbuch: Pilot"      # Vorschaubilder nach data/<album>/previews
-uv run kochbuch analyze "Kochbuch: Pilot" --limit 10   # erst ein paar Seiten testen
-uv run kochbuch analyze "Kochbuch: Pilot"    # Rest (bereits analysierte werden übersprungen)
-uv run kochbuch group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html
+mise run kochbuch -- albums                       # Albumnamen prüfen
+mise run kochbuch -- fetch "Kochbuch: Pilot"      # Vorschaubilder nach data/<album>/previews
+mise run kochbuch -- analyze "Kochbuch: Pilot" --limit 10   # erst ein paar Seiten testen
+mise run kochbuch -- analyze "Kochbuch: Pilot"    # Rest (bereits analysierte werden übersprungen)
+mise run kochbuch -- group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html
 ```
 
 `review.html` im Browser öffnen. Orange umrandete Rezepte prüfen, Korrekturen in
@@ -44,9 +47,9 @@ uv run kochbuch group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.h
 Danach importieren (Mealie-Token in `.env`, siehe `.env.example`):
 
 ```sh
-uv run kochbuch import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde (inkl. Portionen)
-uv run kochbuch import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
-uv run kochbuch import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
+mise run kochbuch -- import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde (inkl. Portionen)
+mise run kochbuch -- import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
+mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
 ```
 
 Portionen pro Rezept: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N`
@@ -60,9 +63,9 @@ importiert ist, steht in `data/<album>/imported.json`.
 Rückgängig machen (vorher am besten ein Backup in Mealie: Admin → Backups):
 
 ```sh
-uv run kochbuch rollback "Kochbuch: Pilot" --dry-run    # zeigt, was gelöscht würde
-uv run kochbuch rollback "Kochbuch: Pilot" --only R001
-uv run kochbuch rollback "Kochbuch: Pilot"              # alle Rezepte dieses Albums
+mise run kochbuch -- rollback "Kochbuch: Pilot" --dry-run    # zeigt, was gelöscht würde
+mise run kochbuch -- rollback "Kochbuch: Pilot" --only R001
+mise run kochbuch -- rollback "Kochbuch: Pilot"              # alle Rezepte dieses Albums
 ```
 
 Ziel ist immer exakt der Zustand vor dem ersten Import des Albums:

@@ -17,6 +17,8 @@ Massenimport abfotografierter Kochbücher aus Immich nach Mealie. Warum und wie:
 - `data/` (Seitenfotos, Analysen) ist in `.gitignore` und bleibt lokal; nur die
   Immich-Vorschaubilder gehen an OpenAI.
 - Tooling über mise (`mise.toml`: Python, uv, Tasks). Einrichtung: `mise run setup`.
+- **Alles über mise ausführen**, damit es nachvollziehbar bleibt (Nutzerwunsch): das Tool mit
+  `mise run kochbuch -- <befehl> ...`, Prüfungen mit `mise run check`. Nicht `uv run ...` direkt.
 - Prüfen: `mise run check` (pytest + ruff check + ruff format --check); `mise run fmt` behebt.
 - `tests/test_group.py` testet die Zuordnungslogik offline mit einem Fake-Bildmodell - bei
   Änderungen an `group.py` erweitern, keine API-Aufrufe in Tests.

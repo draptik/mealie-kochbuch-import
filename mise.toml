@@ -15,6 +15,10 @@ run = ["mise install", "uv sync", "mise run hooks"]
 description = "Git-Hooks installieren (pre-commit + commit-msg)"
 run = "pre-commit install --hook-type pre-commit --hook-type commit-msg"
 
+[tasks.kochbuch]
+description = "Das Tool ausführen, z. B. mise run kochbuch -- import \"Kochbuch-Test\" --dry-run"
+run = "uv run kochbuch"
+
 [tasks.test]
 description = "Offline-Tests (keine API-Aufrufe)"
 run = "uv run pytest -q"
