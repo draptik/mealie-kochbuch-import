@@ -6,7 +6,18 @@ from pathlib import Path
 
 from .group import Page, Result
 
-CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons", "verdict", "notes"]
+CSV_FIELDS = [
+    "recipe_id",
+    "title",
+    "page",
+    "servings",  # gedruckte Portionen; leer = Standard des Buchs (kochbuch import --portionen)
+    "text_pages",
+    "photo_page",
+    "status",
+    "reasons",
+    "verdict",
+    "notes",
+]
 
 # Anzeige der Notiz-Arten; in recipes.csv als Präfix "Zutaten: ..." (wieder einlesbar)
 NOTE_KINDS = {"rating": "Bewertung", "ingredients": "Zutaten", "steps": "Zubereitung", "other": "Notiz"}
@@ -114,6 +125,8 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         page = f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
         if r.photo_page_number is not None:
             page += f", Foto S. {r.photo_page_number}"
+        if r.servings:
+            page += f" · {r.servings} Portionen"
         if r.verdict:
             page += f"<br><span class='tag'>{html.escape(r.verdict)}</span>"
         method = (
@@ -162,6 +175,7 @@ def write_csv(result: Result, target: Path) -> None:
                     "recipe_id": r.id,
                     "title": r.title,
                     "page": r.page_number if r.page_number is not None else "",
+                    "servings": r.servings or "",
                     "text_pages": " ".join(r.text_pages),
                     "photo_page": r.photo_page or "",
                     "status": r.status,

@@ -38,6 +38,7 @@ PAGE_SCHEMA = {
         "handwritten_notes",
         "dish_bbox",
         "photo_bbox",
+        "servings",
     ],
     "properties": {
         "page_type": {"type": "string", "enum": PAGE_TYPES},
@@ -50,6 +51,7 @@ PAGE_SCHEMA = {
         "handwritten_notes": {"type": "array", "items": {"type": "string"}},
         "dish_bbox": BOX,
         "photo_bbox": BOX,
+        "servings": {"type": ["integer", "null"]},
     },
 }
 
@@ -90,6 +92,9 @@ dish_bbox: for pages showing a dish photo, the box around the dish itself (plate
 the food and garnish), as fractions of the image width/height (0 = left/top, 1 = right/bottom).
 Leave out sticky notes, page edges, text and anything outside the page. null if there is no
 dish photo.
+servings: the number of servings/persons printed for the recipe on this page (e.g. "Für 4
+Personen", "4 Portionen", "Serves 6"); null if none is printed. Never guess it, and ignore yields
+like "ergibt 12 Stück" or "für eine Springform".
 photo_bbox: for pages showing a dish photo, the box of the printed photograph itself (its
 rectangular edges on the main page), same coordinates. It must not include the page margin,
 the neighbouring page, the book edge or the table. null if there is no dish photo.

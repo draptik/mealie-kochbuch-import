@@ -22,6 +22,7 @@ def _row(**changes):
         "recipe_id": "R001",
         "title": "Linsensuppe",
         "page": "45",
+        "servings": "",
         "text_pages": "P002",
         "photo_page": "P001",
         "status": "ok",
@@ -280,10 +281,19 @@ def test_fuzzy_food_match_is_rejected():
     assert importer._food(tofu, "300 g Seidentofu „firm“")["id"] == "f4"
 
 
+def test_servings_precedence():
+    # Korrektur in recipes.csv vor gedruckter Angabe vor Standard des Buchs
+    assert importer.servings_for({"servings": "3"}, printed=4, default=2) == (3, "recipes.csv")
+    assert importer.servings_for({"servings": "4"}, printed=4, default=2) == (4, "Seite")
+    assert importer.servings_for({"servings": ""}, printed=None, default=2) == (2, "Buch-Standard")
+    assert importer.servings_for({"servings": "1,5"}, printed=None, default=None) == (1.5, "recipes.csv")
+    assert importer.servings_for({}, printed=None, default=None) == (None, "")
+
+
 def test_servings_are_set(tmp_path):
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    plan = importer.build_plan(_row(servings=""), "B", tmp_path, _pages(tmp_path), {}, default_servings=2)
     mealie = FakeMealie()
-    importer.run(mealie, [plan], tmp_path / "imported.json", servings=2)
+    importer.run(mealie, [plan], tmp_path / "imported.json")
     assert mealie.recipes["rezept-1"]["servings"] == 2
 
 

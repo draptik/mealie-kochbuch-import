@@ -37,15 +37,21 @@ uv run kochbuch group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.h
 - `photo_page`: Foto ändern (Labels wie `P017` aus der Prüfseite)
 - `verdict`: Bewertungs-Tag (`lecker`, `nicht unser Geschmack`, `umstritten` oder leer)
 - `notes`: Notizen als `Art (Person): Text`, mehrere mit ` | ` getrennt
+- `servings`: Portionen - vorbelegt, wenn sie auf der Seite stehen („Für 4 Personen“); leer =
+  Standard des Buchs (`--portionen` beim Import)
 - `status`: `skip` lässt das Rezept beim Import aus
 
 Danach importieren (Mealie-Token in `.env`, siehe `.env.example`):
 
 ```sh
-uv run kochbuch import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde
+uv run kochbuch import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde (inkl. Portionen)
 uv run kochbuch import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
 uv run kochbuch import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
 ```
+
+Portionen pro Rezept: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N`
+(Standard des Buchs, z. B. wenn ein Buch durchgehend für 2 Personen rechnet). Ohne alles bleibt,
+was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als „ohne Portionen“.
 
 Jedes Rezept bekommt die Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), eine Notiz
 „Quelle“ mit Seitenzahl, die Post-it-Notizen und das zugeschnittene Foto als Bild. Was schon

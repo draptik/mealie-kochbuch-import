@@ -57,6 +57,7 @@ class Recipe:
     # {"text", "kind": rating|ingredients|steps|other, "verdict": good|bad|None, "person"}
     notes: list[dict] = field(default_factory=list)
     verdict: str | None = None  # Tag aus den Smileys, siehe verdict_tag()
+    servings: int | None = None  # auf der Rezeptseite gedruckt ("Für 4 Personen"), sonst None
     crop: str | None = None  # zugeschnittenes Rezeptfoto, relativ zum Albumordner
     status: str = "ok"  # ok | check
     reasons: list[str] = field(default_factory=list)
@@ -131,6 +132,7 @@ def _build_recipes(pages: list[Page]) -> list[Recipe]:
                 ingredients=page.analysis["key_ingredients"],
                 text_pages=[page.label],
                 time_index=page.index,
+                servings=page.analysis.get("servings"),
             )
             if page.type == "recipe_with_photo":
                 recipe.photo_page, recipe.photo_method = page.label, "same_page"
@@ -161,6 +163,8 @@ def _attach_continuations(pages: list[Page], recipes: list[Recipe]) -> list[Page
                 continue
             owner.flag(f"Fortsetzung {page.label} nur nach Aufnahmezeit zugeordnet")
         owner.text_pages.append(page.label)
+        if owner.servings is None:
+            owner.servings = page.analysis.get("servings")
         if owner.page_number is not None and page.number is not None:
             by_number[page.number] = owner  # eine dritte Seite kann hieran anschließen
     return orphans

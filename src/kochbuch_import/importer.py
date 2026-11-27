@@ -29,6 +29,8 @@ class Plan:
     hint: str
     tags: list[str]
     notes: list[dict] = field(default_factory=list)
+    servings: float | None = None
+    servings_source: str = ""  # recipes.csv | Seite | Buch-Standard | "" (nicht gesetzt)
 
 
 def normal_case(title: str) -> str:
@@ -47,7 +49,26 @@ def parse_notes(value: str) -> list[dict]:
     return notes
 
 
-def build_plan(row: dict, album: str, folder: Path, pages: dict[str, dict], photo_numbers: dict) -> Plan:
+def servings_for(row: dict, printed: int | None, default: float | None) -> tuple[float | None, str]:
+    """Portionen: recipes.csv (Korrektur) vor Angabe auf der Seite vor Standard des Buchs."""
+    value = (row.get("servings") or "").strip().replace(",", ".")
+    if value:
+        number = float(value)
+        return number, "Seite" if printed is not None and number == printed else "recipes.csv"
+    if default:
+        return default, "Buch-Standard"
+    return None, ""
+
+
+def build_plan(
+    row: dict,
+    album: str,
+    folder: Path,
+    pages: dict[str, dict],
+    photo_numbers: dict,
+    default_servings: float | None = None,
+    printed_servings: int | None = None,
+) -> Plan:
     """pages: Label -> {"preview", "analysis", "asset_id"}; photo_numbers: Rezept-ID -> erschlossene Fotoseite."""
     text_labels = row["text_pages"].split()
     page = row["page"] or "?"
@@ -65,7 +86,10 @@ def build_plan(row: dict, album: str, folder: Path, pages: dict[str, dict], phot
         "Notizen und Post-its nicht übernehmen."
     )
     tags = [f"Buch: {album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
+    servings, servings_source = servings_for(row, printed_servings, default_servings)
     return Plan(
+        servings=servings,
+        servings_source=servings_source,
         recipe_id=row["recipe_id"],
         title=row["title"],
         text_images=[folder / pages[label]["preview"] for label in text_labels],
@@ -87,7 +111,7 @@ def _photo_for(page: dict, folder: Path) -> Path:
     return crop.crop_dish(folder / page["preview"], dish, target, page["analysis"].get("photo_bbox"))
 
 
-def load_plans(album: str, folder: Path) -> list[Plan]:
+def load_plans(album: str, folder: Path, default_servings: float | None = None) -> list[Plan]:
     assets = {e["asset_id"]: e for e in json.loads((folder / "assets.json").read_text())}
     pages = {}
     for label, asset_id in json.loads((folder / "pages.json").read_text()).items():
@@ -103,7 +127,10 @@ def load_plans(album: str, folder: Path) -> list[Plan]:
         for r in rows
         if r["recipe_id"] in original_photo and original_photo[r["recipe_id"]][0] == r["photo_page"]
     }
-    return [build_plan(r, album, folder, pages, photo_numbers) for r in rows]
+    printed = {r["id"]: r.get("servings") for r in groups["recipes"]}
+    return [
+        build_plan(r, album, folder, pages, photo_numbers, default_servings, printed.get(r["recipe_id"])) for r in rows
+    ]
 
 
 def load_state(state_file: Path) -> dict:
@@ -223,7 +250,7 @@ def _is_empty(state: dict) -> bool:
     return not state["recipes"] and not state["merged"]
 
 
-def run(mealie: Mealie, plans: list[Plan], state_file: Path, servings: float | None = None) -> list[str]:
+def run(mealie: Mealie, plans: list[Plan], state_file: Path) -> list[str]:
     """Importiert, was noch fehlt; gibt die Slugs der neu angelegten Rezepte zurück."""
     state = load_state(state_file)
     created = []
@@ -263,7 +290,7 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path, servings: float | N
         save_state(state_file, state)
         try:
             mealie.set_ingredients(slug, structured_ingredients(mealie, mealie.ingredient_lines(slug)))
-            mealie.set_details(slug, servings)
+            mealie.set_details(slug, plan.servings)  # ohne Wert bleibt, was Mealies KI gelesen hat
             if plan.photo:
                 mealie.set_image(slug, plan.photo)
             mealie.add_tags_and_notes(slug, plan.tags, plan.notes)

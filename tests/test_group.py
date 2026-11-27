@@ -5,7 +5,7 @@ from pathlib import Path
 from kochbuch_import import crop, group, review
 
 
-def analysis(page_type, number, titles=(), ingredients=(), continues=False, notes=()):
+def analysis(page_type, number, titles=(), ingredients=(), continues=False, notes=(), servings=None):
     return {
         "page_type": page_type,
         "printed_page_number": number,
@@ -17,6 +17,7 @@ def analysis(page_type, number, titles=(), ingredients=(), continues=False, note
         "handwritten_notes": list(notes),
         "dish_bbox": None,
         "photo_bbox": None,
+        "servings": servings,
     }
 
 
@@ -35,12 +36,12 @@ class FakeVision:
 RAW = [
     analysis("other", None),  # P001 Vorwort
     analysis("dish_photo", None),  # P002 -> Linsensuppe (model)
-    analysis("recipe", 45, ["Linsensuppe"], ["Linsen"]),  # P003
+    analysis("recipe", 45, ["Linsensuppe"], ["Linsen"], servings=4),  # P003 "Für 4 Personen"
     analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"]),  # P004 Doppelaufnahme
     analysis("dish_photo", None, notes=["zu süß"]),  # P005 -> Zitronenkuchen (model), Post-it
     analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"], notes=["[Herz]"]),  # P006
     analysis("recipe", 48, ["Gulasch"], ["Rind"], continues=True),  # P007
-    analysis("continuation", 49),  # P008 -> Gulasch
+    analysis("continuation", 49, servings=6),  # P008 -> Gulasch, Portionen erst auf der Folgeseite
     analysis("dish_photo", None, ["Gulasch"]),  # P009 -> Gulasch (title)
     analysis("recipe_with_photo", 51, ["Salat"], ["Gurke"]),  # P010
     analysis("dish_photo", None),  # P011 kein offenes Rezept in der Nähe
@@ -181,3 +182,9 @@ def test_photo_bounds_stop_at_paper_and_sticky_note():
     assert 50 <= left <= 60 and 390 <= right <= 400  # Fotokante, nicht Papier
     assert 200 <= top <= 215  # Unterkante des Post-its (plus Sicherheitsabstand)
     assert 550 <= bottom <= 560
+
+
+def test_printed_servings():
+    _, _, result = build()
+    by_title = {r.title: r.servings for r in result.recipes}
+    assert by_title == {"Linsensuppe": 4, "Zitronenkuchen": None, "Gulasch": 6, "Salat": None}

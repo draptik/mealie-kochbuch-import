@@ -184,7 +184,7 @@ def cmd_import(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "recipes.csv").exists():
         raise SystemExit(f"{folder / 'recipes.csv'} fehlt - erst 'kochbuch group' ausführen")
-    plans = importer.load_plans(args.album, folder)
+    plans = importer.load_plans(args.album, folder, args.portionen)
     if args.only:
         wanted = {x.strip().upper() for x in args.only.split(",")}
         plans = [p for p in plans if p.recipe_id in wanted]
@@ -207,13 +207,15 @@ def cmd_import(settings: Settings, args) -> None:
             texts = ", ".join(str(i.relative_to(folder)) for i in plan.text_images)
             print(f"{plan.recipe_id} {plan.title}\n  Textseiten: {texts}\n  Foto: {photo}")
             print(f"  Tags: {', '.join(plan.tags)}")
+            servings = f"{plan.servings:g} ({plan.servings_source})" if plan.servings else "ohne Portionen"
+            print(f"  Portionen: {servings}")
             for note in plan.notes:
                 print(f"  Notiz {note['title']}: {note['text']}")
         print(f"{len(plans)} Rezepte (Probelauf, nichts angelegt)")
         return
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
-    created = importer.run(mealie, plans, folder / "imported.json", args.portionen)
+    created = importer.run(mealie, plans, folder / "imported.json")
     print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
     for slug in created:
         print(f"  {settings.mealie_url}/g/home/r/{slug}")
@@ -257,7 +259,11 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--limit", type=int, help="höchstens so viele Rezepte")
-    p.add_argument("--portionen", type=float, help="Portionen pro Rezept für das ganze Buch, z. B. 2")
+    p.add_argument(
+        "--portionen",
+        type=float,
+        help="Standard des Buchs für Rezepte ohne eigene Angabe (Seite bzw. Spalte servings in recipes.csv)",
+    )
     p = sub.add_parser("rollback", help="importierte Rezepte dieses Albums wieder aus Mealie löschen")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gelöscht würde")

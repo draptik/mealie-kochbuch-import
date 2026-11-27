@@ -72,7 +72,8 @@ Wenn nichts passt: fragen statt raten.
   nach dem Rollback (`importer.comparable`). Mealie vergibt bei jedem PATCH neue Schritt-IDs und
   `dateUpdated` - das ist nicht vermeidbar und vom Vergleich ausgenommen.
 - Import: Zutaten werden mit Mealies Parser (`openai`) strukturiert, unscharfe Treffer auf
-  vorhandene Lebensmittel verworfen (`_names_food`), `--portionen` pro Buch (Kochbuch-Test: 2),
+  vorhandene Lebensmittel verworfen (`_names_food`), Portionen: `recipes.csv` > gedruckt auf der Seite (Analysefeld
+  `servings`) > `--portionen` als Standard des Buchs (Kochbuch-Test: 2, nichts gedruckt),
   keine Zeitangaben. Dubletten (z. B. Effilee-Webimporte) werden nur ergänzt: Bild, Zutaten,
   Text bleiben, kein `ungeprüft`.
 - Stand 2026-11-27: mehrere echte Zyklen Import -> Rollback mit R006/R012 (Dubletten) und R013;
