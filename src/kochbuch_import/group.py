@@ -52,6 +52,9 @@ class Recipe:
     time_index: int
     photo_page: str | None = None
     photo_method: str | None = None  # same_page | title | model | manual
+    photo_page_number: int | None = None  # erschlossen: Bildseiten haben meist keine gedruckte Zahl
+    notes: list[str] = field(default_factory=list)  # Post-its und Randnotizen aller Seiten
+    crop: str | None = None  # zugeschnittenes Rezeptfoto, relativ zum Albumordner
     status: str = "ok"  # ok | check
     reasons: list[str] = field(default_factory=list)
     shares_page_with: list[str] = field(default_factory=list)
@@ -67,7 +70,7 @@ class Result:
     unassigned_photos: list[dict]
     duplicates: dict[str, str]  # Label -> Label der behaltenen Seite
     other_pages: list[str]
-    missing_page_numbers: list[int]
+    missing_page_numbers: list[int]  # nur echte Lücken - erschlossene Bildseiten zählen als vorhanden
     photo_page_count: int
     match_usage: dict
 
@@ -202,6 +205,38 @@ def _match_photos(
     return unassigned, dict(usage)
 
 
+def _infer_photo_numbers(recipes: list[Recipe], by_label: dict[str, Page], seen_numbers: set[int]) -> None:
+    """Gibt jeder getrennten Bildseite die Nummer der freien Nachbarseite ihres Rezepts.
+
+    Vor dem Rezept fotografiert -> Seite vor der ersten Textseite, danach -> nach der letzten.
+    Sind beide Nachbarseiten frei, entscheidet die Aufnahmereihenfolge.
+    """
+    for recipe in recipes:
+        if recipe.photo_page is None or recipe.photo_method == "same_page":
+            continue
+        numbers = [by_label[label].number for label in recipe.text_pages if by_label[label].number is not None]
+        if not numbers:
+            continue
+        before, after = min(numbers) - 1, max(numbers) + 1
+        free = [n for n in (before, after) if n not in seen_numbers]
+        if len(free) == 1:
+            recipe.photo_page_number = free[0]
+        elif len(free) == 2:
+            photo_first = by_label[recipe.photo_page].index < recipe.time_index
+            recipe.photo_page_number = before if photo_first else after
+
+
+def _collect_notes(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
+    for recipe in recipes:
+        labels = list(recipe.text_pages)
+        if recipe.photo_page and recipe.photo_page not in labels:
+            labels.append(recipe.photo_page)
+        for label in labels:
+            for note in by_label[label].analysis.get("handwritten_notes", []):
+                if note not in recipe.notes:
+                    recipe.notes.append(note)
+
+
 def build(pages: list[Page], vision: Vision, images: dict) -> Result:
     pages, duplicates = _drop_duplicates(pages)
     seen_numbers = {p.number for p in pages if p.number is not None}
@@ -214,9 +249,14 @@ def build(pages: list[Page], vision: Vision, images: dict) -> Result:
         if recipe.photo_page is None and _expects_photo(recipe, seen_numbers):
             recipe.reasons.append("kein Foto, Nachbarseite fehlt (Bildseite nicht fotografiert?)")
 
+    by_label = {p.label: p for p in pages}
+    _infer_photo_numbers(recipes, by_label, seen_numbers)
+    _collect_notes(recipes, by_label)
+
     missing = []
     if seen_numbers:
-        missing = [n for n in range(min(seen_numbers), max(seen_numbers) + 1) if n not in seen_numbers]
+        known = seen_numbers | {r.photo_page_number for r in recipes if r.photo_page_number is not None}
+        missing = [n for n in range(min(seen_numbers), max(seen_numbers) + 1) if n not in known]
 
     return Result(
         recipes=recipes,

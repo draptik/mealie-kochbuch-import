@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from kochbuch_import import group, review
+from kochbuch_import import crop, group, review
 
 
-def analysis(page_type, number, titles=(), ingredients=(), continues=False):
+def analysis(page_type, number, titles=(), ingredients=(), continues=False, notes=()):
     return {
         "page_type": page_type,
         "printed_page_number": number,
@@ -14,6 +14,9 @@ def analysis(page_type, number, titles=(), ingredients=(), continues=False):
         "dish_description": None,
         "continues_on_next_page": continues,
         "is_double_page": False,
+        "handwritten_notes": list(notes),
+        "dish_bbox": None,
+        "photo_bbox": None,
     }
 
 
@@ -34,8 +37,8 @@ RAW = [
     analysis("dish_photo", None),  # P002 -> Linsensuppe (model)
     analysis("recipe", 45, ["Linsensuppe"], ["Linsen"]),  # P003
     analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"]),  # P004 Doppelaufnahme
-    analysis("dish_photo", None),  # P005 -> Zitronenkuchen (model)
-    analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"]),  # P006
+    analysis("dish_photo", None, notes=["zu süß"]),  # P005 -> Zitronenkuchen (model), Post-it
+    analysis("recipe", 47, ["Zitronenkuchen"], ["Zitrone"], notes=["[Herz]"]),  # P006
     analysis("recipe", 48, ["Gulasch"], ["Rind"], continues=True),  # P007
     analysis("continuation", 49),  # P008 -> Gulasch
     analysis("dish_photo", None, ["Gulasch"]),  # P009 -> Gulasch (title)
@@ -44,8 +47,8 @@ RAW = [
 ]
 
 
-def build():
-    pages = [group.Page(f"P{i + 1:03d}", f"id{i}", "t", f"previews/id{i}.jpg", a) for i, a in enumerate(RAW)]
+def build(raw=RAW):
+    pages = [group.Page(f"P{i + 1:03d}", f"id{i}", "t", f"previews/id{i}.jpg", a) for i, a in enumerate(raw)]
     vision = FakeVision()
     result = group.build(pages, vision, {p.label: Path(p.preview) for p in pages})
     return pages, vision, result
@@ -68,7 +71,8 @@ def test_leftovers_duplicates_gaps():
     _, _, result = build()
     assert [u["page"] for u in result.unassigned_photos] == ["P011"]
     assert result.duplicates == {"P004": "P006"}
-    assert result.missing_page_numbers == [46, 50]
+    # 46 (Foto Zitronenkuchen) und 50 (Foto Gulasch) sind erschlossene Bildseiten, keine Lücken
+    assert result.missing_page_numbers == []
     assert result.other_pages == ["P001"]
 
 
@@ -78,3 +82,50 @@ def test_review_output(tmp_path):
     review.write_csv(result, tmp_path / "recipes.csv")
     assert "Zitronenkuchen" in (tmp_path / "review.html").read_text()
     assert (tmp_path / "recipes.csv").read_text().count("\n") == 5  # Kopfzeile + 4 Rezepte
+
+
+def test_photo_page_numbers_and_real_gaps():
+    _, _, result = build()
+    by_title = {r.title: r for r in result.recipes}
+    assert by_title["Linsensuppe"].photo_page_number == 44  # vor S. 45 fotografiert
+    assert by_title["Zitronenkuchen"].photo_page_number == 46
+    assert by_title["Gulasch"].photo_page_number == 50  # nach der Fortsetzung S. 49
+    assert by_title["Salat"].photo_page_number is None  # Foto auf derselben Seite
+
+    raw = [
+        analysis("dish_photo", None),  # S. 10
+        analysis("recipe", 11, ["A"], ["x"]),
+        analysis("dish_photo", None),  # S. 14
+        analysis("recipe", 15, ["B"], ["y"]),
+    ]
+    _, _, result = build(raw)
+    assert result.missing_page_numbers == [12, 13]
+
+
+def test_notes_from_text_and_photo_page():
+    _, _, result = build()
+    by_title = {r.title: r for r in result.recipes}
+    assert by_title["Zitronenkuchen"].notes == ["[Herz]", "zu süß"]
+    assert by_title["Gulasch"].notes == []
+
+
+def test_ranges():
+    assert review._ranges([34, 35, 40, 42, 43, 44]) == "34–35, 40, 42–44"
+    assert review._ranges([]) == ""
+
+
+def test_crop_box_aspect_and_bounds():
+    left, top, right, bottom = crop.crop_box({"x0": 0.3, "y0": 0.5, "x1": 0.7, "y1": 0.7}, 1440, 1920)
+    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.01
+    assert 0 <= left < right <= 1440 and 0 <= top < bottom <= 1920
+    # Gericht am Rand: Box bleibt im Bild
+    left, top, right, bottom = crop.crop_box({"x0": 0.0, "y0": 0.9, "x1": 0.5, "y1": 1.0}, 1440, 1920)
+    assert left == 0 and bottom == 1920
+
+
+def test_crop_stays_inside_printed_photo():
+    photo = {"x0": 0.2, "y0": 0.1, "x1": 0.9, "y1": 0.9}
+    left, top, right, bottom = crop.crop_box({"x0": 0.25, "y0": 0.4, "x1": 0.85, "y1": 0.8}, 1440, 1920, photo)
+    assert left >= 0.2 * 1440 and right <= 0.9 * 1440 + 1
+    assert top >= 0.1 * 1920 and bottom <= 0.9 * 1920 + 1
+    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.01

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .group import Page, Result
 
-CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons"]
+CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons", "notes"]
 
 # Anzeige von Recipe.photo_method auf der Prüfseite
 PHOTO_METHODS = {
@@ -34,6 +34,8 @@ h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:2rem; }
 figure { margin:0; } figcaption { font-size:.85rem; color:var(--muted); text-align:center; }
 figure img { height:220px; border-radius:6px; display:block; }
 figure.photo img { outline:3px solid var(--ok); }
+.notes { background:#fff8b0; color:#3a3000; border-radius:6px; padding:6px 10px; margin:6px 0 0;
+         list-style:none; }
 .grid { display:flex; gap:8px; flex-wrap:wrap; }
 @media (max-width:640px) { .card { grid-template-columns:1fr; } figure img { height:160px; } }
 """
@@ -44,6 +46,26 @@ def _figure(page: Page, css_class: str = "") -> str:
     return (
         f'<figure class="{css_class}"><a href="{html.escape(page.preview)}" target="_blank">'
         f'<img loading="lazy" src="{html.escape(page.preview)}" alt="{page.label}"></a>'
+        f"<figcaption>{html.escape(caption)}</figcaption></figure>"
+    )
+
+
+def _ranges(numbers: list[int]) -> str:
+    """[34, 35, 40] -> "34–35, 40"."""
+    parts, start = [], None
+    for i, n in enumerate(numbers):
+        start = n if start is None else start
+        if i + 1 == len(numbers) or numbers[i + 1] != n + 1:
+            parts.append(str(n) if n == start else f"{start}–{n}")
+            start = None
+    return ", ".join(parts)
+
+
+def _crop_figure(crop: str, page: Page) -> str:
+    caption = f"Zuschnitt aus {page.label}"
+    return (
+        f'<figure class="photo"><a href="{html.escape(page.preview)}" target="_blank">'
+        f'<img loading="lazy" src="{html.escape(crop)}" alt="{caption}"></a>'
         f"<figcaption>{html.escape(caption)}</figcaption></figure>"
     )
 
@@ -66,24 +88,30 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         ),
         (
             f"<p class='summary'>Korrekturen in <code>recipes.csv</code> (Spalte <code>photo_page</code>, "
-            f"Labels wie P017). Fehlende Seitenzahlen: "
-            f"{', '.join(map(str, result.missing_page_numbers)) or 'keine'}</p>"
+            f"Labels wie P017). Fehlende Seiten (nicht fotografiert?): "
+            f"<b>{_ranges(result.missing_page_numbers) or 'keine'}</b></p>"
         ),
         "<h2>Rezepte</h2>",
     ]
     for r in recipes:
         figures = [_figure(pages[label]) for label in r.text_pages]
         if r.photo_page and r.photo_page not in r.text_pages:
-            figures.append(_figure(pages[r.photo_page], "photo"))
+            figures.append(_figure(pages[r.photo_page]))
+        if r.crop:
+            figures.append(_crop_figure(r.crop, pages[r.photo_page]))
         reasons = "".join(f"<li>{html.escape(x)}</li>" for x in r.reasons)
+        notes = "".join(f"<li>✎ {html.escape(x)}</li>" for x in r.notes)
         page = f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
+        if r.photo_page_number is not None:
+            page += f", Foto S. {r.photo_page_number}"
         method = (
             f" · Foto per {PHOTO_METHODS.get(r.photo_method, r.photo_method)}" if r.photo_method else " · kein Foto"
         )
         parts.append(
             f"<div class='card {r.status}'><div class='meta'><span class='id'>{r.id}</span><br>"
             f"<b>{html.escape(r.title)}</b><br>{page}{method}"
-            f"{f'<ul class=reasons>{reasons}</ul>' if reasons else ''}</div>"
+            f"{f'<ul class=reasons>{reasons}</ul>' if reasons else ''}"
+            f"{f'<ul class=notes>{notes}</ul>' if notes else ''}</div>"
             f"<div class='thumbs'>{''.join(figures)}</div></div>"
         )
 
@@ -126,5 +154,6 @@ def write_csv(result: Result, target: Path) -> None:
                     "photo_page": r.photo_page or "",
                     "status": r.status,
                     "reasons": "; ".join(r.reasons),
+                    "notes": " | ".join(r.notes),
                 }
             )

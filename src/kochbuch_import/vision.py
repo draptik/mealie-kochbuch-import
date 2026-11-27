@@ -12,6 +12,18 @@ from openai import OpenAI
 
 PAGE_TYPES = ["recipe", "recipe_with_photo", "dish_photo", "continuation", "other"]
 
+BOX = {
+    "anyOf": [
+        {"type": "null"},
+        {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["x0", "y0", "x1", "y1"],
+            "properties": {k: {"type": "number"} for k in ("x0", "y0", "x1", "y1")},
+        },
+    ]
+}
+
 PAGE_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -23,6 +35,9 @@ PAGE_SCHEMA = {
         "dish_description",
         "continues_on_next_page",
         "is_double_page",
+        "handwritten_notes",
+        "dish_bbox",
+        "photo_bbox",
     ],
     "properties": {
         "page_type": {"type": "string", "enum": PAGE_TYPES},
@@ -32,6 +47,9 @@ PAGE_SCHEMA = {
         "dish_description": {"type": ["string", "null"]},
         "continues_on_next_page": {"type": "boolean"},
         "is_double_page": {"type": "boolean"},
+        "handwritten_notes": {"type": "array", "items": {"type": "string"}},
+        "dish_bbox": BOX,
+        "photo_bbox": BOX,
     },
 }
 
@@ -42,6 +60,9 @@ Only describe the main page: the one that fills most of the photo. The neighbour
 often partly visible at the edge (cut off, at an angle); ignore it completely - its text,
 title, ingredients and page number do not belong to this page. A full-page dish photo with a
 cut-off recipe page next to it is dish_photo, not recipe_with_photo.
+
+Sticky notes and handwriting are personal notes stuck or written on the page, not printed
+content: never take titles, ingredients or page numbers from them.
 
 page_type:
 - recipe: recipe text (ingredients and/or steps), no large photo of the dish
@@ -60,6 +81,39 @@ shows, in the language of the book (e.g. "Linsensuppe mit Petersilie in tiefem T
 otherwise null.
 continues_on_next_page: true if the recipe text is visibly cut off and continues overleaf.
 is_double_page: true only if two facing pages are both fully visible and equally prominent.
+handwritten_notes: the text of every sticky note and handwritten annotation on the main page,
+one entry per note, transcribed word for word in its original language. Describe drawn symbols
+in square brackets in the language of the book (e.g. "[trauriger Smiley]", "[Herz]",
+"[durchgestrichen]"). Ignore specks, stains, printing marks and tiny marks without readable text
+or a recognisable symbol. Empty list if there are none.
+dish_bbox: for pages showing a dish photo, the box around the dish itself (plate or bowl with
+the food and garnish), as fractions of the image width/height (0 = left/top, 1 = right/bottom).
+Leave out sticky notes, page edges, text and anything outside the page. null if there is no
+dish photo.
+photo_bbox: for pages showing a dish photo, the box of the printed photograph itself (its
+rectangular edges on the main page), same coordinates. It must not include the page margin,
+the neighbouring page, the book edge or the table. null if there is no dish photo.
+"""
+
+NOTES_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["notes"],
+    "properties": {"notes": {"type": "array", "items": {"type": "string"}}},
+}
+
+NOTES_PROMPT = """\
+This cookbook page has handwritten notes (sticky notes or writing on the page). Transcribe each
+note word for word in its original language, one entry per note. Describe drawn symbols in
+square brackets in the language of the book (e.g. "[trauriger Smiley]"). Ignore specks and
+printing marks. Return an empty list if there is no real note.
+
+The notes are about this recipe, which helps to read unclear handwriting - but only use a word
+from it if the handwriting really fits:
+Recipe: {title}
+Ingredients: {ingredients}
+
+A first reading gave: {draft}
 """
 
 MATCH_SCHEMA = {
@@ -115,6 +169,12 @@ class Vision:
 
     def classify_page(self, image: Path) -> dict:
         return self._ask(PAGE_PROMPT, image, "high", "cookbook_page", PAGE_SCHEMA)
+
+    def transcribe_notes(self, image: Path, title: str, ingredients: list[str], draft: list[str]) -> dict:
+        prompt = NOTES_PROMPT.format(
+            title=title, ingredients=", ".join(ingredients) or "unbekannt", draft=json.dumps(draft, ensure_ascii=False)
+        )
+        return self._ask(prompt, image, "high", "handwritten_notes", NOTES_SCHEMA)
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:
         lines = [

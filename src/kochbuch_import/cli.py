@@ -7,10 +7,10 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import group, review
+from . import crop, group, review
 from .config import Settings, load_settings, slugify
 from .immich import Immich
-from .vision import Vision
+from .vision import PAGE_SCHEMA, Vision
 
 # USD pro 1 Mio. Tokens, nur für die Kostenschätzung (Listenpreis gpt-6-luna)
 PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
@@ -51,12 +51,17 @@ def cmd_fetch(settings: Settings, args) -> None:
     print(f"{len(entries)} Fotos in {folder}")
 
 
+def _analysis_current(path: Path) -> bool:
+    """Fehlt eine Analyse oder ein Feld, das neuere Prompts liefern, wird die Seite neu analysiert."""
+    return path.exists() and set(PAGE_SCHEMA["required"]) <= json.loads(path.read_text()).keys()
+
+
 def cmd_analyze(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     entries = json.loads((folder / "assets.json").read_text())
     out = folder / "analysis"
     out.mkdir(exist_ok=True)
-    todo = [e for e in entries if not (out / f"{e['asset_id']}.json").exists()]
+    todo = [e for e in entries if not _analysis_current(out / f"{e['asset_id']}.json")]
     if args.limit:
         todo = todo[: args.limit]
     vision = Vision(settings.openai_model)
@@ -84,13 +89,43 @@ class CachedVision:
         self._vision, self._file = vision, cache_file
         self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
 
-    def match_photo(self, image: Path, candidates: list[dict]) -> dict:
-        key = hashlib.sha256(f"{image.name}|{json.dumps(candidates, sort_keys=True)}".encode()).hexdigest()
+    def _cached(self, key_data: str, ask) -> dict:
+        key = hashlib.sha256(key_data.encode()).hexdigest()
         if key not in self._cache:
-            self._cache[key] = self._vision.match_photo(image, candidates)
+            self._cache[key] = ask()
             self._file.write_text(json.dumps(self._cache, indent=1, ensure_ascii=False))
             return dict(self._cache[key])
         return {**self._cache[key], "_usage": {}}
+
+    def match_photo(self, image: Path, candidates: list[dict]) -> dict:
+        return self._cached(
+            f"{image.name}|{json.dumps(candidates, sort_keys=True)}",
+            lambda: self._vision.match_photo(image, candidates),
+        )
+
+    def transcribe_notes(self, image: Path, title: str, ingredients: list[str], draft: list[str]) -> dict:
+        return self._cached(
+            f"notes|{image.name}|{title}|{json.dumps([ingredients, draft], ensure_ascii=False)}",
+            lambda: self._vision.transcribe_notes(image, title, ingredients, draft),
+        )
+
+
+def _reread_notes(recipes: list[group.Recipe], by_label: dict, vision: CachedVision, images: dict) -> dict:
+    """Liest Seiten mit Notizen noch einmal, mit Titel und Zutaten des Rezepts als Lesehilfe."""
+    usage = {"input_tokens": 0, "output_tokens": 0}
+    for recipe in recipes:
+        labels = list(dict.fromkeys(recipe.text_pages + ([recipe.photo_page] if recipe.photo_page else [])))
+        notes = []
+        for label in labels:
+            draft = by_label[label].analysis.get("handwritten_notes", [])
+            if not draft:
+                continue
+            answer = vision.transcribe_notes(images[label], recipe.title, recipe.ingredients, draft)
+            for key, value in answer.pop("_usage").items():
+                usage[key] += value
+            notes += [n for n in answer["notes"] if n not in notes]
+        recipe.notes = notes
+    return usage
 
 
 def cmd_group(settings: Settings, args) -> None:
@@ -117,6 +152,15 @@ def cmd_group(settings: Settings, args) -> None:
     vision = CachedVision(Vision(settings.openai_model), folder / "matches.json")
     images = {p.label: folder / p.preview for p in pages}
     result = group.build(pages, vision, images)
+    by_label = {p.label: p for p in pages}
+    notes_usage = _reread_notes(result.recipes, by_label, vision, images)
+    for recipe in result.recipes:
+        photo = by_label.get(recipe.photo_page)
+        dish = photo.analysis.get("dish_bbox") if photo else None
+        if dish:
+            target = folder / "crops" / f"{photo.asset_id}.jpg"
+            crop.crop_dish(folder / photo.preview, dish, target, photo.analysis.get("photo_bbox"))
+            recipe.crop = str(target.relative_to(folder))
 
     (folder / "groups.json").write_text(json.dumps(result.to_json(), indent=1, ensure_ascii=False))
     (folder / "pages.json").write_text(json.dumps({p.label: p.asset_id for p in pages}, indent=1))
@@ -130,6 +174,7 @@ def cmd_group(settings: Settings, args) -> None:
     checks = sum(r.status == "check" for r in result.recipes)
     print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
     print(f"Foto-Zuordnung (neue Anfragen): {_cost(result.match_usage)}")
+    print(f"Notizen nachgelesen (neue Anfragen): {_cost(notes_usage)}")
     print(f"Prüfseite: {(folder / 'review.html').resolve()}")
 
 
