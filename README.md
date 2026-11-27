@@ -34,7 +34,8 @@ mise run kochbuch -- analyze "Kochbuch: Pilot"    # Rest (bereits analysierte we
 mise run kochbuch -- group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html
 ```
 
-`review.html` im Browser öffnen. Orange umrandete Rezepte prüfen, Korrekturen in
+`review.html` im Browser öffnen. Orange umrandete Rezepte prüfen (unsichere Foto-Zuordnung,
+mehrere Rezepte auf einer Seite, unscharfe Textseite - dann am besten neu fotografieren), Korrekturen in
 `data/<album>/recipes.csv`:
 
 - `photo_page`: Foto ändern (Labels wie `P017` aus der Prüfseite)
@@ -55,6 +56,9 @@ mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiert
 Portionen pro Rezept: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N`
 (Standard des Buchs, z. B. wenn ein Buch durchgehend für 2 Personen rechnet). Ohne alles bleibt,
 was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als „ohne Portionen“.
+
+Am Ende listet der Import die neu angelegten Lebensmittel und Einheiten - die kurz ansehen,
+bevor das ganze Buch importiert wird.
 
 Jedes Rezept bekommt die Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), eine Notiz
 „Quelle“ mit Seitenzahl, die Post-it-Notizen und das zugeschnittene Foto als Bild. Was schon

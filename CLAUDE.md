@@ -52,36 +52,78 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (2026-11-27)
+## Stand (2026-11-27, Ende der Session) - hier weitermachen
 
-- Pipeline bis zur Prüfseite läuft gegen echtes Immich/OpenAI. Pilot: Album `Kochbuch-Test`
-  (44 Fotos, S. 28-73): 22 Rezepte, alle Fotos richtig zugeordnet, ca. 3 Cent gesamt.
-- `analyze`: Seitentyp, Seitenzahl, Titel, Zutaten, handschriftliche Notizen, Rahmen von Gericht
-  und gedrucktem Foto. Analysen ohne aktuelle Felder werden automatisch neu erstellt.
+**Mealie ist im Ausgangszustand** (158 Rezepte, 363 Tags, 3276 Lebensmittel, 54 Einheiten), aus
+dem Album `Kochbuch-Test` ist nichts importiert (`data/kochbuch-test/imported.json` leer,
+`baseline.json` vom letzten Lauf). Backup in Mealie wurde vor den ersten Importen angelegt.
+
+### Was fertig ist
+
+- Pipeline: `albums` / `fetch` / `analyze` / `group` / `import` / `rollback`, alles über
+  `mise run kochbuch -- ...`. Pilot `Kochbuch-Test` (44 Fotos, S. 28-73): 22 Rezepte, alle Fotos
+  richtig zugeordnet. Bisher ca. 5-10 Cent OpenAI für Analysen + Testimporte.
+- `analyze` (Bildmodell, `vision.py`): Seitentyp, Seitenzahl, Titel, Zutaten, handschriftliche
+  Notizen, Rahmen von Gericht und gedrucktem Foto, gedruckte Portionen (`servings`),
+  Lesbarkeit (`text_legible`). Analysen ohne aktuelle Felder werden automatisch neu erstellt.
 - `group`: Rezepte + Foto-Zuordnung, erschlossene Seitenzahlen der Bildseiten (nur echte Lücken
-  werden gemeldet), Notizen nachgelesen mit Rezept als Lesehilfe und nach Art getrennt
-  (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt des Rezeptfotos nach `crops/`.
+  werden gemeldet, hier S. 34-35), Notizen nachgelesen und nach Art getrennt
+  (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt nach `crops/` (Fotokante lokal per OpenCV,
+  Gericht nie angeschnitten), unscharfe Textseiten -> Rezept orange markiert.
 - Post-its des Nutzers: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
-  Initialen/Namen. Wird zum Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
-- `import` gebaut (`importer.py`, `mealie.py`): `recipes.csv` als Eingabe, KI-Import aus den
-  Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild, Tags `Buch: <album>` +
-  `ungeprüft` + Bewertung, Notizen „Quelle“ + Post-its. Zustand in `imported.json`
-  (`recipes` + `created_tags`). `rollback` löscht nur Rezepte mit Tag `ungeprüft` (sonst
-  `--force`) und nur leere Tags, die der Import selbst angelegt hat.
+  Initialen/Namen -> Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
+- `import` (`importer.py`, `mealie.py`): `recipes.csv` als Eingabe (Korrekturen gewinnen,
+  `status=skip` lässt aus). KI-Import aus den Textseiten (`createNewOrganizers=false`), Zuschnitt
+  als Bild, Tags `Buch: <album>` + `ungeprüft` + Bewertung, Notizen „Quelle“ + Post-its,
+  Portionen `recipes.csv` > gedruckt > `--portionen` (Kochbuch-Test: 2), keine Zeitangaben.
+  Abkürzungen im Titel korrigiert („Blt“ -> „BLT“). Am Ende listet der Import neu angelegte
+  Lebensmittel/Einheiten zur Freigabe.
+- Zutaten: Mealies Parser (`openai`), danach eigene Reparaturen in `structured_ingredients`:
+  unscharfe Treffer verworfen (`_names_food`), Beiwörter abgetrennt (`split_descriptors`:
+  „superfrische Eier“ -> Eier + Hinweis; „getrocknete Tomaten“ bleibt), „etwas Öl“ -> Öl,
+  Einheit statt Lebensmittel („1 Lorbeerblatt“), Einheit im Namen („Scheibe ... Kochschinken“),
+  „Salz, Pfeffer“ aufgeteilt, Plural -> vorhandener Singular, Nachschlagen ohne Bindestriche
+  („Dijon-Senf“ = „Dijonsenf“). Lebensmittel/Einheiten werden einmal komplett geladen (Suche
+  liefert nur die ersten Treffer).
+- Dubletten (z. B. Effilee-Webimporte R006, R012): nur Buch-Tag, Bewertung und Notizen ergänzt,
+  Bild/Zutaten/Text bleiben, kein `ungeprüft`.
 - **Rollback muss immer exakt den Zustand vor dem Import herstellen**, auch bei Dubletten
-  (Nutzeranforderung). Umsetzung: `baseline.json` (IDs aller Rezepte/Tags/Lebensmittel/Einheiten
-  vor dem ersten Import), Schnappschuss jedes ergänzten Rezepts *vor* der Änderung, Vollvergleich
-  nach dem Rollback (`importer.comparable`). Mealie vergibt bei jedem PATCH neue Schritt-IDs und
-  `dateUpdated` - das ist nicht vermeidbar und vom Vergleich ausgenommen.
-- Import: Zutaten werden mit Mealies Parser (`openai`) strukturiert, unscharfe Treffer auf
-  vorhandene Lebensmittel verworfen (`_names_food`), Portionen: `recipes.csv` > gedruckt auf der Seite (Analysefeld
-  `servings`) > `--portionen` als Standard des Buchs (Kochbuch-Test: 2, nichts gedruckt),
-  keine Zeitangaben. Dubletten (z. B. Effilee-Webimporte) werden nur ergänzt: Bild, Zutaten,
-  Text bleiben, kein `ungeprüft`.
-- Stand 2026-11-27: mehrere echte Zyklen Import -> Rollback mit R006/R012 (Dubletten) und R013;
-  Mealie danach jeweils exakt im Ausgangszustand. Aktuell ist nichts aus dem Album importiert.
-- Offen: Perspektivkorrektur schräg fotografierter Fotos; Zuschnitt aus Originalen statt
-  Vorschaubildern (bräuchte Immich-Recht `asset.download`).
+  (Nutzeranforderung). `baseline.json` (IDs aller Rezepte/Tags/Lebensmittel/Einheiten vor dem
+  ersten Import), Schnappschuss jedes ergänzten Rezepts *vor* der Änderung, Vollvergleich danach
+  (`importer.comparable`), angelegte Tags/Lebensmittel/Einheiten nur gelöscht, wenn unbenutzt.
+  Mealie vergibt bei jedem PATCH neue Schritt-IDs und `dateUpdated` - nicht vermeidbar, vom
+  Vergleich ausgenommen. Mehrfach echt getestet, zuletzt mit 6 Rezepten.
+
+### Letzter Testlauf (R002, R004, R008, R009, R020, R021; danach zurückgerollt)
+
+16 neue Lebensmittel (vorher 52), 1 neue Einheit („Blätter“). Noch offen daraus:
+
+1. „Salz, Pfeffer“ kommt vom Parser oft als Lebensmittel „Salz“ + Hinweis „Pfeffer“ (R009, R020).
+   Geplante Regel: Hinweis ist selbst ein vorhandenes Lebensmittel und keine Menge -> eigene Zeile.
+2. „1 TL Kümmelsaat und getrockneter Majoran“ -> Majoran landet im Hinweis (offen, ggf. wie 1.).
+3. Lesefehler der Mealie-KI („gepäkelte“ statt „gepökelte“) - nicht beeinflussbar.
+4. „Dijon-Senf“ wurde noch als Dublette angelegt; Fix (Nachschlagen ohne Bindestriche) ist
+   eingebaut, aber noch nicht im echten Lauf bestätigt.
+
+### Nächste Schritte
+
+1. Regel aus Punkt 1 (und ggf. 2) umsetzen, Test in `tests/test_importer.py`.
+2. R010 und R014 sind verwackelt (Prüfseite orange) -> Nutzer fotografiert neu; bis dahin in
+   `data/kochbuch-test/recipes.csv` `status=skip` setzen.
+3. Testlauf mit denselben 6 Rezepten, Liste neuer Lebensmittel dem Nutzer zur Freigabe zeigen
+   (Gedächtnis: erst Testrezept mit vorhandenem Rezept vergleichen, dann Rest).
+4. Nach Freigabe: übrige Rezepte importieren
+   (`mise run kochbuch -- import "Kochbuch-Test" --portionen 2`), danach jedes Rezept prüfen.
+
+### Offen / später
+
+- Perspektivkorrektur schräg fotografierter Fotos (R004 wirkt leicht oval); ein Versuch mit
+  geraden Kanten scheiterte an gewölbten Seiten.
+- Zuschnitt aus Originalen statt Vorschaubildern (bräuchte Immich-Recht `asset.download`).
+- Einheiten in Mealie doppelt („EL“/„Esslöffel“, „TL“/„Teelöffel“); der Parser nimmt die
+  langen. Zusammenführen nur auf ausdrücklichen Wunsch des Nutzers.
+- Infokästen aus dem Buch kommen als Notiz ohne Überschrift (ggf. „Aus dem Buch“).
+- Dubletten auf der Prüfseite als „schon in Mealie“ anzeigen (bisher nur im `--dry-run`).
 
 ## Geprüfte API-Fakten
 
