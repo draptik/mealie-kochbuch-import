@@ -159,6 +159,72 @@ def _remember_created(mealie: Mealie, state: dict) -> None:
         state[f"created_{kind}"] += [x for x in getattr(mealie, f"created_{kind}") if x["id"] not in known]
 
 
+# Beiwörter, die kein eigenes Lebensmittel ausmachen ("superfrische Eier" -> Eier, Hinweis
+# "superfrische"). Bewusst kurz: "getrocknete Tomaten" bleibt ein eigenes Lebensmittel.
+DESCRIPTOR = re.compile(
+    r"^(super)?(frisch|echt|cremig|kalt|warm|heiß|lauwarm|zimmerwarm|klein|groß|lang|reif|fein|grob|weich"
+    r"|scharf|hochwertig|gut|bio|etwas|einige|wenig|viel)\w*$",
+    re.IGNORECASE,
+)
+DESCRIPTOR_PHRASES = ("eine handvoll", "ein paar", "eine prise", "ein schuss", "ein spritzer")
+
+
+def split_descriptors(name: str) -> tuple[str, str]:
+    """ "superfrische Eier" -> ("Eier", "superfrische"); ohne bekanntes Beiwort unverändert."""
+    words, prefix = name.split(), []
+    while len(words) > 1:
+        two = " ".join(words[:2]).casefold()
+        if two in DESCRIPTOR_PHRASES:
+            prefix += words[:2]
+            words = words[2:]
+        elif DESCRIPTOR.match(words[0]):
+            prefix.append(words.pop(0))
+        else:
+            break
+    if words and words[0].casefold().startswith("lieblings") and len(words[0]) > len("lieblings"):
+        rest = words[0][len("lieblings") :]  # "Lieblings-" ist kein Hinweis zur Zutat, nur Tonfall des Buchs
+        words[0] = rest[:1].upper() + rest[1:]
+    return " ".join(words), " ".join(prefix)
+
+
+UMLAUT = str.maketrans("äöüÄÖÜ", "aouAOU")
+
+
+def existing_food(mealie: Mealie, name: str) -> dict | None:
+    """Vorhandenes Lebensmittel zu einem Namen, notfalls über den Singular ("Bratwürste" -> Bratwurst)."""
+    candidates = [name]
+    for ending in ("en", "n", "e", "s"):
+        if name.endswith(ending) and len(name) - len(ending) >= 3:
+            stem = name[: -len(ending)]
+            candidates += [stem, stem.translate(UMLAUT)]
+    for candidate in candidates:
+        found = mealie.find_organizer("foods", candidate)
+        if found:
+            return found
+    return None
+
+
+def _drop_unit_word(name: str, unit: dict | None) -> str:
+    """ "Scheibe echter Kochschinken" mit Einheit "Scheiben" -> "echter Kochschinken"."""
+    words = name.split()
+    if not unit or len(words) < 2:
+        return name
+    unit_words = [(unit.get(k) or "").casefold() for k in ("name", "pluralName", "abbreviation")]
+    first = words[0].casefold()
+    if any(u and (u == first or u.startswith(first) or first.startswith(u)) for u in unit_words):
+        return " ".join(words[1:])
+    return name
+
+
+def _split_list(food_name: str, mealie: Mealie) -> list[dict] | None:
+    """ "Salz, Pfeffer" / "Salz und Pfeffer" -> zwei vorhandene Lebensmittel, sonst None."""
+    parts = [p.strip() for p in re.split(r",|\bund\b|&", food_name) if p.strip()]
+    if len(parts) < 2:
+        return None
+    found = [existing_food(mealie, part) for part in parts]
+    return found if all(found) else None
+
+
 QUANTITY = re.compile(r"^[\d½¼¾⅓⅔⅛.,/–-]+$")
 
 
@@ -209,18 +275,67 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             result.append(old)
             continue
         new = next(parsed)["ingredient"]
+        food, note, unit = _food(new, line), (new.get("note") or "").strip(), new.get("unit")
+        if not food and not new.get("quantity") and note == line:  # "etwas Öl": Parser lässt alles im Hinweis
+            food, note = {"id": None, "name": line}, ""
+        if not food and unit and not unit.get("id"):  # "1 Lorbeerblatt": Parser hält das Lebensmittel für die Einheit
+            food, unit = {"id": None, "name": unit["name"]}, None
+        if food and not food.get("id"):
+            name, descriptors = split_descriptors(_drop_unit_word(food["name"], unit))
+            if descriptors:
+                note = f"{descriptors}, {note}" if note else descriptors
+            parts = None if new.get("quantity") else _split_list(name, mealie)
+            if parts:  # "Salz, Pfeffer" -> je eine Zeile
+                for i, part in enumerate(parts):
+                    row = _ingredient(old, line, 0, None, part, note)
+                    if i:  # Referenz-ID nur einmal - Mealie verknüpft darüber Zutaten mit Schritten
+                        row["referenceId"], row["title"] = None, None
+                    result.append(row)
+                continue
+            food = existing_food(mealie, name) or {"id": None, "name": name}
         result.append(
-            {
-                "title": old.get("title"),
-                "quantity": new.get("quantity") or 0,
-                "unit": mealie.organizer("units", new.get("unit")),
-                "food": mealie.organizer("foods", _food(new, line)),
-                "note": new.get("note") or "",
-                "originalText": line,
-                "referenceId": old.get("referenceId"),
-            }
+            _ingredient(
+                old,
+                line,
+                new.get("quantity") or 0,
+                mealie.organizer("units", unit),
+                mealie.organizer("foods", food),
+                note,
+            )
         )
     return result
+
+
+def _ingredient(old: dict, line: str, quantity: float, unit: dict | None, food: dict | None, note: str) -> dict:
+    return {
+        "title": old.get("title"),
+        "quantity": quantity,
+        "unit": unit,
+        "food": food,
+        "note": note,
+        "originalText": line,
+        "referenceId": old.get("referenceId"),
+    }
+
+
+def _fix_title_case(mealie: Mealie, slug: str, title: str, state: dict, recipe_id: str, state_file: Path) -> str:
+    """Hat die KI eine Abkürzung kleingeschrieben ("Blt" statt "BLT"), gilt unsere Schreibweise.
+
+    Nur Abkürzungen (bis 4 Großbuchstaben) - sonst ist die KI meist genauer als unsere Analyse
+    ("Zopfbrotstulle" statt gelesenem "ZopfbrotsTULLE")."""
+    wanted = normal_case(title)
+    name = mealie.recipe(slug).get("name") or ""
+    ours, theirs = wanted.split(), name.split()
+    if name == wanted or len(ours) != len(theirs):
+        return slug
+    for mine, other in zip(ours, theirs):
+        if mine != other and not (mine.casefold() == other.casefold() and mine.isupper() and len(mine) <= 4):
+            return slug
+    new_slug = mealie.set_name(slug, wanted)
+    if new_slug != slug:
+        state["recipes"][recipe_id] = new_slug
+        save_state(state_file, state)
+    return new_slug
 
 
 def fingerprint(recipe: dict) -> str:
@@ -289,6 +404,7 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path) -> list[str]:
         state["recipes"][plan.recipe_id] = slug  # sofort merken, damit ein Abbruch nichts doppelt anlegt
         save_state(state_file, state)
         try:
+            slug = _fix_title_case(mealie, slug, plan.title, state, plan.recipe_id, state_file)
             mealie.set_ingredients(slug, structured_ingredients(mealie, mealie.ingredient_lines(slug)))
             mealie.set_details(slug, plan.servings)  # ohne Wert bleibt, was Mealies KI gelesen hat
             if plan.photo:

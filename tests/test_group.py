@@ -18,6 +18,7 @@ def analysis(page_type, number, titles=(), ingredients=(), continues=False, note
         "dish_bbox": None,
         "photo_bbox": None,
         "servings": servings,
+        "text_legible": True,
     }
 
 
@@ -188,3 +189,12 @@ def test_printed_servings():
     _, _, result = build()
     by_title = {r.title: r.servings for r in result.recipes}
     assert by_title == {"Linsensuppe": 4, "Zitronenkuchen": None, "Gulasch": 6, "Salat": None}
+
+
+def test_illegible_text_page_is_flagged():
+    raw = list(RAW)
+    raw[2] = {**raw[2], "text_legible": False}  # P003 Linsensuppe verwackelt
+    _, _, result = build(raw)
+    soup = next(r for r in result.recipes if r.title == "Linsensuppe")
+    assert soup.status == "check" and "P003 unscharf" in soup.reasons[0]
+    assert all(r.status == "ok" for r in result.recipes if r.title != "Linsensuppe")

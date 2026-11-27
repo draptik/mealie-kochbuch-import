@@ -159,6 +159,14 @@ class FakeMealie:
             }
         )
 
+    def find_organizer(self, kind, name):
+        food_id = self.foods.get(name) if kind == "foods" else None
+        return {"id": food_id, "name": name} if food_id else None
+
+    def set_name(self, slug, name):
+        self.recipes[slug]["name"] = name
+        return slug
+
     def find_existing(self, title, exclude):
         for slug, recipe in self.recipes.items():
             if slug not in exclude and recipe.get("name", "").casefold() == title.casefold():
@@ -379,3 +387,76 @@ def test_comparable_ignores_only_mealie_bookkeeping():
     assert importer.comparable(a) == importer.comparable(b)
     c = {"name": "X", "dateUpdated": "2", "recipeInstructions": [{"id": "b", "text": "Schütteln"}]}
     assert importer.comparable(a) != importer.comparable(c)
+
+
+def test_split_descriptors():
+    assert importer.split_descriptors("superfrische Eier") == ("Eier", "superfrische")
+    assert importer.split_descriptors("kalte Gemüsebrühe") == ("Gemüsebrühe", "kalte")
+    assert importer.split_descriptors("eine Handvoll Beeren") == ("Beeren", "eine Handvoll")
+    assert importer.split_descriptors("etwas Öl") == ("Öl", "etwas")
+    assert importer.split_descriptors("getrocknete Tomaten") == ("getrocknete Tomaten", "")  # eigenes Lebensmittel
+    assert importer.split_descriptors("frisch") == ("frisch", "")  # nie alles wegnehmen
+
+
+def test_descriptors_link_existing_food():
+    mealie = FakeMealie(existing_foods=("Eier", "Öl", "Tomaten"))
+    parsed = {
+        "2 superfrische Eier": {"quantity": 2, "unit": None, "food": {"id": None, "name": "superfrische Eier"}},
+        "etwas Öl": {"quantity": 0, "unit": None, "food": None, "note": "etwas Öl"},
+        "50 g getrocknete Tomaten": {
+            "quantity": 50,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "getrocknete Tomaten"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    result = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    eggs, oil, tomatoes = result
+    assert (eggs["food"]["id"], eggs["note"]) == ("food-Eier", "superfrische")
+    assert (oil["food"]["id"], oil["note"]) == ("food-Öl", "etwas")
+    assert tomatoes["food"]["name"] == "getrocknete Tomaten"  # neu angelegt, nicht mit Tomaten verknüpft
+    assert [f["name"] for f in mealie.created_foods] == ["getrocknete Tomaten"]
+
+
+def test_title_case_fixed_only_when_spelling_matches(tmp_path):
+    mealie, state_file = FakeMealie(), tmp_path / "imported.json"
+    state = importer.load_state(state_file)
+    mealie.recipes["blt"] = {"name": "Blt", "tags": [], "notes": []}
+    mealie.recipe = lambda slug: {"name": mealie.recipes[slug]["name"]}
+    importer._fix_title_case(mealie, "blt", "BLT", state, "R002", state_file)
+    assert mealie.recipes["blt"]["name"] == "BLT"
+    mealie.recipes["x"] = {"name": "Zopfbrotstulle", "tags": [], "notes": []}
+    importer._fix_title_case(mealie, "x", "ZopfbrotsTULLE", state, "R019", state_file)  # Lesefehler: KI-Name bleibt
+    assert mealie.recipes["x"]["name"] == "Zopfbrotstulle"
+
+
+def test_parser_quirks_are_repaired():
+    mealie = FakeMealie(existing_foods=("Salz", "Pfeffer", "Lorbeerblatt", "Bratwurst", "Dijonsenf"))
+    scheiben = {"id": "unit-sch", "name": "Scheiben"}
+    parsed = {
+        "1 Lorbeerblatt": {"quantity": 1, "unit": {"id": None, "name": "Lorbeerblatt"}, "food": None},
+        "1 Scheibe echter Kochschinken": {
+            "quantity": 1,
+            "unit": scheiben,
+            "food": {"id": None, "name": "Scheibe echter Kochschinken"},
+        },
+        "Salz, Pfeffer": {"quantity": 0, "unit": None, "food": {"id": None, "name": "Salz, Pfeffer"}},
+        "2 lange Lieblingsbratwürste": {
+            "quantity": 2,
+            "unit": None,
+            "food": {"id": None, "name": "lange Lieblingsbratwürste"},
+        },
+        "1 EL scharfer Dijonsenf": {"quantity": 1, "unit": None, "food": {"id": None, "name": "scharfer Dijonsenf"}},
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    current = [{"note": line, "referenceId": f"ref{i}"} for i, line in enumerate(parsed)]
+    bay, ham, salt, pepper, sausage, mustard = importer.structured_ingredients(mealie, current)
+    assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)
+    assert (ham["unit"], ham["food"]["name"], ham["note"]) == (scheiben, "Kochschinken", "echter")
+    assert (salt["food"]["id"], pepper["food"]["id"]) == ("food-Salz", "food-Pfeffer")
+    assert (salt["referenceId"], pepper["referenceId"]) == ("ref2", None)
+    assert salt["originalText"] == pepper["originalText"] == "Salz, Pfeffer"
+    assert (sausage["food"]["id"], sausage["note"]) == ("food-Bratwurst", "lange")
+    assert (mustard["food"]["id"], mustard["note"]) == ("food-Dijonsenf", "scharfer")
+    assert [f["name"] for f in mealie.created_foods] == ["Kochschinken"]
+    assert mealie.created_units == []  # "Lorbeerblatt" wurde keine Einheit

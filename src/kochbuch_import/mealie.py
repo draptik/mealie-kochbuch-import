@@ -22,7 +22,7 @@ class Mealie:
         self.created_tags: list[str] = []  # in dieser Sitzung angelegt - nur die darf rollback löschen
         self.created_foods: list[dict] = []  # {"id", "name"}
         self.created_units: list[dict] = []
-        self._organizers: dict[str, dict[str, dict]] = {"foods": {}, "units": {}}
+        self._organizers: dict[str, dict[str, dict]] = {}  # kind -> Name/Plural/Alias (casefold) -> Eintrag
 
     def create_from_images(self, images: list[Path], hint: str) -> str:
         """Legt das Rezept per KI aus den Textseiten an und gibt den Slug zurück."""
@@ -35,6 +35,12 @@ class Mealie:
         )
         response.raise_for_status()
         return response.json()
+
+    def set_name(self, slug: str, name: str) -> str:
+        """Benennt ein Rezept um; Mealie kann dabei den Slug ändern - der neue wird zurückgegeben."""
+        response = self._http.patch(f"/recipes/{slug}", json={"name": name})
+        response.raise_for_status()
+        return response.json().get("slug") or slug
 
     def recipe(self, slug: str) -> dict:
         response = self._http.get(f"/recipes/{slug}")
@@ -73,6 +79,26 @@ class Mealie:
         response.raise_for_status()
         return response.json()
 
+    def _index(self, kind: str) -> dict[str, dict]:
+        """Alle Lebensmittel bzw. Einheiten, einmal komplett geladen - eine Suche liefert nur die
+        ersten Treffer, und "Salz" steht bei "salz" nicht unbedingt darunter (Meersalz, Salzbutter ...)."""
+        if kind not in self._organizers:
+            response = self._http.get(f"/{kind}", params={"perPage": -1})
+            response.raise_for_status()
+            index: dict[str, dict] = {}
+            for item in response.json()["items"]:
+                names = [item.get("name"), item.get("pluralName")] + [a.get("name") for a in item.get("aliases") or []]
+                for name in filter(None, names):
+                    index.setdefault(name.strip().casefold(), item)
+                    index.setdefault(_squeezed(name), item)
+            self._organizers[kind] = index
+        return self._organizers[kind]
+
+    def find_organizer(self, kind: str, name: str) -> dict | None:
+        """Vorhandenes Lebensmittel/vorhandene Einheit mit genau diesem Namen, Plural oder Alias."""
+        index = self._index(kind)
+        return index.get(name.strip().casefold()) or index.get(_squeezed(name))
+
     def organizer(self, kind: str, item: dict | None) -> dict | None:
         """Lebensmittel/Einheit aus dem Parser: vorhandenes nehmen, sonst anlegen (kind: foods|units)."""
         if not item or not (item.get("name") or "").strip():
@@ -80,20 +106,15 @@ class Mealie:
         if item.get("id"):
             return item
         name = item["name"].strip()
-        cache = self._organizers[kind]
-        if name.casefold() not in cache:
-            found = self._http.get(f"/{kind}", params={"search": name, "perPage": 50})
-            found.raise_for_status()
-            exact = [x for x in found.json()["items"] if x["name"].strip().casefold() == name.casefold()]
-            if exact:
-                cache[name.casefold()] = exact[0]
-            else:
-                response = self._http.post(f"/{kind}", json={"name": name})
-                response.raise_for_status()
-                cache[name.casefold()] = response.json()
-                created = self.created_foods if kind == "foods" else self.created_units
-                created.append({"id": cache[name.casefold()]["id"], "name": name})
-        return cache[name.casefold()]
+        existing = self.find_organizer(kind, name)
+        if existing:
+            return existing
+        response = self._http.post(f"/{kind}", json={"name": name})
+        response.raise_for_status()
+        created = response.json()
+        self._index(kind)[name.casefold()] = created
+        (self.created_foods if kind == "foods" else self.created_units).append({"id": created["id"], "name": name})
+        return created
 
     def ingredient_lines(self, slug: str) -> list[dict]:
         return self.recipe(slug).get("recipeIngredient") or []
@@ -208,3 +229,8 @@ def _comparable(name: str) -> str:
     """Für den Namensvergleich: ohne Mealies Zähler "(1)", Groß-/Kleinschreibung und Satzzeichen."""
     name = re.sub(r"\s*\(\d+\)\s*$", "", name).casefold()
     return re.sub(r"[^\w]+", " ", name).strip()
+
+
+def _squeezed(name: str) -> str:
+    """Schlüssel ohne Bindestriche und Leerzeichen: "Dijon-Senf" findet "Dijonsenf"."""
+    return re.sub(r"[\s-]+", "", name).casefold()

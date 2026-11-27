@@ -257,6 +257,13 @@ def _collect_notes(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
                     recipe.notes.append(note)
 
 
+def _flag_illegible(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
+    for recipe in recipes:
+        for label in recipe.text_pages:
+            if by_label[label].analysis.get("text_legible") is False:
+                recipe.flag(f"Seite {label} unscharf - Mengen prüfen oder neu fotografieren")
+
+
 def build(pages: list[Page], vision: Vision, images: dict) -> Result:
     pages, duplicates = _drop_duplicates(pages)
     seen_numbers = {p.number for p in pages if p.number is not None}
@@ -272,6 +279,7 @@ def build(pages: list[Page], vision: Vision, images: dict) -> Result:
     by_label = {p.label: p for p in pages}
     _infer_photo_numbers(recipes, by_label, seen_numbers)
     _collect_notes(recipes, by_label)
+    _flag_illegible(recipes, by_label)
 
     missing = []
     if seen_numbers:

@@ -219,6 +219,9 @@ def cmd_import(settings: Settings, args) -> None:
     print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
     for slug in created:
         print(f"  {settings.mealie_url}/g/home/r/{slug}")
+    for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
+        if items:
+            print(f"Neu angelegte {label} ({len(items)}): {', '.join(i['name'] for i in items)}")
 
 
 def cmd_rollback(settings: Settings, args) -> None:
