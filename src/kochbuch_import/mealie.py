@@ -1,10 +1,14 @@
 """Zugriff auf Mealie (API v3): Rezept per KI aus Seitenfotos anlegen, Bild, Tags, Notizen."""
 
+import re
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import httpx
 
 AI_TIMEOUT = 300  # der KI-Import liest mehrere Bilder, das dauert
+SAME_TITLE = 0.9  # ab dieser Ähnlichkeit gilt ein vorhandenes Rezept als Dublette
+PARSER = "openai"  # "nlp" ist auf englische Zutaten trainiert und trennt deutsche schlecht
 
 
 class Mealie:
@@ -16,6 +20,9 @@ class Mealie:
         )
         self._tags: dict[str, dict] | None = None
         self.created_tags: list[str] = []  # in dieser Sitzung angelegt - nur die darf rollback löschen
+        self.created_foods: list[dict] = []  # {"id", "name"}
+        self.created_units: list[dict] = []
+        self._organizers: dict[str, dict[str, dict]] = {"foods": {}, "units": {}}
 
     def create_from_images(self, images: list[Path], hint: str) -> str:
         """Legt das Rezept per KI aus den Textseiten an und gibt den Slug zurück."""
@@ -58,6 +65,59 @@ class Mealie:
             self.created_tags.append(name)
         return self._tags[name.casefold()]
 
+    def parse_ingredients(self, lines: list[str]) -> list[dict]:
+        """Mealies Zutaten-Parser: je Zeile {"input", "confidence", "ingredient"}; legt nichts an."""
+        response = self._http.post(
+            "/parser/ingredients", json={"parser": PARSER, "ingredients": lines}, timeout=AI_TIMEOUT
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def organizer(self, kind: str, item: dict | None) -> dict | None:
+        """Lebensmittel/Einheit aus dem Parser: vorhandenes nehmen, sonst anlegen (kind: foods|units)."""
+        if not item or not (item.get("name") or "").strip():
+            return None
+        if item.get("id"):
+            return item
+        name = item["name"].strip()
+        cache = self._organizers[kind]
+        if name.casefold() not in cache:
+            found = self._http.get(f"/{kind}", params={"search": name, "perPage": 50})
+            found.raise_for_status()
+            exact = [x for x in found.json()["items"] if x["name"].strip().casefold() == name.casefold()]
+            if exact:
+                cache[name.casefold()] = exact[0]
+            else:
+                response = self._http.post(f"/{kind}", json={"name": name})
+                response.raise_for_status()
+                cache[name.casefold()] = response.json()
+                created = self.created_foods if kind == "foods" else self.created_units
+                created.append({"id": cache[name.casefold()]["id"], "name": name})
+        return cache[name.casefold()]
+
+    def ingredient_lines(self, slug: str) -> list[dict]:
+        return self.recipe(slug).get("recipeIngredient") or []
+
+    def set_ingredients(self, slug: str, ingredients: list[dict]) -> None:
+        self._http.patch(f"/recipes/{slug}", json={"recipeIngredient": ingredients}).raise_for_status()
+
+    def set_details(self, slug: str, servings: float | None) -> None:
+        """Portionen setzen; Zeitangaben bleiben leer, auch wenn die KI welche gelesen hat."""
+        fields = {"totalTime": None, "prepTime": None, "performTime": None, "cookTime": None}
+        if servings:
+            fields["recipeServings"] = servings
+        self._http.patch(f"/recipes/{slug}", json=fields).raise_for_status()
+
+    def usage(self, kind: str, item_id: str) -> int:
+        """Anzahl Rezepte, die dieses Lebensmittel bzw. diese Einheit verwenden."""
+        params = {"foods": item_id} if kind == "foods" else {"queryFilter": f'recipeIngredient.unit.id = "{item_id}"'}
+        response = self._http.get("/recipes", params={**params, "perPage": 1})
+        response.raise_for_status()
+        return response.json()["total"]
+
+    def delete_organizer(self, kind: str, item_id: str) -> None:
+        self._http.delete(f"/{kind}/{item_id}").raise_for_status()
+
     def tag_names(self, slug: str) -> list[str]:
         return [t["name"] for t in self.recipe(slug).get("tags") or []]
 
@@ -72,17 +132,79 @@ class Mealie:
     def delete_tag(self, tag_id: str) -> None:
         self._http.delete(f"/organizers/tags/{tag_id}").raise_for_status()
 
-    def add_tags_and_notes(self, slug: str, tag_names: list[str], notes: list[dict]) -> None:
-        """Ergänzt Tags und Notizen; was die KI schon angelegt hat, bleibt erhalten."""
+    def add_tags_and_notes(self, slug: str, tag_names: list[str], notes: list[dict]) -> list[str]:
+        """Ergänzt Tags und Notizen, Vorhandenes bleibt; gibt die neu ans Rezept gehängten Tags zurück."""
         current = self.recipe(slug)
         tags = list(current.get("tags") or [])
         known = {t["id"] for t in tags}
+        added = []
         for name in tag_names:
             tag = self.tag(name)
             if tag["id"] not in known:
                 tags.append({k: tag[k] for k in ("id", "groupId", "name", "slug")})
                 known.add(tag["id"])
+                added.append(name)
         response = self._http.patch(
             f"/recipes/{slug}", json={"tags": tags, "notes": list(current.get("notes") or []) + notes}
         )
         response.raise_for_status()
+        return added
+
+    def set_tags_and_notes(self, slug: str, tags: list[dict], notes: list[dict]) -> None:
+        """Setzt Tags und Notizen exakt auf den übergebenen Stand (Rollback aus dem Schnappschuss)."""
+        self._http.patch(f"/recipes/{slug}", json={"tags": tags, "notes": notes}).raise_for_status()
+
+    def inventory(self) -> dict:
+        """IDs aller Rezepte, Tags, Lebensmittel und Einheiten - Ausgangszustand für den Rollback."""
+        result = {}
+        for key, path, field in (
+            ("recipes", "/recipes", "slug"),
+            ("tags", "/organizers/tags", "id"),
+            ("foods", "/foods", "id"),
+            ("units", "/units", "id"),
+        ):
+            response = self._http.get(path, params={"perPage": -1})
+            response.raise_for_status()
+            result[key] = {item[field]: item["name"] for item in response.json()["items"]}
+        return result
+
+    def remove_tags_and_notes(self, slug: str, tag_names: list[str], notes: list[dict]) -> None:
+        """Nimmt genau diese Tags und Notizen wieder vom Rezept; alles andere bleibt."""
+        current = self.recipe(slug)
+        names = {n.casefold() for n in tag_names}
+        ours = [(n["title"], n["text"]) for n in notes]
+        kept_notes = []
+        for note in current.get("notes") or []:
+            key = (note.get("title"), note.get("text"))
+            if key in ours:
+                ours.remove(key)  # nur je einmal entfernen, falls jemand dieselbe Notiz selbst hat
+            else:
+                kept_notes.append(note)
+        response = self._http.patch(
+            f"/recipes/{slug}",
+            json={
+                "tags": [t for t in current.get("tags") or [] if t["name"].casefold() not in names],
+                "notes": kept_notes,
+            },
+        )
+        response.raise_for_status()
+
+    def find_existing(self, title: str, exclude: set[str]) -> dict | None:
+        """Vorhandenes Rezept mit (fast) gleichem Namen, z. B. früher von der Webseite importiert."""
+        wanted = _comparable(title)
+        response = self._http.get("/recipes", params={"search": title, "perPage": 20})
+        response.raise_for_status()
+        best = None
+        for recipe in response.json()["items"]:
+            if recipe["slug"] in exclude:
+                continue
+            ratio = SequenceMatcher(None, wanted, _comparable(recipe["name"])).ratio()
+            if ratio >= SAME_TITLE and (best is None or ratio > best[0]):
+                best = (ratio, recipe)
+        return best[1] if best else None
+
+
+def _comparable(name: str) -> str:
+    """Für den Namensvergleich: ohne Mealies Zähler "(1)", Groß-/Kleinschreibung und Satzzeichen."""
+    name = re.sub(r"\s*\(\d+\)\s*$", "", name).casefold()
+    return re.sub(r"[^\w]+", " ", name).strip()

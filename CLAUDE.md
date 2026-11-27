@@ -66,9 +66,17 @@ Wenn nichts passt: fragen statt raten.
   `ungeprüft` + Bewertung, Notizen „Quelle“ + Post-its. Zustand in `imported.json`
   (`recipes` + `created_tags`). `rollback` löscht nur Rezepte mit Tag `ungeprüft` (sonst
   `--force`) und nur leere Tags, die der Import selbst angelegt hat.
-- Echt getestet (2026-11-27, Backup vorher angelegt): R013 importiert, zurückgerollt (Mealie
-  wieder exakt im Ausgangszustand), erneut importiert. R013 ist aktuell in Mealie; die übrigen
-  21 Rezepte des Pilotalbums noch nicht.
+- **Rollback muss immer exakt den Zustand vor dem Import herstellen**, auch bei Dubletten
+  (Nutzeranforderung). Umsetzung: `baseline.json` (IDs aller Rezepte/Tags/Lebensmittel/Einheiten
+  vor dem ersten Import), Schnappschuss jedes ergänzten Rezepts *vor* der Änderung, Vollvergleich
+  nach dem Rollback (`importer.comparable`). Mealie vergibt bei jedem PATCH neue Schritt-IDs und
+  `dateUpdated` - das ist nicht vermeidbar und vom Vergleich ausgenommen.
+- Import: Zutaten werden mit Mealies Parser (`openai`) strukturiert, unscharfe Treffer auf
+  vorhandene Lebensmittel verworfen (`_names_food`), `--portionen` pro Buch (Kochbuch-Test: 2),
+  keine Zeitangaben. Dubletten (z. B. Effilee-Webimporte) werden nur ergänzt: Bild, Zutaten,
+  Text bleiben, kein `ungeprüft`.
+- Stand 2026-11-27: mehrere echte Zyklen Import -> Rollback mit R006/R012 (Dubletten) und R013;
+  Mealie danach jeweils exakt im Ausgangszustand. Aktuell ist nichts aus dem Album importiert.
 - Offen: Perspektivkorrektur schräg fotografierter Fotos; Zuschnitt aus Originalen statt
   Vorschaubildern (bräuchte Immich-Recht `asset.download`).
 

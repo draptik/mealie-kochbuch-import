@@ -59,10 +59,22 @@ uv run kochbuch rollback "Kochbuch: Pilot" --only R001
 uv run kochbuch rollback "Kochbuch: Pilot"              # alle Rezepte dieses Albums
 ```
 
-Gelöscht werden nur Rezepte, die noch den Tag `ungeprüft` tragen - wer ein Rezept geprüft
-und den Tag entfernt hat, behält es (`--force` löscht trotzdem). Tags, die der Import angelegt
-hat und die danach an keinem Rezept mehr hängen, werden mit entfernt; Tags, die es vorher schon
-gab, bleiben.
+Ziel ist immer exakt der Zustand vor dem ersten Import des Albums:
+
+- Neu angelegte Rezepte werden gelöscht - aber nur, solange sie den Tag `ungeprüft` tragen
+  (wer ein Rezept geprüft und den Tag entfernt hat, behält es; `--force` löscht trotzdem).
+- Dubletten (Rezept gab es schon, z. B. von der Webseite) wurden nur um Buch-Tag, Bewertung und
+  Notizen ergänzt. Der Rollback setzt Tags und Notizen auf den Schnappschuss von vorher zurück
+  und vergleicht danach alle Felder. Wurden Tags/Notizen seit dem Import von Hand geändert,
+  bleibt das Rezept unangetastet (`--force` setzt trotzdem zurück).
+- Vom Import angelegte Tags, Lebensmittel und Einheiten werden entfernt, sobald sie nichts mehr
+  verwendet; was es vorher schon gab, bleibt.
+- Zum Schluss vergleicht der Rollback alle Rezepte, Tags, Lebensmittel und Einheiten mit dem
+  Stand vor dem ersten Import (`baseline.json`) und meldet jede Abweichung.
+
+Nicht wiederherstellbar sind nur Mealies eigene Buchhaltung bei ergänzten Rezepten: der
+Zeitpunkt „zuletzt geändert“ und die internen IDs der Zubereitungsschritte (Mealie vergibt sie
+bei jedem Speichern neu, Text und Reihenfolge bleiben gleich).
 
 ## Kosten (gpt-6-luna)
 

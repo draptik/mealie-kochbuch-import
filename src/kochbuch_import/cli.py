@@ -191,7 +191,18 @@ def cmd_import(settings: Settings, args) -> None:
     if args.limit:
         plans = plans[: args.limit]
     if args.dry_run:
+        # Dubletten-Prüfung nur lesend; ohne Mealie-Zugang wird sie übersprungen
+        mealie = Mealie(settings.mealie_url, settings.mealie_api_key) if settings.mealie_api_key else None
+        state = importer.load_state(folder / "imported.json")
+        ours = set(state["recipes"].values())
         for plan in plans:
+            if plan.recipe_id in state["recipes"] or plan.recipe_id in state["merged"]:
+                print(f"{plan.recipe_id} {plan.title}\n  schon importiert")
+                continue
+            existing = mealie.find_existing(importer.normal_case(plan.title), ours) if mealie else None
+            if existing:
+                print(f"{plan.recipe_id} {plan.title}\n  Dublette von '{existing['name']}' - würde nur ergänzt")
+                continue
             photo = plan.photo.relative_to(folder) if plan.photo else "kein Foto"
             texts = ", ".join(str(i.relative_to(folder)) for i in plan.text_images)
             print(f"{plan.recipe_id} {plan.title}\n  Textseiten: {texts}\n  Foto: {photo}")
@@ -202,8 +213,8 @@ def cmd_import(settings: Settings, args) -> None:
         return
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
-    created = importer.run(mealie, plans, folder / "imported.json")
-    print(f"{len(created)} neu angelegt, {len(plans) - len(created)} schon vorhanden")
+    created = importer.run(mealie, plans, folder / "imported.json", args.portionen)
+    print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
     for slug in created:
         print(f"  {settings.mealie_url}/g/home/r/{slug}")
 
@@ -246,6 +257,7 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--limit", type=int, help="höchstens so viele Rezepte")
+    p.add_argument("--portionen", type=float, help="Portionen pro Rezept für das ganze Buch, z. B. 2")
     p = sub.add_parser("rollback", help="importierte Rezepte dieses Albums wieder aus Mealie löschen")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gelöscht würde")

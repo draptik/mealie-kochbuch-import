@@ -1,6 +1,9 @@
 """Offline-Tests für den Mealie-Import (Fake-Mealie, keine API-Aufrufe)."""
 
+import copy
 import json
+
+import pytest
 
 from kochbuch_import import importer
 
@@ -63,11 +66,13 @@ def test_build_plan_corrected_photo_without_crop(tmp_path):
 class FakeMealie:
     """Hält Rezepte und Tags wie Mealie; Tags gibt es global, Rezepte verweisen per Name."""
 
-    def __init__(self, existing_tags=()):
+    def __init__(self, existing_tags=(), existing_foods=("Salz",)):
         self.recipes = {}
         self.tags = {name: f"id-{name}" for name in existing_tags}
         self.created_tags = []
         self.created = 0
+        self.foods = {name: f"food-{name}" for name in existing_foods}
+        self.created_foods, self.created_units = [], []
 
     def exists(self, slug):
         return slug in self.recipes
@@ -75,19 +80,89 @@ class FakeMealie:
     def create_from_images(self, images, hint):
         self.created += 1
         slug = f"rezept-{self.created}"
-        self.recipes[slug] = {"images": images, "photo": None, "tags": [], "notes": []}
+        lines = [{"title": "Teig", "note": "300 g Mehl"}, {"title": None, "note": "Salz"}]
+        self.recipes[slug] = {"images": images, "photo": None, "tags": [], "notes": [], "ingredients": lines}
         return slug
+
+    def ingredient_lines(self, slug):
+        return self.recipes[slug]["ingredients"]
+
+    def parse_ingredients(self, lines):
+        def parse(line):
+            *amount, food = line.split()
+            known = self.foods.get(food)
+            unit = {"id": "unit-g", "name": "Gramm"} if amount else None
+            return {"quantity": float(amount[0]) if amount else 0, "unit": unit, "food": {"id": known, "name": food}}
+
+        return [{"input": line, "ingredient": parse(line)} for line in lines]
+
+    def organizer(self, kind, item):
+        if not item or item.get("id"):
+            return item
+        self.foods[item["name"]] = f"food-{item['name']}"
+        self.created_foods.append({"id": self.foods[item["name"]], "name": item["name"]})
+        return {"id": self.foods[item["name"]], "name": item["name"]}
+
+    def set_details(self, slug, servings):
+        self.recipes[slug]["servings"] = servings
+
+    def set_ingredients(self, slug, ingredients):
+        self.recipes[slug]["ingredients"] = ingredients
+
+    def usage(self, kind, item_id):
+        return sum(
+            1
+            for r in self.recipes.values()
+            for i in r["ingredients"]
+            if isinstance(i.get("food"), dict) and i["food"]["id"] == item_id
+        )
+
+    def delete_organizer(self, kind, item_id):
+        self.foods = {n: i for n, i in self.foods.items() if i != item_id}
 
     def set_image(self, slug, image):
         self.recipes[slug]["photo"] = image
 
     def add_tags_and_notes(self, slug, tags, notes):
+        added = []
         for name in tags:
             if name not in self.tags:
                 self.tags[name] = f"id-{name}"
                 self.created_tags.append(name)
-        self.recipes[slug]["tags"] += tags
+            if name not in self.recipes[slug]["tags"]:
+                self.recipes[slug]["tags"].append(name)
+                added.append(name)
         self.recipes[slug]["notes"] += notes
+        return added
+
+    def remove_tags_and_notes(self, slug, tags, notes):
+        recipe = self.recipes[slug]
+        recipe["tags"] = [t for t in recipe["tags"] if t not in tags]
+        recipe["notes"] = [n for n in recipe["notes"] if n not in notes]
+
+    def recipe(self, slug):
+        r = self.recipes[slug]
+        return copy.deepcopy({"tags": [{"id": self.tags[n], "name": n} for n in r["tags"]], "notes": r["notes"]})
+
+    def set_tags_and_notes(self, slug, tags, notes):
+        self.recipes[slug]["tags"] = [t["name"] for t in tags]
+        self.recipes[slug]["notes"] = copy.deepcopy(notes)
+
+    def inventory(self):
+        return copy.deepcopy(
+            {
+                "recipes": {slug: r.get("name", slug) for slug, r in self.recipes.items()},
+                "tags": {i: n for n, i in self.tags.items()},
+                "foods": {i: n for n, i in self.foods.items()},
+                "units": {},
+            }
+        )
+
+    def find_existing(self, title, exclude):
+        for slug, recipe in self.recipes.items():
+            if slug not in exclude and recipe.get("name", "").casefold() == title.casefold():
+                return {"slug": slug, "name": recipe["name"]}
+        return None
 
     def tag_names(self, slug):
         return self.recipes[slug]["tags"]
@@ -111,7 +186,19 @@ def test_run_is_idempotent(tmp_path):
     assert json.loads(state.read_text()) == {
         "recipes": {"R001": "rezept-1"},
         "created_tags": ["Buch: B", "ungeprüft", "lecker"],
+        "created_foods": [{"id": "food-Mehl", "name": "Mehl"}],
+        "created_units": [],
+        "merged": {},
     }
+    first, second = mealie.recipes["rezept-1"]["ingredients"]
+    assert (first["title"], first["quantity"], first["unit"]["name"], first["food"]["name"]) == (
+        "Teig",
+        300,
+        "Gramm",
+        "Mehl",
+    )
+    assert first["originalText"] == "300 g Mehl"
+    assert (second["food"]["id"], second["unit"]) == ("food-Salz", None)  # vorhandenes Lebensmittel
     assert importer.run(mealie, [plan], state) == []  # schon da: nichts doppelt
     del mealie.recipes["rezept-1"]  # in Mealie gelöscht: wird neu angelegt
     assert importer.run(mealie, [plan], state) == ["rezept-2"]
@@ -149,10 +236,136 @@ def test_rollback_keeps_checked_recipes_and_foreign_tags(tmp_path):
     importer.rollback(mealie, state, None, force=True, dry_run=False)
     assert mealie.recipes == {}
     assert set(mealie.tags) == {"lecker"}  # eigene Tags weg, fremder bleibt
-    assert json.loads(state.read_text()) == {"recipes": {}, "created_tags": []}
+    state_now = json.loads(state.read_text())
+    assert state_now["recipes"] == {} and state_now["created_tags"] == []
 
 
 def test_rollback_only(tmp_path):
     mealie, state = _two_imported(tmp_path)
     importer.rollback(mealie, state, {"R002"}, force=False, dry_run=False)
     assert list(mealie.recipes) == ["rezept-1"]
+
+
+def test_rollback_removes_only_unused_created_foods(tmp_path):
+    mealie, state = _two_imported(tmp_path)
+    assert set(mealie.foods) == {"Salz", "Mehl"}
+    # ein fremdes Rezept verwendet inzwischen das neu angelegte "Mehl"
+    mealie.recipes["fremd"] = {"tags": [], "ingredients": [{"food": {"id": "food-Mehl", "name": "Mehl"}}]}
+    importer.rollback(mealie, state, {"R001", "R002"}, force=False, dry_run=False)
+    assert "Mehl" in mealie.foods and "Salz" in mealie.foods
+    assert json.loads(state.read_text())["created_foods"] == [{"id": "food-Mehl", "name": "Mehl"}]
+    del mealie.recipes["fremd"]
+    importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert set(mealie.foods) == {"Salz"}  # vorhandenes Lebensmittel bleibt immer
+    assert json.loads(state.read_text())["created_foods"] == []
+
+
+def test_normal_case():
+    assert importer.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
+    assert importer.normal_case("BLT") == "BLT"
+    assert importer.normal_case("Lauch-Miso-Spaghetti") == "Lauch-Miso-Spaghetti"
+
+
+def test_fuzzy_food_match_is_rejected():
+    gram = {"name": "Gramm", "abbreviation": "g"}
+    spaghetti = {"quantity": 175, "unit": gram, "food": {"id": "f1", "name": "Spaghetti"}, "note": ""}
+    assert importer._food(spaghetti, "175 g Spaghettini") == {"id": None, "name": "Spaghettini"}
+    ml = {"name": "Milliliter", "abbreviation": "ml"}
+    water = {"quantity": 75, "unit": ml, "food": {"id": "f2", "name": "EL Nudelkochwasser"}, "note": ""}
+    assert importer._food(water, "75 ml Nudelkochwasser") == {"id": None, "name": "Nudelkochwasser"}
+    # Plural und Hinweis: vorhandenes Lebensmittel bleibt verknüpft
+    onion = {"food": {"id": "f3", "name": "Perlzwiebel"}, "note": "aus dem Glas", "unit": None}
+    assert importer._food(onion, "4 EL Perlzwiebeln aus dem Glas")["id"] == "f3"
+    tofu = {"food": {"id": "f4", "name": "Seidentofu"}, "note": "firm", "unit": gram}
+    assert importer._food(tofu, "300 g Seidentofu „firm“")["id"] == "f4"
+
+
+def test_servings_are_set(tmp_path):
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    mealie = FakeMealie()
+    importer.run(mealie, [plan], tmp_path / "imported.json", servings=2)
+    assert mealie.recipes["rezept-1"]["servings"] == 2
+
+
+def _with_web_recipe(existing_tags=("lecker", "Suppe")):
+    mealie = FakeMealie(existing_tags=existing_tags)
+    web = {
+        "name": "Linsensuppe",
+        "photo": "web.jpg",
+        "tags": ["Suppe", "lecker"],
+        "notes": [{"title": "Tipp", "text": "x"}],
+    }
+    web["ingredients"] = [{"food": {"id": "food-Salz", "name": "Salz"}}]
+    mealie.recipes["linsensuppe"] = web
+    return mealie, web
+
+
+def test_duplicate_is_merged_and_rolled_back_exactly(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="LINSENSUPPE"), "B", tmp_path, _pages(tmp_path), {})
+
+    assert importer.run(mealie, [plan], state) == []  # nichts neu angelegt
+    assert list(mealie.recipes) == ["linsensuppe"]
+    assert web["photo"] == "web.jpg"  # Bild von der Webseite bleibt
+    assert web["tags"] == ["Suppe", "lecker", "Buch: B"]  # kein "ungeprüft"; "lecker" hing schon dran
+    assert web["notes"][1:] == plan.notes
+    assert importer.run(mealie, [plan], state) == [] and len(web["notes"]) == 3  # nicht doppelt ergänzt
+
+    log = importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert web == original  # exakt der Zustand vor dem Import, "lecker" eingeschlossen
+    assert "Buch: B" not in mealie.tags
+    assert json.loads(state.read_text())["merged"] == {}
+    assert any("exakt wiederhergestellt (alle Felder" in line for line in log)
+    assert log[-1].startswith("Ausgangszustand vollständig wiederhergestellt")
+
+
+def test_merged_recipe_changed_after_import_is_not_touched_without_force(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    importer.run(mealie, [plan], state)
+    web["notes"].append({"title": "Kerstin", "text": "mit Speck"})  # jemand ergänzt nach dem Import
+
+    log = importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert any("NICHT zurückgesetzt" in line for line in log)
+    assert {"title": "Kerstin", "text": "mit Speck"} in web["notes"]
+    assert "R001" in json.loads(state.read_text())["merged"]  # bleibt rückrollbar
+
+    importer.rollback(mealie, state, None, force=True, dry_run=False)
+    assert web == original
+
+
+def test_abort_during_merge_is_still_rolled_back(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+
+    def fail_after_change(slug, tags, notes):
+        FakeMealie.add_tags_and_notes(mealie, slug, tags, notes)
+        raise RuntimeError("Verbindung weg")
+
+    mealie.add_tags_and_notes = fail_after_change
+    with pytest.raises(RuntimeError):
+        importer.run(mealie, [plan], state)
+    importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert web == original
+
+
+def test_baseline_reports_leftovers(tmp_path):
+    mealie, state = _two_imported(tmp_path)
+    mealie.foods["Fremd"] = "food-Fremd"  # z. B. von jemand anderem angelegt
+    log = importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert log[-2].startswith("ABWEICHUNG")
+    assert "Lebensmittel zusätzlich gegenüber vorher: Fremd" in log[-1]
+
+
+def test_comparable_ignores_only_mealie_bookkeeping():
+    a = {"name": "X", "dateUpdated": "1", "recipeInstructions": [{"id": "a", "text": "Rühren"}]}
+    b = {"name": "X", "dateUpdated": "2", "recipeInstructions": [{"id": "b", "text": "Rühren"}]}
+    assert importer.comparable(a) == importer.comparable(b)
+    c = {"name": "X", "dateUpdated": "2", "recipeInstructions": [{"id": "b", "text": "Schütteln"}]}
+    assert importer.comparable(a) != importer.comparable(c)
