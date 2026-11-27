@@ -105,7 +105,8 @@ def test_photo_page_numbers_and_real_gaps():
 def test_notes_from_text_and_photo_page():
     _, _, result = build()
     by_title = {r.title: r for r in result.recipes}
-    assert by_title["Zitronenkuchen"].notes == ["[Herz]", "zu süß"]
+    assert [n["text"] for n in by_title["Zitronenkuchen"].notes] == ["[Herz]", "zu süß"]
+    assert by_title["Zitronenkuchen"].verdict is None  # Bewertung setzt erst das Nachlesen in cli
     assert by_title["Gulasch"].notes == []
 
 
@@ -124,8 +125,59 @@ def test_crop_box_aspect_and_bounds():
 
 
 def test_crop_stays_inside_printed_photo():
-    photo = {"x0": 0.2, "y0": 0.1, "x1": 0.9, "y1": 0.9}
+    photo = (0.2 * 1440, 0.1 * 1920, 0.9 * 1440, 0.9 * 1920)
     left, top, right, bottom = crop.crop_box({"x0": 0.25, "y0": 0.4, "x1": 0.85, "y1": 0.8}, 1440, 1920, photo)
     assert left >= 0.2 * 1440 and right <= 0.9 * 1440 + 1
     assert top >= 0.1 * 1920 and bottom <= 0.9 * 1920 + 1
-    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.01
+    # Gericht + Rand ist breiter als das Foto: Format weicht leicht ab, Gericht bleibt ganz
+    assert top <= 0.4 * 1920 and bottom >= 0.8 * 1920
+    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.05
+
+
+def test_note_and_verdict_output(tmp_path):
+    pages, _, result = build()
+    recipe = next(r for r in result.recipes if r.title == "Zitronenkuchen")
+    recipe.notes = [
+        {"text": "[Smiley] lecker", "kind": "rating", "verdict": "good", "person": "P"},
+        {"text": "halbe Zuckermenge", "kind": "ingredients", "verdict": None, "person": None},
+    ]
+    recipe.verdict = group.verdict_tag(recipe.notes)
+    review.write_html(result, {p.label: p for p in pages}, "Test", tmp_path / "review.html")
+    review.write_csv(result, tmp_path / "recipes.csv")
+    assert "<span class='tag'>lecker</span>" in (tmp_path / "review.html").read_text()
+    csv_text = (tmp_path / "recipes.csv").read_text()
+    assert ",lecker,Bewertung (P): [Smiley] lecker | Zutaten: halbe Zuckermenge" in csv_text
+
+
+def test_verdict_tag():
+    def rating(verdict, person=None):
+        return {"text": "", "kind": "rating", "verdict": verdict, "person": person}
+
+    assert group.verdict_tag([]) is None
+    assert group.verdict_tag([rating("good")]) == "lecker"
+    assert group.verdict_tag([rating("bad", "P"), rating("bad", "K")]) == "nicht unser Geschmack"
+    assert group.verdict_tag([rating("good", "P"), rating("bad", "K")]) == "umstritten"
+    assert group.verdict_tag([{"text": "x", "kind": "steps", "verdict": None, "person": None}]) is None
+
+
+def test_crop_never_cuts_the_dish():
+    # runde Schale, fast so hoch wie das gedruckte Foto: lieber hochkant als angeschnitten
+    dish = {"x0": 0.2, "y0": 0.26, "x1": 0.85, "y1": 0.84}
+    photo = (0.17 * 1440, 0.14 * 1920, 0.87 * 1440, 0.96 * 1920)
+    left, top, right, bottom = crop.crop_box(dish, 1440, 1920, photo)
+    assert left <= 0.2 * 1440 and right >= 0.85 * 1440
+    assert top <= 0.26 * 1920 and bottom >= 0.84 * 1920
+
+
+def test_photo_bounds_stop_at_paper_and_sticky_note():
+    import numpy as np
+
+    page = np.full((600, 450, 3), (238, 236, 232), np.uint8)  # weißes Papier
+    page[60:560, 50:400] = (205, 205, 205)  # graues gedrucktes Foto
+    page[60:200, 120:300] = (240, 225, 120)  # Post-it oben im Foto
+    page[260:480, 120:330] = (180, 110, 60)  # Gericht
+    dish = {"x0": 120 / 450, "y0": 260 / 600, "x1": 330 / 450, "y1": 480 / 600}
+    left, top, right, bottom = crop.photo_bounds(page, dish)
+    assert 50 <= left <= 60 and 390 <= right <= 400  # Fotokante, nicht Papier
+    assert 200 <= top <= 215  # Unterkante des Post-its (plus Sicherheitsabstand)
+    assert 550 <= bottom <= 560

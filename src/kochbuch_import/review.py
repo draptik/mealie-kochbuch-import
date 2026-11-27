@@ -6,7 +6,10 @@ from pathlib import Path
 
 from .group import Page, Result
 
-CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons", "notes"]
+CSV_FIELDS = ["recipe_id", "title", "page", "text_pages", "photo_page", "status", "reasons", "verdict", "notes"]
+
+# Anzeige der Notiz-Arten; in recipes.csv als Präfix "Zutaten: ..." (wieder einlesbar)
+NOTE_KINDS = {"rating": "Bewertung", "ingredients": "Zutaten", "steps": "Zubereitung", "other": "Notiz"}
 
 # Anzeige von Recipe.photo_method auf der Prüfseite
 PHOTO_METHODS = {
@@ -34,6 +37,8 @@ h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:2rem; }
 figure { margin:0; } figcaption { font-size:.85rem; color:var(--muted); text-align:center; }
 figure img { height:220px; border-radius:6px; display:block; }
 figure.photo img { outline:3px solid var(--ok); }
+.tag { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:10px;
+       background:var(--fg); color:var(--bg); font-size:.85rem; }
 .notes { background:#fff8b0; color:#3a3000; border-radius:6px; padding:6px 10px; margin:6px 0 0;
          list-style:none; }
 .grid { display:flex; gap:8px; flex-wrap:wrap; }
@@ -48,6 +53,11 @@ def _figure(page: Page, css_class: str = "") -> str:
         f'<img loading="lazy" src="{html.escape(page.preview)}" alt="{page.label}"></a>'
         f"<figcaption>{html.escape(caption)}</figcaption></figure>"
     )
+
+
+def _note_text(note: dict) -> str:
+    person = f" ({note['person']})" if note.get("person") else ""
+    return f"{NOTE_KINDS.get(note['kind'], 'Notiz')}{person}: {note['text']}"
 
 
 def _ranges(numbers: list[int]) -> str:
@@ -100,10 +110,12 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         if r.crop:
             figures.append(_crop_figure(r.crop, pages[r.photo_page]))
         reasons = "".join(f"<li>{html.escape(x)}</li>" for x in r.reasons)
-        notes = "".join(f"<li>✎ {html.escape(x)}</li>" for x in r.notes)
+        notes = "".join(f"<li>✎ {html.escape(_note_text(n))}</li>" for n in r.notes)
         page = f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
         if r.photo_page_number is not None:
             page += f", Foto S. {r.photo_page_number}"
+        if r.verdict:
+            page += f"<br><span class='tag'>{html.escape(r.verdict)}</span>"
         method = (
             f" · Foto per {PHOTO_METHODS.get(r.photo_method, r.photo_method)}" if r.photo_method else " · kein Foto"
         )
@@ -154,6 +166,7 @@ def write_csv(result: Result, target: Path) -> None:
                     "photo_page": r.photo_page or "",
                     "status": r.status,
                     "reasons": "; ".join(r.reasons),
-                    "notes": " | ".join(r.notes),
+                    "verdict": r.verdict or "",
+                    "notes": " | ".join(_note_text(n) for n in r.notes),
                 }
             )

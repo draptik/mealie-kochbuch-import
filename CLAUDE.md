@@ -52,17 +52,21 @@ Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-11-27)
 
-- Pilot-Pipeline fertig: `fetch` (Immich-Album -> Vorschaubilder), `analyze` (Bildmodell pro
-  Seite, zwischengespeichert in `data/<album>/analysis/`), `group` (Rezepte + Foto-Zuordnung ->
-  `review.html`, `recipes.csv`).
-- **Noch nicht gegen echtes Immich oder OpenAI gelaufen.** Erster echter Lauf: Nutzer legt Album
-  und Keys an, führt `fetch` + `analyze --limit 10` aus; dann die Analyse-JSONs prüfen
-  (Seitenzahlen, Seitentypen), bevor das ganze Album analysiert wird.
-- Danach: Heuristiken anhand der Pilot-Ergebnisse nachschärfen (z. B. festes Layout pro Buch
-  "Foto immer links"), dann der Import-Schritt: Mealie-API, Tags `Buch: <album>` + `ungeprüft`,
-  Seitenzahl in den Notizen, lokaler Zuschnitt des Rezeptbilds, `recipes.csv` als Eingabe
-  (Korrekturen des Nutzers haben Vorrang). Dafür kommen `MEALIE_URL` und `MEALIE_API_KEY` in
-  `.env.example`.
+- Pipeline bis zur Prüfseite läuft gegen echtes Immich/OpenAI. Pilot: Album `Kochbuch-Test`
+  (44 Fotos, S. 28-73): 22 Rezepte, alle Fotos richtig zugeordnet, ca. 3 Cent gesamt.
+- `analyze`: Seitentyp, Seitenzahl, Titel, Zutaten, handschriftliche Notizen, Rahmen von Gericht
+  und gedrucktem Foto. Analysen ohne aktuelle Felder werden automatisch neu erstellt.
+- `group`: Rezepte + Foto-Zuordnung, erschlossene Seitenzahlen der Bildseiten (nur echte Lücken
+  werden gemeldet), Notizen nachgelesen mit Rezept als Lesehilfe und nach Art getrennt
+  (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt des Rezeptfotos nach `crops/`.
+- Post-its des Nutzers: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
+  Initialen/Namen. Wird zum Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
+- Nächster Schritt: Import nach Mealie. `recipes.csv` als Eingabe (Korrekturen haben Vorrang),
+  Tags `Buch: <album>` + `ungeprüft` + Bewertungs-Tag, Notizen als Mealie-Notizen nach Art,
+  Seitenzahl in den Notizen, Zuschnitt als Rezeptbild. `MEALIE_URL`/`MEALIE_API_KEY` in
+  `.env.example` ergänzen.
+- Offen: Perspektivkorrektur schräg fotografierter Fotos; Zuschnitt aus Originalen statt
+  Vorschaubildern (bräuchte Immich-Recht `asset.download`).
 
 ## Geprüfte API-Fakten
 

@@ -105,7 +105,7 @@ class CachedVision:
 
     def transcribe_notes(self, image: Path, title: str, ingredients: list[str], draft: list[str]) -> dict:
         return self._cached(
-            f"notes|{image.name}|{title}|{json.dumps([ingredients, draft], ensure_ascii=False)}",
+            f"notes-v3|{image.name}|{title}|{json.dumps([ingredients, draft], ensure_ascii=False)}",
             lambda: self._vision.transcribe_notes(image, title, ingredients, draft),
         )
 
@@ -125,6 +125,7 @@ def _reread_notes(recipes: list[group.Recipe], by_label: dict, vision: CachedVis
                 usage[key] += value
             notes += [n for n in answer["notes"] if n not in notes]
         recipe.notes = notes
+        recipe.verdict = group.verdict_tag(notes)
     return usage
 
 

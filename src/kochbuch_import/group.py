@@ -53,7 +53,10 @@ class Recipe:
     photo_page: str | None = None
     photo_method: str | None = None  # same_page | title | model | manual
     photo_page_number: int | None = None  # erschlossen: Bildseiten haben meist keine gedruckte Zahl
-    notes: list[str] = field(default_factory=list)  # Post-its und Randnotizen aller Seiten
+    # Post-its und Randnotizen aller Seiten:
+    # {"text", "kind": rating|ingredients|steps|other, "verdict": good|bad|None, "person"}
+    notes: list[dict] = field(default_factory=list)
+    verdict: str | None = None  # Tag aus den Smileys, siehe verdict_tag()
     crop: str | None = None  # zugeschnittenes Rezeptfoto, relativ zum Albumordner
     status: str = "ok"  # ok | check
     reasons: list[str] = field(default_factory=list)
@@ -78,6 +81,18 @@ class Result:
         data = asdict(self)
         data["recipes"] = [asdict(r) for r in self.recipes]
         return data
+
+
+VERDICT_TAGS = {"good": "lecker", "bad": "nicht unser Geschmack"}
+MIXED_TAG = "umstritten"
+
+
+def verdict_tag(notes: list[dict]) -> str | None:
+    """Smiley/Grumpy -> Tag; gehen die Meinungen (z. B. zweier Personen) auseinander: umstritten."""
+    verdicts = {n["verdict"] for n in notes if n["kind"] == "rating" and n.get("verdict")}
+    if len(verdicts) > 1:
+        return MIXED_TAG
+    return VERDICT_TAGS.get(verdicts.pop()) if verdicts else None
 
 
 def _title_ratio(a: str, b: str) -> float:
@@ -232,7 +247,8 @@ def _collect_notes(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
         if recipe.photo_page and recipe.photo_page not in labels:
             labels.append(recipe.photo_page)
         for label in labels:
-            for note in by_label[label].analysis.get("handwritten_notes", []):
+            for text in by_label[label].analysis.get("handwritten_notes", []):
+                note = {"text": text, "kind": "other", "verdict": None, "person": None}  # Art: erst beim Nachlesen
                 if note not in recipe.notes:
                     recipe.notes.append(note)
 

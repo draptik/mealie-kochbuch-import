@@ -95,11 +95,28 @@ rectangular edges on the main page), same coordinates. It must not include the p
 the neighbouring page, the book edge or the table. null if there is no dish photo.
 """
 
+NOTE_KINDS = ["rating", "ingredients", "steps", "other"]
+
 NOTES_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
     "required": ["notes"],
-    "properties": {"notes": {"type": "array", "items": {"type": "string"}}},
+    "properties": {
+        "notes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["text", "kind", "verdict", "person"],
+                "properties": {
+                    "text": {"type": "string"},
+                    "kind": {"type": "string", "enum": NOTE_KINDS},
+                    "verdict": {"type": ["string", "null"], "enum": ["good", "bad", None]},
+                    "person": {"type": ["string", "null"]},
+                },
+            },
+        }
+    },
 }
 
 NOTES_PROMPT = """\
@@ -107,6 +124,17 @@ This cookbook page has handwritten notes (sticky notes or writing on the page). 
 note word for word in its original language, one entry per note. Describe drawn symbols in
 square brackets in the language of the book (e.g. "[trauriger Smiley]"). Ignore specks and
 printing marks. Return an empty list if there is no real note.
+
+Give each entry a kind; split a note into several entries if it mixes kinds:
+- rating: a verdict on the dish - a smiley or a grumpy face, "lecker", "nie wieder", "nicht
+  unser Geschmack". Two people may rate separately (two faces, each with initials or a name):
+  make one rating entry per face.
+- ingredients: about ingredients - substitutions, amounts, where to buy, what to leave out
+- steps: about the preparation - times, temperatures, order of steps, tools, tips
+- other: anything else (dates, occasions, who liked it, page references)
+verdict: only for rating - "good" (smiley, "lecker") or "bad" (grumpy face, "nicht unser
+Geschmack"); null for the other kinds.
+person: the initials or name written next to that note or face, exactly as written; null if none.
 
 The notes are about this recipe, which helps to read unclear handwriting - but only use a word
 from it if the handwriting really fits:
