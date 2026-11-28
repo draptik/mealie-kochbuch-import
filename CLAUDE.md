@@ -130,8 +130,10 @@ Stück.
 
 ### Nächste Schritte
 
-1. R010 und R014 sind verwackelt (`status=skip` in `recipes.csv`) -> Nutzer fotografiert neu.
-2. Übrige Rezepte importieren (`mise run kochbuch -- import "Kochbuch-Test" --portionen 2`),
+1. R010/R014 sind neu fotografiert (P045/P046 ersetzen die verwackelten P019/P027; `group` setzt
+   eine Neuaufnahme an den Platz der alten), `recipes.csv` auf `ok`.
+2. Die 6 Testrezepte in Mealie haben noch die alten Bilder: zurückrollen und neu importieren,
+   dann übrige Rezepte importieren (`mise run kochbuch -- import "Kochbuch-Test" --portionen 2`),
    neue Lebensmittel zeigen, danach jedes Rezept prüfen.
 
 ### Offen / später
