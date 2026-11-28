@@ -45,6 +45,9 @@ def test_plan_does_not_write_and_apply_writes_exactly(tmp_path):
     changes = json.loads(json.dumps(changes))  # wie aus reparse-plan.json gelesen
     out = reparse.apply(mealie, changes[:1], tmp_path / "log.json")
     assert out == ["alt: 1 Zeilen neu"]
+    assert reparse.apply(mealie, changes[:1], tmp_path / "log.json") == [
+        "Alle freigegebenen Zeilen sind schon geschrieben"
+    ]
     rows = mealie.recipes["alt"]["ingredients"]
     assert (rows[0]["food"]["id"], rows[0]["referenceId"]) == ("food-Butter", "r1")
     assert rows[2]["food"]["id"] == "bad2"  # nicht freigegeben: bleibt

@@ -161,9 +161,13 @@ def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = 
     """Freigegebene Zeilen schreiben; pro Rezept vorher die komplette Zutatenliste sichern."""
     mealie = _Guarded(mealie, set(bad), create=True)
     log = json.loads(log_file.read_text()) if log_file.exists() else {"recipes": []}
+    done = set(log.setdefault("applied", []))  # ein zweiter Aufruf darf nichts doppelt schreiben
     by_recipe: dict[str, list[dict]] = {}
     for change in approved:
-        by_recipe.setdefault(change["recipe"], []).append(change)
+        if _key(change) not in done:
+            by_recipe.setdefault(change["recipe"], []).append(change)
+    if not by_recipe:
+        return ["Alle freigegebenen Zeilen sind schon geschrieben"]
     out = []
     for slug, changes in by_recipe.items():
         current = mealie.ingredient_lines(slug)
@@ -188,8 +192,14 @@ def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = 
                 row["food"] = mealie.organizer("foods", row.get("food"), change["line"])
                 new_list.append(row)
         mealie.set_ingredients(slug, new_list)
+        log["applied"] += [_key(c) for c in changes]
+        log_file.write_text(json.dumps(log, indent=1, ensure_ascii=False))
         out.append(f"{slug}: {len(changes)} Zeilen neu")
     return out
+
+
+def _key(change: dict) -> str:
+    return f"{change['recipe']}#{change['index']}"
 
 
 def _line(ingredient: dict) -> str:
