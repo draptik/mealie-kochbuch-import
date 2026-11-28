@@ -543,13 +543,18 @@ def test_food_index_prefers_clean_name():
 
 
 def test_aliases_ranges_and_piece_unit():
-    mealie = FakeMealie(existing_foods=("Gruyère", "Senf", "Tomate", "Rührkuchen"))
+    mealie = FakeMealie(existing_foods=("Gruyère", "Bohnenkraut", "Senf", "Tomate", "Rührkuchen"))
     parsed = {
         "60 g Gruyère-Käse, gerieben": {
             "quantity": 60,
             "unit": {"id": "unit-g", "name": "Gramm"},
             "food": {"id": None, "name": "Gruyère-Käse"},
             "note": "gerieben",
+        },
+        "getrocknetes Bohnenkraut": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": "getrocknetes Bohnenkraut"},
         },
         "süßer Senf": {"quantity": 0, "unit": None, "food": {"id": None, "name": "süßer Senf"}},
         "1–2 kleine Tomaten": {
@@ -565,17 +570,20 @@ def test_aliases_ranges_and_piece_unit():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    cheese, mustard, tomato, cake = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    cheese, savory, mustard, tomato, cake = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (cheese["food"]["id"], cheese["note"]) == ("food-Gruyère", "gerieben")
-    assert (mustard["food"]["id"], mustard["note"]) == ("food-Senf", "süßer")
+    assert (savory["food"]["id"], savory["note"]) == ("food-Bohnenkraut", "getrocknetes")
+    assert (mustard["food"]["name"], mustard["note"]) == ("süßer Senf", "")  # eigenes Lebensmittel, nicht Senf
     assert (tomato["quantity"], tomato["note"]) == (1, "kleine, 1–2")
     assert cake["unit"]["name"] == "Stück"
-    assert mealie.created_foods == [] and [u["name"] for u in mealie.created_units] == ["Stück"]
+    assert [f["name"] for f in mealie.created_foods] == ["süßer Senf"]
+    assert [u["name"] for u in mealie.created_units] == ["Stück"]
 
 
 def test_food_aliases_file_is_valid():
     aliases = importer.load_food_aliases()
-    assert aliases["süßer Senf".casefold()] == ("Senf", "süßer")
+    assert aliases["getrocknetes Bohnenkraut".casefold()] == ("Bohnenkraut", "getrocknetes")
+    assert "süßer Senf".casefold() not in aliases  # Nutzer: eigenes Lebensmittel
     assert all(food for food, _ in aliases.values())
 
 

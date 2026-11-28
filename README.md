@@ -60,7 +60,9 @@ was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als „ohne Porti
 Am Ende listet der Import die neu angelegten Lebensmittel und Einheiten - die kurz ansehen,
 bevor das ganze Buch importiert wird. Soll ein neues Lebensmittel stattdessen auf ein vorhandenes
 zeigen, eine Zeile in `src/kochbuch_import/food_aliases.csv` ergänzen (`name,food,note`, z. B.
-`süßer Senf,Senf,süßer` -> Lebensmittel Senf, Hinweis „süßer“).
+`getrocknetes Bohnenkraut,Bohnenkraut,getrocknetes` -> Lebensmittel Bohnenkraut, Hinweis
+„getrocknetes“). Sorten, die ein eigenes Produkt sind (getrocknete Tomaten, süßer Senf), gehören
+nicht hinein).
 
 Jedes Rezept bekommt die Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), eine Notiz
 „Quelle“ mit Seitenzahl, die Post-it-Notizen und das zugeschnittene Foto als Bild. Was schon

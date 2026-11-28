@@ -102,8 +102,8 @@ Importen angelegt.
 - „oder …“-Alternativen, die der Parser verschluckt, kommen in den Hinweis; Spannen („1–2“):
   kleinere Zahl als Menge, Spanne in den Hinweis; „Stück“ statt Mealies „Stückchen“.
 - Beiwörter nicht doppelt (Wortstamm-Vergleich); Zubereitung (gerieben, gehackt, gewürfelt,
-  geschält) ist Beiwort, „getrocknet“ bewusst **nicht** (Nutzer: getrocknete Tomaten sind etwas
-  anderes). „optional“/„nach Geschmack“/„nach Belieben“ -> Hinweis.
+  geschält) ist Beiwort, „getrocknet“ bewusst **nicht** (Nutzer: getrocknete Tomaten und süßer Senf
+  sind eigene Lebensmittel, nie auf das Grundlebensmittel abbilden). „optional“/„nach Geschmack“/„nach Belieben“ -> Hinweis.
 - `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen neuer Namen zu
   vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.). Lieber hier als Aliase in Mealie
   (Mealie bleibt unverändert, Rollback unberührt).
