@@ -109,6 +109,9 @@ Importen angelegt.
   vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.); name = food heißt eigenes
   Lebensmittel (süßer Senf), auch wenn der Parser Senf + „süßer“ liefert. Lieber hier als
   Aliase in Mealie (Mealie bleibt unverändert, Rollback unberührt).
+- Allgemeine Abschnittstitel der Mealie-KI („Zutaten“, „Zubereitung“) werden entfernt, Mealie
+  zeigt sie ohnehin als Überschrift; echte Abschnitte („Teig“) bleiben. Worcestersauce Dresdner
+  Art -> Worcestershire-Sauce + Hinweis ist vom Nutzer bestätigt.
 - Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere
   Name gewinnt. Bereinigen nur auf Wunsch des Nutzers.
 - Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel
