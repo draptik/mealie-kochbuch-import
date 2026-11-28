@@ -91,6 +91,8 @@ class Mealie:
             # Namen mit Leerzeichen am Rand (" Butter") gibt es in Mealie doppelt - der saubere gewinnt
             for item in sorted(items, key=lambda i: (i.get("name") or "") != (i.get("name") or "").strip()):
                 names = [item.get("name"), item.get("pluralName")] + [a.get("name") for a in item.get("aliases") or []]
+                if kind == "units":  # "EL" findet Esslöffel - sonst legte der Import "EL" wieder an
+                    names += [item.get("abbreviation"), item.get("pluralAbbreviation")]
                 for name in filter(None, names):
                     index.setdefault(name.strip().casefold(), item)
                     index.setdefault(_squeezed(name), item)

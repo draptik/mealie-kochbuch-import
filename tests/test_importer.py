@@ -807,3 +807,13 @@ def test_list_with_quantity_and_compound_unit_word():
     assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)  # nicht "1 Blatt Lorbeer"
     assert (oil["food"]["id"], oil["note"]) == ("food-Olivenöl", "bestes")
     assert mealie.created_foods == []
+
+
+def test_unit_found_by_abbreviation():
+    units = [{"id": "u-el", "name": "Esslöffel", "pluralName": "Esslöffel", "abbreviation": "EL"}]
+    mealie = Mealie("http://mealie.invalid", "key")
+    mealie._http = httpx.Client(
+        base_url="http://mealie.invalid/api",
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"items": units})),
+    )
+    assert mealie.organizer("units", {"id": None, "name": "EL"})["id"] == "u-el"  # nicht neu angelegt
