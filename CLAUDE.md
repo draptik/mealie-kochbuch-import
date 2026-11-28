@@ -69,8 +69,15 @@ Importen angelegt.
   Lesbarkeit (`text_legible`). Analysen ohne aktuelle Felder werden automatisch neu erstellt.
 - `group`: Rezepte + Foto-Zuordnung, erschlossene Seitenzahlen der Bildseiten (nur echte Lücken
   werden gemeldet, hier S. 34-35), Notizen nachgelesen und nach Art getrennt
-  (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt nach `crops/` (Fotokante lokal per OpenCV,
-  Gericht nie angeschnitten), unscharfe Textseiten -> Rezept orange markiert.
+  (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt nach `crops/`, unscharfe Textseiten ->
+  Rezept orange markiert.
+- Zuschnitt (`crop.py`, seit 2026-11-28): Fotokante über die ganze Fotohöhe verfolgt (scharfe
+  gedruckte Kante, auch vor verschattetem Papier am Falz), robuste, fast gerade Linie pro Seite,
+  Zuschnitt bleibt über seine ganze Länge innerhalb. Kante schlägt den (oft zu großen)
+  Gerichtsrahmen des Modells bis MAX_CUT 15 %. **Immer 4:3** (Nutzerentscheidung: lieber Gericht
+  oben/unten kürzen als Hochformat, das Mealie selbst mittig zuschnitte). Post-its nur außerhalb
+  des Gerichts und innerhalb der Fotokante. Weißabgleich am Papier + leicht tieferer Schwarzpunkt.
+  Prüfen: Kontaktbogen mit eingezeichneten Kanten, Randstreifen mit verstärktem Kontrast.
 - Post-its des Nutzers: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
   Initialen/Namen -> Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
 - `import` (`importer.py`, `mealie.py`): `recipes.csv` als Eingabe (Korrekturen gewinnen,

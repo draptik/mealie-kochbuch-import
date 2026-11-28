@@ -131,9 +131,9 @@ def test_crop_stays_inside_printed_photo():
     left, top, right, bottom = crop.crop_box({"x0": 0.25, "y0": 0.4, "x1": 0.85, "y1": 0.8}, 1440, 1920, photo)
     assert left >= 0.2 * 1440 and right <= 0.9 * 1440 + 1
     assert top >= 0.1 * 1920 and bottom <= 0.9 * 1920 + 1
-    # Gericht + Rand ist breiter als das Foto: Format weicht leicht ab, Gericht bleibt ganz
-    assert top <= 0.4 * 1920 and bottom >= 0.8 * 1920
-    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.05
+    # Gericht + Rand ist breiter als das Foto: trotzdem 4:3, um die Mitte des Gerichts
+    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.01
+    assert abs((top + bottom) / 2 - 0.6 * 1920) < 2
 
 
 def test_note_and_verdict_output(tmp_path):
@@ -162,13 +162,15 @@ def test_verdict_tag():
     assert group.verdict_tag([{"text": "x", "kind": "steps", "verdict": None, "person": None}]) is None
 
 
-def test_crop_never_cuts_the_dish():
-    # runde Schale, fast so hoch wie das gedruckte Foto: lieber hochkant als angeschnitten
+def test_crop_is_always_landscape():
+    # runde Schale, fast so hoch wie das gedruckte Foto: 4:3, oben und unten gleich viel gekürzt
+    # (Nutzerwunsch - Mealie zeigt quer und schnitte ein Hochformat sonst selbst zu)
     dish = {"x0": 0.2, "y0": 0.26, "x1": 0.85, "y1": 0.84}
     photo = (0.17 * 1440, 0.14 * 1920, 0.87 * 1440, 0.96 * 1920)
     left, top, right, bottom = crop.crop_box(dish, 1440, 1920, photo)
-    assert left <= 0.2 * 1440 and right >= 0.85 * 1440
-    assert top <= 0.26 * 1920 and bottom >= 0.84 * 1920
+    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.01
+    assert left <= 0.2 * 1440 and right >= 0.85 * 1440  # in der Breite passt das Gericht
+    assert abs((top - 0.26 * 1920) - (0.84 * 1920 - bottom)) < 2  # gleichmäßig gekürzt
 
 
 def test_photo_bounds_stop_at_paper_and_sticky_note():
@@ -225,7 +227,8 @@ def test_crop_follows_slanted_edge_into_shaded_gutter():
     left, top, right, bottom = crop.fitted_box(page, dish)
     assert right <= 400 - bottom / 20  # an der engsten Stelle der schrägen Kante, kein Papier im Bild
     assert right >= 400 - bottom / 20 - 12  # aber auch nicht unnötig weit innen
-    assert left <= 150 and top <= 250 and bottom >= 450  # Gericht sonst ganz
+    assert left <= 150  # links ist Platz: Gericht ganz
+    assert abs((right - left) / (bottom - top) - crop.ASPECT) < 0.01
 
 
 def test_plate_rim_is_no_photo_edge():

@@ -6,7 +6,9 @@
    Linie gelegt (Ausreißer wie Tellerränder fallen weg), denn die Seiten sind schräg fotografiert
    und gewölbt. Findet sich keine Kante, gilt der Rahmen des Bildmodells (photo_bbox), sonst der
    Bildrand.
-2. Rahmen ums Gericht (vom Bildmodell) plus Rand, möglichst 4:3. Der Zuschnitt bleibt über seine
+2. Rahmen ums Gericht (vom Bildmodell) plus Rand, immer 4:3 (Mealie zeigt Rezeptbilder quer und
+   schnitte ein Hochformat sonst selbst mittig zu); reicht der Platz nicht, wird oben/unten bzw.
+   links/rechts gleichmäßig um die Mitte des Gerichts gekürzt. Der Zuschnitt bleibt über seine
    ganze Länge innerhalb der Kanten. Eine gefundene Kante schlägt den Gerichtsrahmen des
    Bildmodells (der oft etwas zu groß ist), außer sie würde mehr als MAX_CUT davon abschneiden -
    dann ist sie vermutlich ein Fehltreffer im Bild.
@@ -206,7 +208,7 @@ def photo_bounds(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> tupl
 
 
 def crop_box(dish: dict, width: int, height: int, bounds: tuple | None = None) -> tuple[int, int, int, int]:
-    """Pixel-Box: Gericht (Anteile 0..1) mit Rand, möglichst ASPECT, innerhalb bounds (Pixel)."""
+    """Pixel-Box: Gericht (Anteile 0..1) mit Rand, genau ASPECT, innerhalb bounds (Pixel)."""
     x0, y0, x1, y1 = _pixels(dish, width, height)
     bx0, by0, bx1, by1 = bounds or (0, 0, width, height)
     bx0, by0, bx1, by1 = max(bx0, 0), max(by0, 0), min(bx1, width), min(by1, height)
@@ -221,13 +223,13 @@ def crop_box(dish: dict, width: int, height: int, bounds: tuple | None = None) -
         w = h * ASPECT
     else:
         h = w / ASPECT
-    # passt 4:3 nicht hinein, wird nur die Erweiterung gekappt - das Gericht bleibt ganz
+    # passt es nicht hinein, bleibt 4:3 und das Gericht wird gleichmäßig um seine Mitte gekürzt
     if w > bx1 - bx0:
         w = bx1 - bx0
-        h = max(w / ASPECT, y1 - y0)
+        h = w / ASPECT
     if h > by1 - by0:
         h = by1 - by0
-        w = min(max(h * ASPECT, x1 - x0), bx1 - bx0)
+        w = h * ASPECT
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     left = min(max(cx - w / 2, bx0), bx1 - w)
     top = min(max(cy - h / 2, by0), by1 - h)
@@ -253,7 +255,19 @@ def fitted_box(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> tuple[
     right = min(right, round(bx1)) if dish_px[2] - bx1 <= MAX_CUT * (dish_px[2] - dish_px[0]) else right
     top = max(top, round(by0)) if by0 - dish_px[1] <= MAX_CUT * (dish_px[3] - dish_px[1]) else top
     bottom = min(bottom, round(by1)) if dish_px[3] - by1 <= MAX_CUT * (dish_px[3] - dish_px[1]) else bottom
-    return left, top, right, bottom
+    return _to_aspect(left, top, right, bottom, ((dish_px[0] + dish_px[2]) / 2, (dish_px[1] + dish_px[3]) / 2))
+
+
+def _to_aspect(left: int, top: int, right: int, bottom: int, center: tuple) -> tuple[int, int, int, int]:
+    """Box auf genau ASPECT verkleinern, möglichst um die Mitte des Gerichts."""
+    w, h = right - left, bottom - top
+    if w / max(h, 1) < ASPECT:
+        new_h = w / ASPECT
+        top = min(max(center[1] - new_h / 2, top), bottom - new_h)
+        return left, round(top), right, round(top + new_h)
+    new_w = h * ASPECT
+    left = min(max(center[0] - new_w / 2, left), right - new_w)
+    return round(left), top, round(left + new_w), bottom
 
 
 def enhance(image: Image.Image, page: np.ndarray) -> Image.Image:
