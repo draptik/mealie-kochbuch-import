@@ -179,23 +179,19 @@ def _image_part(path: Path, detail: str) -> dict:
     return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}", "detail": detail}}
 
 
-NOUN_PROMPT = """These are new German food names for a recipe database, each with an ingredient
-line it came from. The app shows the "singular" when the quantity is exactly 1 and the "plural"
-for any other quantity - also after a unit ("1 EL ...", "400 g ...", "4 Scheiben ..."). Choose
-both forms so that every such line reads naturally in German.
+NOUN_PROMPT = """These are new German food names for a recipe database, each with the ingredient
+line it came from. The app shows the "singular" when the quantity is 1 or less and the "plural"
+for any larger quantity - also after a unit ("1 EL ...", "250 g ...", "4 Scheiben ..."). Choose
+both forms so that such lines read naturally in German. Decide by the kind of food and the line:
 
-Three kinds of foods:
-1. Large enough to be counted one by one (onions, eggs, apples, pineapple rings, leaves,
-   shrimps, fresh plums, meringues):
-   regular singular and plural ("1 Minzeblatt" / "12 Minzeblätter").
-2. Small pieces always used as a bunch (berries, flakes, noodles, seeds, nuts, peas, crumbs),
-   and countable foods that come in a spoon, jar, can, box or handful (plums from a jar, pine
-   nuts, blueberries): plural for both ("1 Handvoll Beeren", "1 EL Pinienkerne",
-   "1 Schälchen Blaubeeren", "½ Glas eingelegte Pflaumen"). Remember: with a quantity of 1 or
-   less the app shows the singular, even after a unit.
-3. Mass, liquids, or things weighed or sliced (oil, juice, sauce, jam, flour, sugar, meat, ham,
-   tongue, fish by weight, cheese, bread, toast, cake, Zwieback): singular for both
-   ("400 g Zunge", "4 Scheiben Sandwichtoast", "12 Mini-Zwieback").
+A. Counted without a unit in the line ("2 Zwiebeln", "1 Lachsfiletschnitte", "3 Ananasringe",
+   "12 Minzeblätter"): regular singular and plural.
+B. Countable things given with a unit or weight ("250 g Zwetschgen", "1 EL Pinienkerne",
+   "1 Schälchen Blaubeeren", "½ Glas eingelegte Pflaumen"), and small pieces always used as a
+   bunch (berries, flakes, noodles, seeds, nuts): plural for both.
+C. Not countable: mass, liquids, and food that is weighed or sliced from one piece (oil, juice,
+   sauce, jam, flour, sugar, meat, ham, tongue, cheese, bread, toast, cake, Zwieback): singular
+   for both ("400 g Zunge", "4 Scheiben Sandwichtoast", "12 Mini-Zwieback").
 
 Keep the name otherwise unchanged: same adjectives (inflect them to match), spelling,
 hyphenation, capitalization. Proper names and brand names stay unchanged.
