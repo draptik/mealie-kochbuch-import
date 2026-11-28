@@ -265,3 +265,15 @@ def test_yellow_sauce_and_wooden_table_are_no_sticky_notes():
     dish = {"x0": 150 / 480, "y0": 250 / 600, "x1": 360 / 480, "y1": 450 / 600}
     edges = crop.photo_edges(page, dish)
     assert len(edges["right"]) == 1  # nur die Fotokante, kein Post-it-Stück
+
+
+def test_retaken_page_takes_the_place_of_the_blurry_one():
+    raw = list(RAW)
+    raw[2] = {**raw[2], "text_legible": False}  # P003 Linsensuppe verwackelt
+    raw.append(analysis("recipe", 45, ["Linsensuppe"], ["Linsen"], servings=4))  # P012 später neu fotografiert
+    _, _, result = build(raw)
+    soup = next(r for r in result.recipes if r.title == "Linsensuppe")
+    assert soup.text_pages == ["P012"] and soup.status == "ok"
+    assert soup.photo_page == "P002"  # Foto wie vorher, obwohl die neue Aufnahme am Ende liegt
+    assert result.recipes[0].title == "Linsensuppe"  # Reihenfolge (und IDs) bleiben
+    assert result.duplicates["P003"] == "P012"

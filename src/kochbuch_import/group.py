@@ -28,6 +28,7 @@ class Page:
     taken_at: str
     preview: str
     analysis: dict
+    slot: int | None = None  # Platz in der Aufnahmereihenfolge, falls abweichend (neu fotografiert)
 
     @property
     def number(self) -> int | None:
@@ -39,7 +40,7 @@ class Page:
 
     @property
     def index(self) -> int:
-        return int(self.label[1:]) - 1
+        return self.slot if self.slot is not None else int(self.label[1:]) - 1
 
 
 @dataclass
@@ -101,19 +102,29 @@ def _title_ratio(a: str, b: str) -> float:
 
 
 def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
-    """Gleiche Seitenzahl und gleicher Typ zweimal = Seite neu fotografiert; die letzte Aufnahme bleibt."""
+    """Gleiche Seitenzahl und gleicher Typ zweimal = Seite neu fotografiert; die letzte Aufnahme bleibt.
+
+    Sie nimmt den Platz der ersten Aufnahme ein: Eine Seite, die später (z. B. weil verwackelt)
+    nachfotografiert wurde, gehört zeitlich zu ihrem Gericht und den Nachbarseiten, nicht ans Ende.
+    """
     last_shot: dict[tuple[int, str], Page] = {}
     for page in pages:
         if page.number is not None and page.type != "dish_photo":
             last_shot[(page.number, page.type)] = page
     duplicates = {}
     kept = []
+    placed = set()
     for page in pages:
         keeper = last_shot.get((page.number, page.type)) if page.number is not None else None
-        if keeper is not None and keeper is not page:
-            duplicates[page.label] = keeper.label
-        else:
-            kept.append(page)
+        if keeper is None or keeper is page:
+            if id(page) not in placed:
+                kept.append(page)
+            continue
+        duplicates[page.label] = keeper.label
+        if id(keeper) not in placed:
+            keeper.slot = page.index if keeper.slot is None else keeper.slot
+            kept.append(keeper)
+            placed.add(id(keeper))
     return kept, duplicates
 
 
