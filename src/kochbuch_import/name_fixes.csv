@@ -27,3 +27,7 @@ units,Kapseln,name,Kapsel
 units,Kapsel,pluralName,Kapseln
 units,Körner,name,Korn
 units,Korn,pluralName,Körner
+foods,Minigurken,name,Minigurke
+foods,Minigurke,pluralName,Minigurken
+foods,Weißfischfilet,pluralName,Weißfischfilets
+foods,Ingwerwurzel,pluralName,Ingwerwurzel

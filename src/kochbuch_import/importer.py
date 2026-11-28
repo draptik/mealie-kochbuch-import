@@ -261,12 +261,18 @@ def _drop_unit_word(name: str, unit: dict | None) -> str:
 
 
 def _split_list(food_name: str, mealie: Mealie) -> list[dict] | None:
-    """ "Salz, Pfeffer" / "Salz und Pfeffer" -> zwei vorhandene Lebensmittel, sonst None."""
+    """ "Salz, Pfeffer" / "schwarze Sesamsaat, Salz" -> je ein Lebensmittel, sonst None.
+
+    Jeder Teil braucht ein Nomen ("geröstete, gesalzene Erdnüsse" ist eine Zutat), und
+    mindestens einer muss schon in Mealie stehen - sonst ist es eher ein zusammengesetzter Name.
+    """
     parts = [p.strip() for p in re.split(r",|\bund\b|&", food_name) if p.strip()]
-    if len(parts) < 2:
+    if len(parts) < 2 or not all(any(w[:1].isupper() for w in p.split()) for p in parts):
         return None
     found = [existing_food(mealie, part) for part in parts]
-    return found if all(found) else None
+    if not any(found):
+        return None
+    return [f or {"id": None, "name": p} for f, p in zip(found, parts)]
 
 
 def load_food_aliases(path: Path = FOOD_ALIASES_FILE) -> dict[str, tuple[str, str]]:
@@ -291,15 +297,24 @@ def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[d
     return food, note
 
 
-RANGE = re.compile(r"^\s*([\d½¼¾⅓⅔⅛.,/]+\s*[–-]\s*[\d½¼¾⅓⅔⅛.,/]+)(?=\s|$)")
+NUMBER = r"[\d½¼¾⅓⅔⅛.,/]+"
+RANGE = re.compile(r"^\s*((?:ca\.\s*)?" + NUMBER + r"\s*[–-]\s*" + NUMBER + r")(?=\s|$)")
+INNER_RANGE = re.compile(r"(\d+)\s*[–-]\s*(\d+)")
 
 
 def _with_range(note: str, line: str) -> str:
-    """ "1–2 kleine Tomaten": Menge ist die kleinere Zahl, die Spanne kommt in den Hinweis."""
+    """Spannen erhalten: "1–2 kleine Tomaten" / "ca. 3–4 Limetten" - Menge ist die kleinere
+    Zahl, die Spanne kommt in den Hinweis. "à 80–100 g" im Hinweis kürzt der Parser auf "à 80 g"."""
+    note = re.sub(r"\s*;\s*", ", ", note).strip(" ,")  # Parser trennt mal mit ";", mal mit ","
     found = RANGE.match(line)
+    for inner in INNER_RANGE.finditer(line[found.end() :] if found else line):
+        low, high = inner.groups()
+        note = re.sub(rf"(?<![\d–-]){low}(?!\s*[–-]|\d)", f"{low}–{high}", note, count=1)
     if not found:
         return note
     span = re.sub(r"\s*[–-]\s*", "–", found.group(1))
+    if span.startswith("ca."):
+        note = re.sub(r"(^|,\s*)ca\.(?=,|$)", "", note).strip(" ,")  # "ca." steht jetzt bei der Spanne
     return f"{note}, {span}" if note else span
 
 
@@ -372,6 +387,15 @@ def _without_unit(note: str, unit: dict | None) -> str:
     return re.sub(r"\s*,\s*(,\s*)+", ", ", note).strip(" ,")
 
 
+def _unit_in_food(unit: dict | None, food: dict | None) -> bool:
+    """Endet der Lebensmittelname auf die Einheit ("Knoblauchzehe"/Zehe, "Salatblätter"/Blatt)?"""
+    if not unit or not food:
+        return False
+    name = (food.get("name") or "").strip().casefold()
+    words = {(unit.get(k) or "").casefold() for k in ("name", "pluralName")} - {""}
+    return any(len(w) >= 3 and name.endswith(w) and name != w for w in words)
+
+
 def _unit_in_line(unit: dict, line: str) -> bool:
     """Steht die Einheit als eigenes Wort in der Zeile ("2 Blätter Lollo", nicht "Minzeblätter")?"""
     names = {(unit.get(k) or "").casefold() for k in ("name", "pluralName", "abbreviation", "pluralAbbreviation")}
@@ -422,6 +446,10 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         note = _with_range(_with_alternative((new.get("note") or "").strip(), line), line)
         food, unit = _food(new, line), _unit(new.get("unit"), line)
         food, note = _own_food(food, note, line, aliases)
+        alias = aliases.get((food or {}).get("name", "").strip().casefold()) if food and food.get("id") else None
+        if alias and alias[0].casefold() != food["name"].strip().casefold():  # "Chiliflocke" -> Chiliflocken
+            food = existing_food(mealie, alias[0]) or {"id": None, "name": alias[0]}
+            note = merge_note(alias[1], note)
         extra = _note_foods(note, mealie) if food else None
         if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
             note = ""
@@ -451,6 +479,8 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 continue
             food = existing_food(mealie, name) or {"id": None, "name": name}
         note = _without_unit(note, unit)
+        if _unit_in_food(unit, food):  # "1 Zehe Knoblauchzehe", "2 Blätter Salatblätter"
+            unit = None
         result.append(
             _ingredient(
                 old,

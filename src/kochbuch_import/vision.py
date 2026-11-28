@@ -179,20 +179,54 @@ def _image_part(path: Path, detail: str) -> dict:
     return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}", "detail": detail}}
 
 
+NOUN_PROMPT = """These are German food names from cookbook ingredient lists, as written in the
+recipe (sometimes plural). For each, give the singular and the plural form a German ingredient
+list would use with a count ("1 Minzeblatt", "12 Minzeblätter").
+
+Rules:
+- Keep the name otherwise unchanged: same adjectives, spelling, hyphenation, capitalization.
+- Mass nouns and foods normally measured by weight or volume (oils, juices, sauces, syrups,
+  spices, flour, sugar, cheese, minced meat, "Popcorn"): plural = singular.
+- Nouns that only exist in plural in cooking use (e.g. "Chiliflocken", "Cornflakes"): singular =
+  plural.
+- Proper names and brand names stay unchanged.
+
+Names:
+{names}
+"""
+
+NOUN_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["items"],
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["input", "singular", "plural"],
+                "properties": {
+                    "input": {"type": "string"},
+                    "singular": {"type": "string"},
+                    "plural": {"type": "string"},
+                },
+            },
+        }
+    },
+}
+
+
 class Vision:
     def __init__(self, model: str):
         self._client = OpenAI()
         self._model = model
 
-    def _ask(self, prompt: str, image: Path, detail: str, schema_name: str, schema: dict) -> dict:
+    def _ask(self, prompt: str, image: Path | None, detail: str, schema_name: str, schema: dict) -> dict:
+        content = [{"type": "text", "text": prompt}] + ([_image_part(image, detail)] if image else [])
         response = self._client.chat.completions.create(
             model=self._model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": [{"type": "text", "text": prompt}, _image_part(image, detail)],
-                }
-            ],
+            messages=[{"role": "user", "content": content}],
             response_format={
                 "type": "json_schema",
                 "json_schema": {"name": schema_name, "strict": True, "schema": schema},
@@ -213,6 +247,11 @@ class Vision:
             title=title, ingredients=", ".join(ingredients) or "unbekannt", draft=json.dumps(draft, ensure_ascii=False)
         )
         return self._ask(prompt, image, "high", "handwritten_notes", NOTES_SCHEMA)
+
+    def noun_forms(self, names: list[str]) -> dict:
+        """Singular und Plural deutscher Lebensmittelnamen (nur Text, kein Bild)."""
+        prompt = NOUN_PROMPT.format(names="\n".join(f"- {n}" for n in names))
+        return self._ask(prompt, None, "low", "noun_forms", NOUN_SCHEMA)
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:
         lines = [

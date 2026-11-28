@@ -69,3 +69,23 @@ def undo(mealie: Mealie, backup_file: Path, dry_run: bool) -> list[str]:
         backup["changes"] = remaining
         backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))
     return log
+
+
+class NounForms:
+    """Singular/Plural neuer Lebensmittel vom Sprachmodell, gemerkt in einer Datei: ein erneuter
+    Import (nach Rollback) bekommt dieselben Namen und kostet nichts."""
+
+    def __init__(self, ask, cache_file: Path):
+        self._ask, self._file = ask, cache_file  # ask(names) -> {"items": [{input, singular, plural}]}
+        self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+
+    def __call__(self, name: str) -> tuple[str, str]:
+        if name not in self._cache:
+            answer = self._ask([name])
+            item = next((i for i in answer["items"] if i["input"] == name), None)
+            forms = (item["singular"].strip(), item["plural"].strip()) if item else (name, name)
+            self._cache[name] = list(forms) if all(forms) else [name, name]
+            self._file.parent.mkdir(parents=True, exist_ok=True)
+            self._file.write_text(json.dumps(self._cache, indent=1, ensure_ascii=False, sort_keys=True))
+        singular, plural = self._cache[name]
+        return singular, plural

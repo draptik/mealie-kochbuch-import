@@ -496,7 +496,7 @@ def test_parser_quirks_are_repaired():
 
 
 def test_second_food_in_note_gets_own_row():
-    mealie = FakeMealie(existing_foods=("Salz", "Pfeffer", "Kümmelsaat", "Majoran", "Zucker"))
+    mealie = FakeMealie(existing_foods=("Salz", "Pfeffer", "Kümmelsaat", "Kümmel", "Majoran", "Zucker"))
     tl = {"id": "unit-tl", "name": "Teelöffel"}
     parsed = {
         "Salz, Pfeffer": {"quantity": 0, "unit": None, "food": {"id": "food-Salz", "name": "Salz"}, "note": "Pfeffer"},
@@ -554,7 +554,7 @@ def test_descriptor_not_repeated_and_alternative_kept():
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
     ham, broth = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])  # keine 3. Zeile
-    assert (ham["food"]["id"], ham["note"]) == ("food-Kochschinken", "echt; ca. 125 g")
+    assert (ham["food"]["id"], ham["note"]) == ("food-Kochschinken", "echt, ca. 125 g")  # ";" vereinheitlicht
     assert broth["note"] == "oder Gemüsebrühe"
     assert importer.merge_note("superfrische", "superfrische, M") == "superfrische, M"
     assert importer.merge_note("lange", "") == "lange"
@@ -696,7 +696,8 @@ def test_compound_word_taken_for_existing_unit_is_the_food():
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
     mint, lettuce = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
-    assert (mint["food"]["id"], mint["unit"], mint["quantity"], mint["note"]) == ("food-Minze", None, 12, "kleine")
+    # gezählte Blätter sind ein eigenes Lebensmittel (Nutzer: "12 Minzeblätter", nicht "12 Minze")
+    assert (mint["food"]["name"], mint["unit"], mint["quantity"], mint["note"]) == ("Minzeblätter", None, 12, "kleine")
     assert lettuce["unit"] == blaetter  # echte Einheit bleibt
 
 
@@ -738,3 +739,46 @@ def test_explanation_in_parentheses_is_no_second_ingredient():
     ]
     rows = importer.structured_ingredients(mealie, [{"note": line}])
     assert [r["food"]["name"] for r in rows] == ["Chiliflocken (Pulbiber)"]
+
+
+def test_unit_in_food_ranges_lists_and_linked_alias():
+    mealie = FakeMealie(
+        existing_foods=("Knoblauchzehe", "Limette", "Salz", "Weißfischfilet", "Chiliflocke", "Chiliflocken")
+    )
+    zehe = {"id": "unit-z", "name": "Zehe", "pluralName": "Zehen"}
+    parsed = {
+        "1 Knoblauchzehe": {"quantity": 1, "unit": zehe, "food": {"id": "food-Knoblauchzehe", "name": "Knoblauchzehe"}},
+        "ca. 3–4 Limetten (für 50 ml frischen Limettensaft)": {
+            "quantity": 3,
+            "unit": None,
+            "food": {"id": "food-Limette", "name": "Limette"},
+            "note": "ca.; für 50 ml frischen Limettensaft",
+        },
+        "2 Weißfischfilets à 80–100 g (küchenfertig, ohne Gräten)": {
+            "quantity": 2,
+            "unit": None,
+            "food": {"id": "food-Weißfischfilet", "name": "Weißfischfilet"},
+            "note": "à 80 g, küchenfertig, ohne Gräten",
+        },
+        "schwarze Sesamsaat, Salz": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": "schwarze Sesamsaat, Salz"},
+        },
+        "geröstete, gesalzene Erdnüsse": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": "geröstete, gesalzene Erdnüsse"},
+        },
+        "1 Msp. Chiliflocken": {"quantity": 1, "unit": None, "food": {"id": "food-Chiliflocke", "name": "Chiliflocke"}},
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    garlic, limes, fish, sesame, salt, peanuts, chili = importer.structured_ingredients(
+        mealie, [{"note": line} for line in parsed]
+    )
+    assert garlic["unit"] is None  # nicht "1 Zehe Knoblauchzehe"
+    assert limes["note"] == "für 50 ml frischen Limettensaft, ca. 3–4"
+    assert fish["note"] == "à 80–100 g, küchenfertig, ohne Gräten"
+    assert (sesame["food"]["name"], salt["food"]["id"]) == ("schwarze Sesamsaat", "food-Salz")
+    assert peanuts["food"]["name"] == "geröstete, gesalzene Erdnüsse"  # Beiwörter, keine zwei Zutaten
+    assert chili["food"]["id"] == "food-Chiliflocken"  # Tabelle, obwohl der Parser schon verknüpft hatte

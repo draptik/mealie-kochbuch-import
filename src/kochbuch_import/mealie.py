@@ -22,7 +22,8 @@ class Mealie:
         self.created_tags: list[str] = []  # in dieser Sitzung angelegt - nur die darf rollback löschen
         self.created_foods: list[dict] = []  # {"id", "name"}
         self.created_units: list[dict] = []
-        self._organizers: dict[str, dict[str, dict]] = {}  # kind -> Name/Plural/Alias (casefold) -> Eintrag
+        self._organizers: dict[str, dict[str, dict]] = {}
+        self.noun_forms = None  # name -> (Singular, Plural) für neue Lebensmittel, siehe names.NounForms  # kind -> Name/Plural/Alias (casefold) -> Eintrag
 
     def create_from_images(self, images: list[Path], hint: str) -> str:
         """Legt das Rezept per KI aus den Textseiten an und gibt den Slug zurück."""
@@ -132,10 +133,18 @@ class Mealie:
         existing = self.find_organizer(kind, name)
         if existing:
             return existing
-        response = self._http.post(f"/{kind}", json={"name": name})
+        body = {"name": name}
+        if kind == "foods" and self.noun_forms:  # "Minzeblätter" -> Minzeblatt / Minzeblätter
+            singular, plural = self.noun_forms(name)
+            existing = self.find_organizer(kind, singular) or self.find_organizer(kind, plural)
+            if existing:
+                return existing
+            name, body = singular, {"name": singular, "pluralName": plural}
+        response = self._http.post(f"/{kind}", json=body)
         response.raise_for_status()
         created = response.json()
-        self._index(kind)[name.casefold()] = created
+        for key in filter(None, (created.get("name"), created.get("pluralName"))):
+            self._index(kind)[key.strip().casefold()] = created
         (self.created_foods if kind == "foods" else self.created_units).append({"id": created["id"], "name": name})
         return created
 

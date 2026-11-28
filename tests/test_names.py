@@ -1,8 +1,12 @@
 """Offline-Test für fix-names: Korrektur, Sicherung, Rücknahme (Fake-Mealie, keine API-Aufrufe)."""
 
 import copy
+import json
+
+import httpx
 
 from kochbuch_import import names
+from kochbuch_import.mealie import Mealie
 
 
 class FakeMealie:
@@ -60,3 +64,36 @@ def test_undo_keeps_values_changed_since(tmp_path):
 def test_fixes_file_is_valid():
     fixes = names.load_fixes()
     assert all(f["kind"] in ("foods", "units") and f["field"] in ("name", "pluralName") and f["value"] for f in fixes)
+
+
+def test_noun_forms_are_cached(tmp_path):
+    calls = []
+
+    def ask(batch):
+        calls.append(batch)
+        return {"items": [{"input": "Minzeblätter", "singular": "Minzeblatt", "plural": "Minzeblätter"}]}
+
+    forms = names.NounForms(ask, tmp_path / "forms.json")
+    assert forms("Minzeblätter") == ("Minzeblatt", "Minzeblätter")
+    again = names.NounForms(ask, tmp_path / "forms.json")  # neuer Lauf, gleiche Datei
+    assert again("Minzeblätter") == ("Minzeblatt", "Minzeblätter") and len(calls) == 1
+
+
+def test_new_food_gets_singular_and_plural():
+    foods, posted = [{"id": "f1", "name": "Salatblatt", "pluralName": "Salatblätter"}], []
+
+    def handler(request):
+        if request.method == "POST":
+            body = json.loads(request.content)
+            posted.append(body)
+            return httpx.Response(200, json={"id": "new", **body})
+        return httpx.Response(200, json={"items": foods})
+
+    mealie = Mealie("http://mealie.invalid", "key")
+    mealie._http = httpx.Client(base_url="http://mealie.invalid/api", transport=httpx.MockTransport(handler))
+    mealie.noun_forms = lambda name: {"Minzeblätter": ("Minzeblatt", "Minzeblätter")}.get(name, (name, name))
+    created = mealie.organizer("foods", {"id": None, "name": "Minzeblätter"})
+    assert posted == [{"name": "Minzeblatt", "pluralName": "Minzeblätter"}]
+    assert mealie.find_organizer("foods", "Minzeblätter")["id"] == created["id"] == "new"
+    assert mealie.organizer("foods", {"id": None, "name": "Salatblätter"})["id"] == "f1"  # Plural vorhanden
+    assert len(posted) == 1

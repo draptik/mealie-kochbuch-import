@@ -242,6 +242,8 @@ def cmd_import(settings: Settings, args) -> None:
         print(f"{len(plans)} Rezepte (Probelauf, nichts angelegt)")
         return
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    # neue Lebensmittel mit Singular/Plural ("Minzeblatt"/"Minzeblätter"), gemerkt für alle Bücher
+    mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
     created = importer.run(mealie, plans, folder / "imported.json")
     print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
