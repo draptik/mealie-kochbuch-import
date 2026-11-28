@@ -28,6 +28,12 @@ Im echten Betrieb (Homelab) geprüft; bei neuen Versionen nachprüfen.
   `aliases`. `PUT /api/{foods|units}/{id}` braucht das ganze Objekt.
   Zusammenführen: `PUT /api/units/merge` (`fromUnit`, `toUnit`), `PUT /api/foods/merge`
   (`fromFood`, `toFood`).
+- Rezepte nach Schlagwort in der Oberfläche: `/g/home?tags=<Tag-ID>` (mehrere: `tags` mehrfach;
+  eine Seite `/g/home/recipes/tags/<slug>` gibt es in v3 nicht). Die Oberfläche lädt die Liste
+  aller Schlagwörter **einmal pro Browser-Sitzung** (`use-tag-store.ts`, Flag `initialized`) und
+  wählt die Tags aus der URL nur aus dieser Liste aus: Ein per API neu angelegtes Schlagwort
+  erscheint erst nach einem vollständigen Neuladen der Seite (F5) im Filter, vorher wird der Link
+  stillschweigend ohne Filter angezeigt. Kein Index auf dem Server, keine Wartezeit.
 - `GET /api/recipes?perPage=-1` liefert alle Rezepte. Leere Tags:
   `GET /api/organizers/tags/empty`. Rezept-URL: `/g/home/r/<slug>`.
 
