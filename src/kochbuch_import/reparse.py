@@ -49,14 +49,16 @@ FILLER = {"oder", "und", "von", "der", "die", "das", "dem", "den", "ein", "eine"
 def coverage(line: str, after: list[str]) -> float:
     """Anteil der Wörter der Zeile, die im Ergebnis vorkommen (Endungen und Einheiten-Kürzel
     zählen großzügig: "Zweige" passt zu "Zweig", "Salbeiblätter" zu "Salbeiblatt", "Basmatireis"
-    zu "Basmati-Reis")."""
+    zu "Basmati-Reis", "Shiitakepilze" zu "Shiitake Pilz")."""
     words = [_plain(w) for w in re.findall(r"[^\W\d_]{3,}", line) if w.casefold() not in FILLER]
     if not words:
         return 1.0
     text = _plain(" ".join(after))
+    joined = text.replace(" ", "")
 
     def found(word: str) -> bool:
-        return word[: -3 if len(word) >= 6 else -2] in text
+        stem = word[: -3 if len(word) >= 6 else -2]
+        return stem in text or stem in joined
 
     return sum(1 for w in words if found(w)) / len(words)
 
