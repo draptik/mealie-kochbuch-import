@@ -126,13 +126,23 @@ Nach dem Rückbau, vor dem ganzen Buch: Dann sind beim Buch-Import nur echte Neu
 3. Nutzer gibt auf einer Prüfseite frei (gruppiert, pro Zeile übernehmen/verwerfen).
 4. Anwenden mit `fix-names` (gesichert, `--undo` exakt).
 
-Umfang noch offen (Nutzer entscheidet):
-- sicher dabei: Pluralnamen, Singular/Plural der Einheiten (rücknehmbar);
-- Vorschlag ebenfalls: englische Namen übersetzen (Umbenennung, rücknehmbar);
-- eigener Schritt mit frischem Mealie-Backup: Dubletten zusammenführen (EL/Esslöffel,
-  TL/Teelöffel, „ Butter“/„Butter“, Chiliflocke/Chiliflocken) und Müll-Einheiten („kleine“,
-  „g slices“, „tablespoon“, „tl“) entfernen - Mealie hängt dabei Rezepte um und löscht, das
-  ist ohne Backup nicht rückgängig zu machen.
+Umfang (mit dem Nutzer abgestimmt, 28.11.2026):
+- Pluralnamen, Singular/Plural der Einheiten (rücknehmbar mit `fix-names --undo`).
+- Englische Namen übersetzen (Umbenennung, rücknehmbar). **Eigennamen und im Deutschen übliche
+  Fremdwörter bleiben** (Worcestershire-Sauce, Aceto Balsamico di Modena, Sambal Oelek,
+  Sriracha, Pul biber, Miso, Tahini, Gin, Popcorn ...). Jeder Vorschlag mit Begründung,
+  Nutzer entscheidet pro Zeile.
+- Leerzeichen am Rand entfernen, wo es keinen gleichnamigen sauberen Eintrag gibt (8 Stück,
+  z. B. „Cornflakes “, „ Butterschmalz“): reine Umbenennung.
+- Dubletten zusammenführen mit Mealies `units/merge` bzw. `foods/merge` (hängt Rezepte um,
+  löscht den doppelten Eintrag): EL -> Esslöffel, TL/tl -> Teelöffel, „ Butter“ -> Butter,
+  weitere nach Prüfung. Vorher frisches Mealie-Backup; das Tool notiert, welche Rezeptzeilen
+  umgehängt wurden, damit sich der Inhalt notfalls wiederherstellen lässt (nur die interne ID
+  des gelöschten Eintrags wäre neu).
+- Anzeige der Einheiten: Mealie-Schalter „Abkürzung verwenden“ pro Einheit („2 EL“ statt
+  „2 Esslöffel“) - Nutzer entscheidet, jederzeit umschaltbar.
+- Müll-Einheiten („kleine“, „g slices“, „tablespoon“, „tl“): betroffene Rezepte umhängen bzw.
+  korrigieren, dann löschen.
 
 ### Phase 3: erstes ganzes Buch (ca. 400 Seiten)
 
