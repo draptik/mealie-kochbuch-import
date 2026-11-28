@@ -452,6 +452,9 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 note,
             )
         )
+        main = (result[-1]["food"] or {}).get("name", "").casefold()
+        # "Pul biber (Chiliflocken)": die Erklärung ist schon im Namen, keine zweite Zutat
+        extra = [(part, d) for part, d in extra or [] if part["name"].strip().casefold() not in main]
         if extra:  # Menge und Einheit gehören zur ersten Zutat, die Zeile steht vollständig in originalText
             result += [_ingredient(old, line, 0, None, part, descriptors) for part, descriptors in extra]
             _only_first_keeps_reference(result, len(extra) + 1)

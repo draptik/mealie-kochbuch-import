@@ -706,3 +706,21 @@ def test_optional_alternative_and_unit_not_repeated():
     liqueur, berries = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert liqueur["note"] == "wahlweise Orangensaft"
     assert (berries["unit"], berries["note"]) == (handvoll, "nach Marktlage")
+
+
+def test_explanation_in_parentheses_is_no_second_ingredient():
+    mealie = FakeMealie(existing_foods=("Chiliflocken (Pulbiber)", "Chiliflocken"))
+    line = "Pul biber (Chiliflocken)"
+    mealie.parse_ingredients = lambda lines: [
+        {
+            "input": line,
+            "ingredient": {
+                "quantity": 0,
+                "unit": None,
+                "food": {"id": None, "name": "Pul biber"},
+                "note": "Chiliflocken",
+            },
+        }
+    ]
+    rows = importer.structured_ingredients(mealie, [{"note": line}])
+    assert [r["food"]["name"] for r in rows] == ["Chiliflocken (Pulbiber)"]
