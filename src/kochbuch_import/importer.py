@@ -260,11 +260,11 @@ def _drop_unit_word(name: str, unit: dict | None) -> str:
     return name
 
 
-def _unit_word_in_food(food: dict, mealie: Mealie) -> tuple[dict, dict | None]:
-    """ "einige Zweige Dill": Parser liefert das Lebensmittel "Zweige Dill" ohne Einheit."""
-    words = food["name"].split()
+def _unit_word_in_name(name: str, mealie: Mealie) -> tuple[str, dict | None]:
+    """ "Zweige Dill" -> ("Dill", Einheit Zweig), wenn das erste Wort eine vorhandene Einheit ist."""
+    words = name.split()
     unit = mealie.find_organizer("units", words[0]) if len(words) > 1 else None
-    return ({"id": None, "name": " ".join(words[1:])}, unit) if unit else (food, None)
+    return (" ".join(words[1:]), unit) if unit else (name, None)
 
 
 def _lost_descriptors(line: str, food: dict | None, note: str) -> str:
@@ -526,11 +526,11 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             # "1 Lorbeerblatt", "12 kleine Minzeblätter": Parser hält das Lebensmittel für die Einheit
             name = unit["name"] if not unit.get("id") else _food_text(line, {"note": note})
             food, unit = {"id": None, "name": name}, None
-        if food and not food.get("id") and not unit:
-            food, unit = _unit_word_in_food(food, mealie)
         if food and not food.get("id"):
             full = _drop_unit_word(food["name"], unit)
             name, descriptors = split_descriptors(full)
+            if not unit:  # "einige Zweige Dill": Lebensmittel "Zweige Dill" ohne Einheit
+                name, unit = _unit_word_in_name(name, mealie)
             note = merge_note(descriptors, note)
             alias = aliases.get(full.casefold()) or aliases.get(name.casefold())
             if alias:  # "süßer Senf" -> Senf + Hinweis "süßer"

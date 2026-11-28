@@ -855,6 +855,7 @@ def test_new_unit_compound_unit_in_food_name_and_lost_descriptor():
             "food": {"id": None, "name": "Zweige Dill"},
             "note": "einige",
         },
+        "ein paar Zweige Dill": {"quantity": 0, "unit": None, "food": {"id": None, "name": "ein paar Zweige Dill"}},
         "100 g grober Bulgur": {"quantity": 100, "unit": gramm, "food": {"id": "food-Bulgur", "name": "Bulgur"}},
         "60 g Marmelade (ersatzweise jede Beerenmarmelade)": {
             "quantity": 60,
@@ -863,10 +864,11 @@ def test_new_unit_compound_unit_in_food_name_and_lost_descriptor():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    bay, fish, dill, bulgur, jam = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    bay, fish, dill, dill2, bulgur, jam = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)  # nicht „1 Blatt Lorbeer“
     assert (fish["food"]["name"], fish["unit"], fish["note"]) == ("Rotbarschfilets", None, "à 125–150 g")
     assert (dill["food"]["id"], dill["unit"], dill["note"]) == ("food-Dill", zweig, "einige")
+    assert (dill2["food"]["id"], dill2["unit"], dill2["note"]) == ("food-Dill", zweig, "ein paar")
     assert (bulgur["food"]["id"], bulgur["note"]) == ("food-Bulgur", "grober")
     assert jam["note"] == "ersatzweise jede Beerenmarmelade"
     assert mealie.created_units == []
