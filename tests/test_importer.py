@@ -460,3 +460,43 @@ def test_parser_quirks_are_repaired():
     assert (mustard["food"]["id"], mustard["note"]) == ("food-Dijonsenf", "scharfer")
     assert [f["name"] for f in mealie.created_foods] == ["Kochschinken"]
     assert mealie.created_units == []  # "Lorbeerblatt" wurde keine Einheit
+
+
+def test_second_food_in_note_gets_own_row():
+    mealie = FakeMealie(existing_foods=("Salz", "Pfeffer", "Kümmelsaat", "Majoran", "Zucker"))
+    tl = {"id": "unit-tl", "name": "Teelöffel"}
+    parsed = {
+        "Salz, Pfeffer": {"quantity": 0, "unit": None, "food": {"id": "food-Salz", "name": "Salz"}, "note": "Pfeffer"},
+        "1 TL Kümmelsaat und getrockneter Majoran": {
+            "quantity": 1,
+            "unit": tl,
+            "food": {"id": "food-Kümmelsaat", "name": "Kümmelsaat"},
+            "note": "und getrockneter Majoran",
+        },
+        "Pfeffer aus der Mühle": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": "food-Pfeffer", "name": "Pfeffer"},
+            "note": "aus der Mühle",
+        },
+        "Zucker, 2 EL Salz": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": "food-Zucker", "name": "Zucker"},
+            "note": "2 EL Salz",
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    current = [
+        {"note": line, "referenceId": f"ref{i}", "title": "Teig" if i == 1 else None} for i, line in enumerate(parsed)
+    ]
+    salt, pepper, caraway, marjoram, mill, sugar = importer.structured_ingredients(mealie, current)
+    assert (salt["food"]["id"], salt["note"], pepper["food"]["id"]) == ("food-Salz", "", "food-Pfeffer")
+    assert (salt["referenceId"], pepper["referenceId"]) == ("ref0", None)
+    assert (caraway["quantity"], caraway["unit"], caraway["note"], caraway["title"]) == (1, tl, "", "Teig")
+    assert (marjoram["food"]["id"], marjoram["note"], marjoram["quantity"]) == ("food-Majoran", "getrockneter", 0)
+    assert (marjoram["referenceId"], marjoram["title"]) == (None, None)
+    assert marjoram["originalText"] == "1 TL Kümmelsaat und getrockneter Majoran"
+    assert mill["note"] == "aus der Mühle"  # kein Lebensmittel -> Hinweis bleibt
+    assert sugar["note"] == "2 EL Salz"  # Menge im Hinweis -> nicht aufteilen
+    assert mealie.created_foods == []

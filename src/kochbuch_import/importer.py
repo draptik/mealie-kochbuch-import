@@ -225,6 +225,31 @@ def _split_list(food_name: str, mealie: Mealie) -> list[dict] | None:
     return found if all(found) else None
 
 
+def _note_foods(note: str, mealie: Mealie) -> list[tuple[dict, str]] | None:
+    """Hinweis "Pfeffer" (zu "Salz") / "und getrockneter Majoran" -> vorhandene Lebensmittel mit Beiwörtern.
+
+    Der Parser hängt eine zweite Zutat gern als Hinweis an. Nur wenn jeder Teil ein vorhandenes
+    Lebensmittel ist und keine Menge vorkommt, sonst None (der Hinweis bleibt dann, wie er ist).
+    """
+    if not note or re.search(r"\d", note):
+        return None
+    found = []
+    for part in (p.strip() for p in re.split(r",|\bund\b|&", note)):
+        if not part:
+            continue
+        name, descriptors = split_descriptors(part)
+        food = existing_food(mealie, name)
+        words = name.split()
+        if not food and len(words) > 1 and words[-1][:1].isupper() and all(w.islower() for w in words[:-1]):
+            # Kleingeschriebenes vor dem Nomen ist ein Beiwort: "getrockneter Majoran" -> Majoran
+            food = existing_food(mealie, words[-1])
+            descriptors = " ".join([descriptors, *words[:-1]]).strip()
+        if not food:
+            return None
+        found.append((food, descriptors))
+    return found or None
+
+
 QUANTITY = re.compile(r"^[\d½¼¾⅓⅔⅛.,/–-]+$")
 
 
@@ -276,6 +301,9 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             continue
         new = next(parsed)["ingredient"]
         food, note, unit = _food(new, line), (new.get("note") or "").strip(), new.get("unit")
+        extra = _note_foods(note, mealie) if food else None
+        if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
+            note = ""
         if not food and not new.get("quantity") and note == line:  # "etwas Öl": Parser lässt alles im Hinweis
             food, note = {"id": None, "name": line}, ""
         if not food and unit and not unit.get("id"):  # "1 Lorbeerblatt": Parser hält das Lebensmittel für die Einheit
@@ -286,11 +314,8 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 note = f"{descriptors}, {note}" if note else descriptors
             parts = None if new.get("quantity") else _split_list(name, mealie)
             if parts:  # "Salz, Pfeffer" -> je eine Zeile
-                for i, part in enumerate(parts):
-                    row = _ingredient(old, line, 0, None, part, note)
-                    if i:  # Referenz-ID nur einmal - Mealie verknüpft darüber Zutaten mit Schritten
-                        row["referenceId"], row["title"] = None, None
-                    result.append(row)
+                result += [_ingredient(old, line, 0, None, part, note) for part in parts]
+                _only_first_keeps_reference(result, len(parts))
                 continue
             food = existing_food(mealie, name) or {"id": None, "name": name}
         result.append(
@@ -303,7 +328,17 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 note,
             )
         )
+        if extra:  # Menge und Einheit gehören zur ersten Zutat, die Zeile steht vollständig in originalText
+            result += [_ingredient(old, line, 0, None, part, descriptors) for part, descriptors in extra]
+            _only_first_keeps_reference(result, len(extra) + 1)
     return result
+
+
+def _only_first_keeps_reference(result: list[dict], rows: int) -> None:
+    """Aus einer Zeile wurden mehrere: Referenz-ID und Überschrift nur an der ersten - Mealie
+    verknüpft über die Referenz-ID Zutaten mit Schritten."""
+    for row in result[len(result) - rows + 1 :]:
+        row["referenceId"], row["title"] = None, None
 
 
 def _ingredient(old: dict, line: str, quantity: float, unit: dict | None, food: dict | None, note: str) -> dict:
