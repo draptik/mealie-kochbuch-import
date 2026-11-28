@@ -826,3 +826,47 @@ def test_unit_after_number_stays_in_note():
     assert importer._without_unit("oder ½ Kopf Spitzkohl", kopf) == "oder ½ Kopf Spitzkohl"
     assert importer._without_unit("TL", {"name": "Teelöffel", "abbreviation": "TL"}) == ""
     assert importer._without_unit("eine Handvoll, nach Marktlage", {"name": "Handvoll"}) == "nach Marktlage"
+
+
+def test_new_unit_compound_unit_in_food_name_and_lost_descriptor():
+    """Batch 1 „Kochbuch Schneller Teller“: Einheit noch nicht in Mealie, Einheit im Namen,
+    verschlucktes Beiwort, „ersatzweise“."""
+    mealie = FakeMealie(existing_foods=("Lorbeerblatt", "Dill", "Bulgur", "Marmelade"))
+    zweig = {"id": "unit-zw", "name": "Zweig", "pluralName": "Zweige"}
+    mealie.find_organizer = lambda kind, name: (
+        zweig if kind == "units" and name in ("Zweig", "Zweige") else FakeMealie.find_organizer(mealie, kind, name)
+    )
+    gramm = {"id": "unit-g", "name": "Gramm"}
+    parsed = {
+        "1 Lorbeerblatt": {
+            "quantity": 1,
+            "unit": {"id": None, "name": "Blatt"},
+            "food": {"id": None, "name": "Lorbeer"},
+        },
+        "2 Rotbarschfilets à 125–150 g": {
+            "quantity": 2,
+            "unit": {"id": None, "name": "Filets"},
+            "food": {"id": None, "name": "Rotbarsch"},
+            "note": "à 125 g",
+        },
+        "einige Zweige Dill": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": "Zweige Dill"},
+            "note": "einige",
+        },
+        "100 g grober Bulgur": {"quantity": 100, "unit": gramm, "food": {"id": "food-Bulgur", "name": "Bulgur"}},
+        "60 g Marmelade (ersatzweise jede Beerenmarmelade)": {
+            "quantity": 60,
+            "unit": gramm,
+            "food": {"id": "food-Marmelade", "name": "Marmelade"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    bay, fish, dill, bulgur, jam = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)  # nicht „1 Blatt Lorbeer“
+    assert (fish["food"]["name"], fish["unit"], fish["note"]) == ("Rotbarschfilets", None, "à 125–150 g")
+    assert (dill["food"]["id"], dill["unit"], dill["note"]) == ("food-Dill", zweig, "einige")
+    assert (bulgur["food"]["id"], bulgur["note"]) == ("food-Bulgur", "grober")
+    assert jam["note"] == "ersatzweise jede Beerenmarmelade"
+    assert mealie.created_units == []

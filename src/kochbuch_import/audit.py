@@ -6,11 +6,12 @@ import json
 import re
 from pathlib import Path
 
+from .importer import load_food_aliases
 from .mealie import Mealie
 from .names import same_spelling
 from .reparse import MIN_COVERAGE, coverage, show
 
-ALTERNATIVE = re.compile(r"\b(oder|wahlweise|alternativ)\b", re.IGNORECASE)
+ALTERNATIVE = re.compile(r"\b(oder|wahlweise|alternativ|ersatzweise)\b", re.IGNORECASE)
 RANGE = re.compile(r"\d\s*[–-]\s*\d")
 STARTS_WITH_NUMBER = re.compile(r"^\s*(\d|[½¼¾⅓⅔])")
 
@@ -36,14 +37,27 @@ def _unit_in_note(row: dict) -> bool:
     return bool(re.search(rf"(?<![\d½¼¾] )(?<![\d½¼¾])\b{re.escape(unit)}\b", note, re.IGNORECASE))
 
 
-def line_problems(line: str, rows: list[dict]) -> list[str]:
-    """Funde für eine Originalzeile und die daraus entstandenen Zutaten (eine oder mehrere)."""
+def _alias_names(aliases: dict) -> dict[str, list[str]]:
+    """Lebensmittel -> freigegebene Namen dafür ("Balsamicoessig" -> ["balsamessig"])."""
+    names: dict[str, list[str]] = {}
+    for name, (food, _) in aliases.items():
+        names.setdefault(food.casefold(), []).append(name)
+    return names
+
+
+def line_problems(line: str, rows: list[dict], alias_names: dict[str, list[str]] | None = None) -> list[str]:
+    """Funde für eine Originalzeile und die daraus entstandenen Zutaten (eine oder mehrere).
+    Freigegebene Zuordnungen (food_aliases.csv: Balsamessig -> Balsamicoessig) gelten nicht als
+    verlorener Text."""
     problems = []
+    alias_names = alias_names or {}
     notes = " ".join(row.get("note") or "" for row in rows)
     foods = [row.get("food") or {} for row in rows]
     if any(not food.get("name") for food in foods):
         problems.append("kein Lebensmittel")
-    if coverage(line, [show(row) for row in rows]) < MIN_COVERAGE:
+    shown = [show(row) for row in rows]
+    shown += [n for food in foods for n in alias_names.get((food.get("name") or "").strip().casefold(), [])]
+    if coverage(line, shown) < MIN_COVERAGE:
         problems.append("Text verloren")
     if ALTERNATIVE.search(line) and not ALTERNATIVE.search(notes) and len(rows) == 1:
         problems.append("Alternative fehlt")
@@ -60,7 +74,7 @@ def line_problems(line: str, rows: list[dict]) -> list[str]:
     return problems
 
 
-def recipe_findings(recipe: dict) -> list[dict]:
+def recipe_findings(recipe: dict, alias_names: dict[str, list[str]] | None = None) -> list[dict]:
     """Funde eines Rezepts, je Originalzeile einer; Zwischenüberschriften zählen nicht."""
     lines: dict[str, list[dict]] = {}
     for row in recipe.get("recipeIngredient") or []:
@@ -69,7 +83,7 @@ def recipe_findings(recipe: dict) -> list[dict]:
             lines.setdefault(line, []).append(row)
     findings = []
     for line, rows in lines.items():
-        problems = line_problems(line, rows)
+        problems = line_problems(line, rows, alias_names)
         if problems:
             findings.append({"line": line, "rows": [show(row) for row in rows], "problems": problems})
     return findings
@@ -80,6 +94,7 @@ def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: se
     unverändert), schreibt audit.json + zutaten.html und gibt die Funde zurück."""
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
     result = {"recipes": [], "new_foods": [f["name"] for f in state.get("created_foods", [])]}
+    alias_names = _alias_names(load_food_aliases())
     for recipe_id, slug in sorted(state.get("recipes", {}).items()):
         if only and recipe_id not in only:
             continue
@@ -90,7 +105,7 @@ def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: se
                 "slug": slug,
                 "name": recipe.get("name", slug),
                 "lines": len(recipe.get("recipeIngredient") or []),
-                "findings": recipe_findings(recipe),
+                "findings": recipe_findings(recipe, alias_names),
             }
         )
     (out_dir / "audit.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))

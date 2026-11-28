@@ -217,7 +217,7 @@ def merge_note(descriptors: str, note: str) -> str:
     return f"{new}, {note}" if new and note else new or note
 
 
-ALTERNATIVE_WORDS = r"\b(oder|wahlweise|alternativ)\b"
+ALTERNATIVE_WORDS = r"\b(oder|wahlweise|alternativ|ersatzweise)\b"
 ALTERNATIVE = re.compile(r"\(?" + ALTERNATIVE_WORDS + r"[^)]*\)?", re.IGNORECASE)
 
 
@@ -258,6 +258,38 @@ def _drop_unit_word(name: str, unit: dict | None) -> str:
     if any(u and (u == first or u.startswith(first) or first.startswith(u)) for u in unit_words):
         return " ".join(words[1:])
     return name
+
+
+def _unit_word_in_food(food: dict, mealie: Mealie) -> tuple[dict, dict | None]:
+    """ "einige Zweige Dill": Parser liefert das Lebensmittel "Zweige Dill" ohne Einheit."""
+    words = food["name"].split()
+    unit = mealie.find_organizer("units", words[0]) if len(words) > 1 else None
+    return ({"id": None, "name": " ".join(words[1:])}, unit) if unit else (food, None)
+
+
+def _lost_descriptors(line: str, food: dict | None, note: str) -> str:
+    """ "100 g grober Bulgur": Parser verschluckt das Beiwort direkt vor dem Lebensmittel."""
+    name = ((food or {}).get("name") or "").strip()
+    if not name:
+        return note
+    words = [w.strip(".,;:()") for w in line.split()]
+    head = name.split()[0].casefold().translate(UMLAUT)
+    position = next(
+        (
+            i
+            for i, w in enumerate(words)
+            if len(w) >= 3 and w.casefold().translate(UMLAUT)[: len(head) - 2] == head[:-2]
+        ),
+        None,
+    )
+    if position is None:
+        return note
+    lost = []
+    for word in reversed(words[:position]):
+        if not DESCRIPTOR.match(word) or not word.islower():
+            break
+        lost.insert(0, word)
+    return merge_note(" ".join(lost), note) if lost else note
 
 
 def _resolve_part(part: str, mealie: Mealie, aliases: dict) -> tuple[dict | None, str]:
@@ -486,13 +518,16 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         if not food and not new.get("quantity") and note == line:  # "etwas Öl": Parser lässt alles im Hinweis
             name, note = _split_optional(line)
             food = {"id": None, "name": name}
-        compound = _compound_with_unit(unit, line) if food and unit and unit.get("id") else None
+        # auch bei einer Einheit, die es in Mealie (noch) nicht gibt ("2 Rotbarschfilets" -> "Filets")
+        compound = _compound_with_unit(unit, line) if food and unit else None
         if compound:  # "1 Lorbeerblatt": Parser macht daraus Einheit "Blatt" + Lebensmittel "Lorbeer"
             food, unit = {"id": None, "name": compound}, None
         if not food and unit and (not unit.get("id") or not _unit_in_line(unit, line)):
             # "1 Lorbeerblatt", "12 kleine Minzeblätter": Parser hält das Lebensmittel für die Einheit
             name = unit["name"] if not unit.get("id") else _food_text(line, {"note": note})
             food, unit = {"id": None, "name": name}, None
+        if food and not food.get("id") and not unit:
+            food, unit = _unit_word_in_food(food, mealie)
         if food and not food.get("id"):
             full = _drop_unit_word(food["name"], unit)
             name, descriptors = split_descriptors(full)
@@ -507,6 +542,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 continue
             food = existing_food(mealie, name) or {"id": None, "name": name}
         note = _without_unit(note, unit)
+        note = _lost_descriptors(line, food, note)
         if _unit_in_food(unit, food):  # "1 Zehe Knoblauchzehe", "2 Blätter Salatblätter"
             unit = None
         result.append(

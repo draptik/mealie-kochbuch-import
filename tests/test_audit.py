@@ -74,3 +74,11 @@ def test_run_writes_page_and_skips_merged(tmp_path):
     assert audit.summary(result)[0] == "Zutaten-Prüfung: 1 von 2 Rezepten mit Funden"
     page = (tmp_path / "zutaten.html").read_text()
     assert "http://mealie/g/home/r/suppe" in page and "Zunge" in page and "kuchen" not in page
+
+
+def test_approved_alias_is_no_lost_text():
+    line = "1 TL Balsamessig"
+    rows = [_row(line, "Balsamicoessig", 1, "Teelöffel")]
+    assert audit.line_problems(line, rows) == ["Text verloren"]
+    names = audit._alias_names({"balsamessig": ("Balsamicoessig", "")})
+    assert audit.line_problems(line, rows, names) == []
