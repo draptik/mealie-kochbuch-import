@@ -254,8 +254,8 @@ def _note_foods(note: str, mealie: Mealie) -> list[tuple[dict, str]] | None:
     Der Parser hängt eine zweite Zutat gern als Hinweis an. Nur wenn jeder Teil ein vorhandenes
     Lebensmittel ist und keine Menge vorkommt, sonst None (der Hinweis bleibt dann, wie er ist).
     """
-    if not note or re.search(r"\d", note):
-        return None
+    if not note or re.search(r"\d", note) or re.search(r"\boder\b", note, re.IGNORECASE):
+        return None  # Menge im Hinweis oder nur eine Alternative ("oder Gemüsebrühe"): keine zweite Zutat
     found = []
     for part in (p.strip() for p in re.split(r",|\bund\b|&", note)):
         if not part:

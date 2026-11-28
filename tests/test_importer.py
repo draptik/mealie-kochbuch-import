@@ -505,7 +505,7 @@ def test_second_food_in_note_gets_own_row():
 
 
 def test_descriptor_not_repeated_and_alternative_kept():
-    mealie = FakeMealie(existing_foods=("Kochschinken", "Rinderbrühe"))
+    mealie = FakeMealie(existing_foods=("Kochschinken", "Rinderbrühe", "Gemüsebrühe"))
     scheiben, el = {"id": "unit-sch", "name": "Scheiben"}, {"id": "unit-el", "name": "Esslöffel"}
     parsed = {
         "1 Scheibe echter Kochschinken (ca. 125 g)": {
@@ -522,7 +522,7 @@ def test_descriptor_not_repeated_and_alternative_kept():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    ham, broth = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    ham, broth = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])  # keine 3. Zeile
     assert (ham["food"]["id"], ham["note"]) == ("food-Kochschinken", "echt; ca. 125 g")
     assert broth["note"] == "oder Gemüsebrühe"
     assert importer.merge_note("superfrische", "superfrische, M") == "superfrische, M"
