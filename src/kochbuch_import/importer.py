@@ -165,7 +165,7 @@ def _remember_created(mealie: Mealie, state: dict) -> None:
 DESCRIPTOR = re.compile(
     r"^(super)?(frisch|echt|cremig|kalt|warm|heiß|lauwarm|zimmerwarm|klein|groß|lang|reif|fein|grob|weich"
     r"|scharf|hochwertig|gut|best|bio|etwas|einige|wenig|viel"
-    r"|gerieben|gehackt|gewürfelt|geschält)\w*$",  # Zubereitung, kein eigenes Produkt (anders als getrocknet)
+    r"|gerieben|gehackt|gewürfelt|geschält|unbehandelt)\w*$",  # Zubereitung, kein eigenes Produkt (anders als getrocknet)
     re.IGNORECASE,
 )
 # Ganze Zeile im Hinweis ("optional: frisch geriebene Meerrettichwurzel nach Geschmack"): das ist Hinweis
@@ -217,17 +217,41 @@ def merge_note(descriptors: str, note: str) -> str:
     return f"{new}, {note}" if new and note else new or note
 
 
-ALTERNATIVE_WORDS = r"\b(oder|wahlweise|alternativ|ersatzweise)\b"
+ALTERNATIVE_WORDS = r"\b(oder|wahlweise|alternativ|ersatzweise|stattdessen)\b"
 ALTERNATIVE = re.compile(r"\(?" + ALTERNATIVE_WORDS + r"[^)]*\)?", re.IGNORECASE)
 
 
 def _with_alternative(note: str, line: str) -> str:
-    """ "4 EL Rinderbrühe (oder Gemüsebrühe)": der Parser verschluckt die Alternative oft - wieder anhängen."""
-    found = ALTERNATIVE.search(line)
-    if not found or re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
+    """ "4 EL Rinderbrühe (oder Gemüsebrühe)": der Parser verschluckt die Alternative oft - wieder anhängen.
+    Steht sie in Klammern oder hinter einem Komma, gilt die ganze Klammer bzw. der ganze Nebensatz
+    ("…, empfehlenswert z. B. Lasagne-Platten oder Cannelloni"), nicht erst ab "oder"."""
+    if re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
         return note
-    alternative = found.group().strip("() ,")
+    paren = re.search(r"\(([^)]*" + ALTERNATIVE_WORDS + r"[^)]*)\)", line, re.IGNORECASE)
+    clause = re.search(r",\s*([^,]*" + ALTERNATIVE_WORDS + r"[^,]*)$", line, re.IGNORECASE)
+    found = ALTERNATIVE.search(line)
+    if paren:
+        alternative = paren.group(1).strip()
+    elif clause:
+        alternative = clause.group(1).strip()
+    elif found:
+        alternative = found.group().strip("() ,")
+    else:
+        return note
+    if note and note.casefold() in alternative.casefold():  # Parser hat nur den Anfang behalten
+        return alternative
     return f"{note}, {alternative}" if note else alternative
+
+
+def _with_explanation(note: str, line: str, food: dict | None) -> str:
+    """ "75 g Maisgrieß (Polenta)": Erklärung in Klammern, die weder im Namen noch im Hinweis
+    steht, kommt in den Hinweis."""
+    known = " ".join([(food or {}).get("name") or "", note]).casefold()
+    for content in re.findall(r"\(([^)]*)\)", line):
+        words = [w.casefold() for w in re.findall(r"[^\W\d_]{3,}", content)]
+        if words and not all(w[:-2] in known for w in words):
+            note = f"{note}, {content.strip()}" if note else content.strip()
+    return note
 
 
 UMLAUT = str.maketrans("äöüÄÖÜ", "aouAOU")
@@ -260,6 +284,20 @@ def _drop_unit_word(name: str, unit: dict | None) -> str:
     return name
 
 
+PART_OF = re.compile(
+    r"^(Saft|Abrieb|Schale)(?: und (?:Saft|Abrieb|Schale))? (?:von )?(?:einer |eines |einem |der |des )?(.+)$",
+    re.IGNORECASE,
+)
+FRAGMENT = re.compile(r"^[a-zäöüß]{1,2} (?=[A-ZÄÖÜ])")  # "er Fetakäse" aus "eingelegter Fetakäse"
+
+
+def _part_of(name: str) -> tuple[str, str]:
+    """ "Schale einer unbehandelten Zitrone" -> ("unbehandelten Zitrone", "Schale"); Wortrest vorn weg."""
+    name = FRAGMENT.sub("", name)
+    found = PART_OF.match(name)
+    return (found.group(2), found.group(0)[: found.start(2)].split()[0]) if found else (name, "")
+
+
 def _unit_word_in_name(name: str, mealie: Mealie) -> tuple[str, dict | None]:
     """ "Zweige Dill" -> ("Dill", Einheit Zweig), wenn das erste Wort eine vorhandene Einheit ist."""
     words = name.split()
@@ -267,8 +305,21 @@ def _unit_word_in_name(name: str, mealie: Mealie) -> tuple[str, dict | None]:
     return (" ".join(words[1:]), unit) if unit else (name, None)
 
 
+NOT_ADJECTIVES = {"eine", "einer", "einem", "einen", "eines", "der", "die", "das", "dem", "den", "des", "jede", "jeder"}
+
+
+def _adjective(word: str) -> bool:
+    """Bekanntes Beiwort oder gebeugtes Adjektiv ("gesalzene", "gemischtes"), kein Artikel."""
+    if DESCRIPTOR.match(word):
+        return True
+    return (
+        word.isalpha() and word.islower() and bool(re.search(r"(e|er|es|en|em)$", word)) and word not in NOT_ADJECTIVES
+    )
+
+
 def _lost_descriptors(line: str, food: dict | None, note: str) -> str:
-    """ "100 g grober Bulgur": Parser verschluckt das Beiwort direkt vor dem Lebensmittel."""
+    """ "100 g grober Bulgur", "40 g gesalzene Butter": Parser verschluckt das Beiwort direkt vor
+    dem Lebensmittel."""
     name = ((food or {}).get("name") or "").strip()
     if not name:
         return note
@@ -286,9 +337,11 @@ def _lost_descriptors(line: str, food: dict | None, note: str) -> str:
         return note
     lost = []
     for word in reversed(words[:position]):
-        if not DESCRIPTOR.match(word) or not word.islower():
+        if not word.islower() or not _adjective(word):
             break
         lost.insert(0, word)
+    present = [w.casefold() for w in re.findall(r"\w{4,}", note)]
+    lost = [w for w in lost if not any(w.casefold().startswith(n) or n.startswith(w.casefold()) for n in present)]
     return merge_note(" ".join(lost), note) if lost else note
 
 
@@ -528,6 +581,9 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             food, unit = {"id": None, "name": name}, None
         if food and not food.get("id"):
             full = _drop_unit_word(food["name"], unit)
+            full, part = _part_of(full)
+            if part:  # "Schale einer unbehandelten Zitrone" -> Zitrone, Hinweis "Schale"
+                note = merge_note(part, note)
             name, descriptors = split_descriptors(full)
             if not unit:  # "einige Zweige Dill": Lebensmittel "Zweige Dill" ohne Einheit
                 name, unit = _unit_word_in_name(name, mealie)
@@ -542,7 +598,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 continue
             food = existing_food(mealie, name) or {"id": None, "name": name}
         note = _without_unit(note, unit)
-        note = _lost_descriptors(line, food, note)
+        note = _with_explanation(_lost_descriptors(line, food, note), line, food)
         if _unit_in_food(unit, food):  # "1 Zehe Knoblauchzehe", "2 Blätter Salatblätter"
             unit = None
         result.append(
@@ -556,8 +612,14 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             )
         )
         main = (result[-1]["food"] or {}).get("name", "").casefold()
-        # "Pul biber (Chiliflocken)": die Erklärung ist schon im Namen, keine zweite Zutat
-        extra = [(part, d) for part, d in extra or [] if part["name"].strip().casefold() not in main]
+        # "Pul biber (Chiliflocken)": die Erklärung ist schon im Namen, keine zweite Zutat;
+        # "Maisgrieß (Polenta)": Erklärung in Klammern steht im Hinweis, keine zweite Zutat
+        explained = " ".join(re.findall(r"\(([^)]*)\)", line)).casefold()
+        extra = [
+            (part, d)
+            for part, d in extra or []
+            if part["name"].strip().casefold() not in main and part["name"].strip().casefold() not in explained
+        ]
         if extra:  # Menge und Einheit gehören zur ersten Zutat, die Zeile steht vollständig in originalText
             result += [_ingredient(old, line, 0, None, part, descriptors) for part, descriptors in extra]
             _only_first_keeps_reference(result, len(extra) + 1)

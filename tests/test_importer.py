@@ -872,3 +872,60 @@ def test_new_unit_compound_unit_in_food_name_and_lost_descriptor():
     assert (bulgur["food"]["id"], bulgur["note"]) == ("food-Bulgur", "grober")
     assert jam["note"] == "ersatzweise jede Beerenmarmelade"
     assert mealie.created_units == []
+
+
+def test_batch2_alternatives_explanations_adjectives_and_parts():
+    """Batch 2 „Kochbuch Schneller Teller“: ganze Alternative, Erklärung in Klammern, gebeugte
+    Adjektive, „Schale einer …“, Wortrest „er“ vorn."""
+    mealie = FakeMealie(
+        existing_foods=("Saiblingsfilets", "Pasta", "Butter", "Maisgrieß", "Polenta", "Zitrone", "Feta")
+    )
+    gramm = {"id": "unit-g", "name": "Gramm"}
+    cm = {"id": "unit-cm", "name": "cm"}
+    parsed = {
+        "200 g Saiblingsfilets, grätenfrei (stattdessen auch Forellenfilet, Felchen oder Eglifilet)": {
+            "quantity": 200,
+            "unit": gramm,
+            "food": {"id": "food-Saiblingsfilets", "name": "Saiblingsfilets"},
+            "note": "grätenfrei",
+        },
+        "50 g Pasta, empfehlenswert z. B. Lasagne-Platten oder Cannelloni": {
+            "quantity": 50,
+            "unit": gramm,
+            "food": {"id": "food-Pasta", "name": "Pasta"},
+            "note": "empfehlenswert z. B.",
+        },
+        "40 g gesalzene Butter": {
+            "quantity": 40,
+            "unit": gramm,
+            "food": {"id": "food-Butter", "name": "Butter"},
+            "note": "gesalzen",
+        },
+        "75 g Maisgrieß (Polenta)": {
+            "quantity": 75,
+            "unit": gramm,
+            "food": {"id": "food-Maisgrieß", "name": "Maisgrieß"},
+            "note": "Polenta",
+        },
+        "2 cm Schale einer unbehandelten Zitrone": {
+            "quantity": 2,
+            "unit": cm,
+            "food": {"id": None, "name": "Schale einer unbehandelten Zitrone"},
+        },
+        "60 g eingelegter Feta": {
+            "quantity": 60,
+            "unit": gramm,
+            "food": {"id": None, "name": "er Feta"},
+            "note": "eingelegt",
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    rows = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    fish, pasta, butter, grits, zest, feta = rows  # keine zweite Zeile „Polenta“
+    assert fish["note"] == "grätenfrei, stattdessen auch Forellenfilet, Felchen oder Eglifilet"
+    assert pasta["note"] == "empfehlenswert z. B. Lasagne-Platten oder Cannelloni"
+    assert butter["note"] == "gesalzen"  # nicht „gesalzene, gesalzen“
+    assert (grits["food"]["id"], grits["note"]) == ("food-Maisgrieß", "Polenta")
+    assert (zest["food"]["id"], zest["unit"], zest["note"]) == ("food-Zitrone", cm, "unbehandelten, Schale")
+    assert (feta["food"]["id"], feta["note"]) == ("food-Feta", "eingelegt")
+    assert mealie.created_foods == []
