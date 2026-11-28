@@ -394,12 +394,15 @@ def _food_text(line: str, ingredient: dict) -> str:
 
 def _without_unit(note: str, unit: dict | None) -> str:
     """ "eine Handvoll" nicht im Hinweis wiederholen, wenn Handvoll schon die Einheit ist."""
+    # nach einer Zahl gehört die Einheit zu einer eigenen Mengenangabe ("davon 30 g", "oder ½ Kopf")
+    after_number = r"(?<![\d½¼¾⅓⅔⅛]\s)(?<![\d½¼¾⅓⅔⅛])"
     for key in ("name", "pluralName", "abbreviation"):
         word = (unit or {}).get(key) or ""
         if len(word) > 2:
-            note = re.sub(r"(?<!\w)(eine?n?\s+)?" + re.escape(word) + r"(?!\w)", "", note, flags=re.IGNORECASE)
+            pattern = after_number + r"(?<!\w)(eine?n?\s+)?" + re.escape(word) + r"(?!\w)"
+            note = re.sub(pattern, "", note, flags=re.IGNORECASE)
         elif word:  # "TL", "EL": nur als ganzes Wort in genau dieser Schreibweise ("1 Teelöffel TL Zucker")
-            note = re.sub(r"(?<!\w)" + re.escape(word) + r"\.?(?!\w)", "", note)
+            note = re.sub(after_number + r"(?<!\w)" + re.escape(word) + r"\.?(?!\w)", "", note)
     return re.sub(r"\s*,\s*(,\s*)+", ", ", note).strip(" ,")
 
 

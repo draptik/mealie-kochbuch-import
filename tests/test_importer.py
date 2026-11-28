@@ -817,3 +817,12 @@ def test_unit_found_by_abbreviation():
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"items": units})),
     )
     assert mealie.organizer("units", {"id": None, "name": "EL"})["id"] == "u-el"  # nicht neu angelegt
+
+
+def test_unit_after_number_stays_in_note():
+    gramm = {"id": "unit-g", "name": "Gramm", "abbreviation": "g"}
+    kopf = {"id": "unit-k", "name": "Kopf", "pluralName": "Köpfe"}
+    assert importer._without_unit("davon 30 g für die Sauce", gramm) == "davon 30 g für die Sauce"
+    assert importer._without_unit("oder ½ Kopf Spitzkohl", kopf) == "oder ½ Kopf Spitzkohl"
+    assert importer._without_unit("TL", {"name": "Teelöffel", "abbreviation": "TL"}) == ""
+    assert importer._without_unit("eine Handvoll, nach Marktlage", {"name": "Handvoll"}) == "nach Marktlage"

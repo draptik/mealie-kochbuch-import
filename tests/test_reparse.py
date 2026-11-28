@@ -58,3 +58,11 @@ def test_clean_line():
     assert reparse.clean_line("Saft von 1/2 Zitrone") == "½ Zitrone (Saft)"
     assert reparse.clean_line("Abrieb von 1 Bio-Orange") == "1 Bio-Orange (Abrieb)"
     assert reparse.clean_line("½ Flasche Flasche Rotwein") == "½ Flasche Rotwein"
+
+
+def test_coverage_flags_lost_text():
+    assert reparse.coverage("2 Rollen Blätterteig", ["2 Knolle Blätterteig"]) < reparse.MIN_COVERAGE
+    line = "als Beilage wahlweise Polenta Baguette oder Ciabatta"
+    assert reparse.coverage(line, ["Polenta – als Beilage wahlweise"]) < reparse.MIN_COVERAGE
+    assert reparse.coverage("3 Thymian Zweige", ["3 Zweig Thymian"]) >= reparse.MIN_COVERAGE
+    assert reparse.coverage("Salz und Pfeffer", ["Salz", "Pfeffer"]) == 1.0

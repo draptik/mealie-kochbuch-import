@@ -41,6 +41,20 @@ def clean_line(line: str) -> str:
     return re.sub(r"\s+", " ", line).strip()
 
 
+MIN_COVERAGE = 0.9  # so viele Wörter der Originalzeile müssen im Ergebnis wieder vorkommen
+FILLER = {"oder", "und", "von", "der", "die", "das", "dem", "den", "ein", "eine", "einer", "etwa", "ca"}
+
+
+def coverage(line: str, after: list[str]) -> float:
+    """Anteil der Wörter der Zeile, die im Ergebnis vorkommen (Endungen und Einheiten-Kürzel
+    zählen großzügig: "Zweige" passt zu "Zweig", "EL" zu "Esslöffel")."""
+    words = [w.casefold() for w in re.findall(r"[A-Za-zÄÖÜäöüß]{3,}", line) if w.casefold() not in FILLER]
+    if not words:
+        return 1.0
+    text = " ".join(after).casefold()
+    return sum(1 for w in words if w[:-2] in text or w in text) / len(words)
+
+
 class _Guarded:
     """Mealie-Hülle: kaputte Einträge gelten als unbekannt (sonst verknüpft der Parser wieder
     "Salz und Pfeffer"); im Probelauf werden neue Einträge nur vorgemerkt."""
@@ -132,11 +146,13 @@ def plan(mealie: Mealie, bad_foods: set[str], bad_units: set[str]) -> list[dict]
                 }
             )
             change = result[-1]
-            # nicht vorausgewählt: neue Einträge, keine echte Änderung, verbliebene Klammer im Namen
+            # nicht vorausgewählt: neue Einträge, keine echte Änderung, Klammer im Namen, verlorener Text
+            change["coverage"] = coverage(clean_line(line), change["after"])
             change["sure"] = (
                 not change["new_items"]
                 and change["after"] != [change["before"]]
                 and not any("(" in ((row.get("food") or {}).get("name") or "") for row in new)
+                and change["coverage"] >= MIN_COVERAGE
             )
     return result
 
