@@ -362,6 +362,22 @@ def _food(ingredient: dict, line: str) -> dict | None:
     return food
 
 
+# Allgemeine Abschnittstitel, die Mealies KI manchmal setzt - Mealie zeigt "Zutaten"/"Zubereitung"
+# ohnehin als Überschrift. Echte Abschnitte ("Teig", "Füllung") bleiben.
+GENERIC_TITLES = {"zutaten", "zubereitung", "anleitung", "zubereitungsschritte"}
+
+
+def _is_generic_title(title: str | None) -> bool:
+    return (title or "").strip().strip(":").casefold() in GENERIC_TITLES
+
+
+def without_generic_titles(steps: list[dict]) -> list[dict] | None:
+    """Schritte ohne Titel "Zubereitung"; None, wenn es nichts zu ändern gibt."""
+    if not any(_is_generic_title(step.get("title")) for step in steps):
+        return None
+    return [{**step, "title": ""} if _is_generic_title(step.get("title")) else step for step in steps]
+
+
 def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     """Zerlegt die Zutaten-Textzeilen des KI-Imports in Menge, Einheit, Lebensmittel und Hinweis.
 
@@ -372,8 +388,11 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     parsed = iter(mealie.parse_ingredients(to_parse)) if to_parse else iter(())
     result, aliases = [], load_food_aliases()
     for old, line in zip(current, lines):
+        if _is_generic_title(old.get("title")):
+            old = {**old, "title": None}
         if not line:
-            result.append(old)
+            if old.get("title"):  # reine Überschriftzeile; eine allgemeine fällt weg
+                result.append(old)
             continue
         new = next(parsed)["ingredient"]
         note = _with_range(_with_alternative((new.get("note") or "").strip(), line), line)
@@ -523,6 +542,9 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path) -> list[str]:
         try:
             slug = _fix_title_case(mealie, slug, plan.title, state, plan.recipe_id, state_file)
             mealie.set_ingredients(slug, structured_ingredients(mealie, mealie.ingredient_lines(slug)))
+            steps = without_generic_titles(mealie.instructions(slug))
+            if steps is not None:
+                mealie.set_instructions(slug, steps)
             mealie.set_details(slug, plan.servings)  # ohne Wert bleibt, was Mealies KI gelesen hat
             if plan.photo:
                 mealie.set_image(slug, plan.photo)

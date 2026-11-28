@@ -84,11 +84,25 @@ class FakeMealie:
         self.created += 1
         slug = f"rezept-{self.created}"
         lines = [{"title": "Teig", "note": "300 g Mehl"}, {"title": None, "note": "Salz"}]
-        self.recipes[slug] = {"images": images, "photo": None, "tags": [], "notes": [], "ingredients": lines}
+        steps = [{"title": "Zubereitung", "text": "Kneten"}, {"title": "", "text": "Backen"}]
+        self.recipes[slug] = {
+            "images": images,
+            "photo": None,
+            "tags": [],
+            "notes": [],
+            "ingredients": lines,
+            "steps": steps,
+        }
         return slug
 
     def ingredient_lines(self, slug):
         return self.recipes[slug]["ingredients"]
+
+    def instructions(self, slug):
+        return self.recipes[slug]["steps"]
+
+    def set_instructions(self, slug, steps):
+        self.recipes[slug]["steps"] = steps
 
     def parse_ingredients(self, lines):
         def parse(line):
@@ -213,6 +227,7 @@ def test_run_is_idempotent(tmp_path):
     )
     assert first["originalText"] == "300 g Mehl"
     assert (second["food"]["id"], second["unit"]) == ("food-Salz", None)  # vorhandenes Lebensmittel
+    assert [step["title"] for step in mealie.recipes["rezept-1"]["steps"]] == ["", ""]  # ohne "Zubereitung"
     assert importer.run(mealie, [plan], state) == []  # schon da: nichts doppelt
     del mealie.recipes["rezept-1"]  # in Mealie gelöscht: wird neu angelegt
     assert importer.run(mealie, [plan], state) == ["rezept-2"]
@@ -609,3 +624,20 @@ def test_own_food_is_not_mapped_to_base_food():
     assert (sweet["food"]["name"], sweet["note"]) == ("süßer Senf", "")
     assert plain["food"]["id"] == "food-Senf"
     assert [f["name"] for f in mealie.created_foods] == ["süßer Senf"]
+
+
+def test_generic_section_titles_are_dropped():
+    mealie = FakeMealie(existing_foods=("Mehl", "Zucker"))
+    current = [
+        {"title": "Zutaten", "note": "300 g Mehl"},
+        {"title": "Teig:", "note": ""},  # echte Zwischenüberschrift ohne Zeile bleibt
+        {"title": "Zutaten", "note": ""},  # allgemeine Überschrift ohne Zeile fällt weg
+        {"title": None, "note": "Zucker"},
+    ]
+    result = importer.structured_ingredients(mealie, current)
+    assert [(row["title"], row.get("originalText")) for row in result] == [
+        (None, "300 g Mehl"),
+        ("Teig:", None),
+        (None, "Zucker"),
+    ]
+    assert importer.without_generic_titles([{"title": "Füllung", "text": "x"}]) is None

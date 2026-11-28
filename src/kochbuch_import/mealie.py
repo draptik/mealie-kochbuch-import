@@ -124,6 +124,12 @@ class Mealie:
     def set_ingredients(self, slug: str, ingredients: list[dict]) -> None:
         self._http.patch(f"/recipes/{slug}", json={"recipeIngredient": ingredients}).raise_for_status()
 
+    def instructions(self, slug: str) -> list[dict]:
+        return self.recipe(slug).get("recipeInstructions") or []
+
+    def set_instructions(self, slug: str, steps: list[dict]) -> None:
+        self._http.patch(f"/recipes/{slug}", json={"recipeInstructions": steps}).raise_for_status()
+
     def set_details(self, slug: str, servings: float | None) -> None:
         """Portionen setzen; Zeitangaben bleiben leer, auch wenn die KI welche gelesen hat."""
         fields = {"totalTime": None, "prepTime": None, "performTime": None, "cookTime": None}
