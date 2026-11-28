@@ -87,3 +87,43 @@ def test_review_page_and_add_fixes(tmp_path):
     assert names.add_fixes(source, target) == 1
     rows = list(csv.DictReader(target.open()))
     assert rows[-1] == {"kind": "foods", "name": "Cornflakes", "field": "name", "value": "Cornflakes"}
+
+
+def test_merge_candidates(tmp_path):
+    foods = [
+        item("a", "Sake", None, 2),
+        item("b", "sake", None, 0),
+        item("c", " Butter", None, 7),
+        item("d", "Butter", "Butter", 40),
+        item("e", "garlic butter", None, 1),
+        item("f", "Knoblauchbutter", None, 3),
+        item("g", "Chicorée", "Chicorée", 2),
+        item("h", "Stängelkohl", None, 0),
+    ]
+    proposals = [
+        {
+            "id": "e",
+            "name": "garlic butter",
+            "new_name": "Knoblauchbutter",
+            "category": "conflict",
+            "reason": "übersetzt",
+        },
+        {"id": "g", "name": "Chicorée", "new_name": "Stängelkohl", "category": "conflict", "reason": "?"},
+    ]
+    foods += [item("i", "Chiliflocke", "Chiliflocken", 10), item("j", "Chiliflocken", None, 1)]
+    foods += [item("k", "Walnuss", "Walnüsse", 5), item("l", "Walnüsse", None, 1), item("m", "Zwiebel (n)", None, 8)]
+    foods += [item("n", "Zwiebel", "Zwiebeln", 33)]
+    proposals += [
+        {"id": "k", "name": "Walnuss", "new_name": "Walnüsse", "category": "conflict", "reason": "?"},
+        {"id": "m", "name": "Zwiebel (n)", "new_name": "Zwiebel", "category": "conflict", "reason": "Platzhalter"},
+    ]
+    found = stammdaten.merge_candidates(foods, proposals, [], preferred={"chiliflocken"})
+    pairs = {p["from"]["id"]: (p["to"]["id"], p["sure"]) for p in found}
+    assert pairs["i"] == ("j", True)  # Ziel aus food_aliases.csv gewinnt, obwohl seltener
+    assert pairs["l"] == ("k", True) and "k" not in pairs  # keine Gegenrichtung
+    assert pairs["m"] == ("n", True)  # "(n)" ist nur Pluralmarkierung
+    assert pairs["b"] == ("a", True) and pairs["c"] == ("d", True)  # sauber, großgeschrieben bleibt
+    assert pairs["e"] == ("f", True)
+    assert pairs["g"] == ("h", False)  # deutscher Name "übersetzt": nicht vorausgewählt
+    stammdaten.write_merge_review(found, tmp_path / "m.html")
+    assert "Freigabe herunterladen" in (tmp_path / "m.html").read_text()

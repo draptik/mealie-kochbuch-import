@@ -234,3 +234,101 @@ def write_review(proposals: dict[str, list[dict]], groups: dict[str, list[list[d
         "a.download='stammdaten-freigabe.csv';a.click();};"
         "</script></html>"
     )
+
+
+def _alias_targets() -> set[str]:
+    from .importer import load_food_aliases
+
+    return {food.casefold() for food, _ in load_food_aliases().values()}
+
+
+def _target_score(item: dict, preferred: set[str] = frozenset()) -> tuple:
+    """Welcher Eintrag einer Gruppe bleibt: Ziel aus food_aliases.csv (Nutzerentscheidung), dann
+    sauberer Name, großgeschrieben, meistverwendet."""
+    name = item["name"]
+    return (name.strip().casefold() in preferred, name == name.strip(), name[:1].isupper(), item["usage"], -len(name))
+
+
+PLURAL_MARK = re.compile(r"\s*\((n|s|en|e|er)\)\s*$")  # "Zwiebel (n)" ist nur eine Pluralmarkierung
+
+
+def merge_candidates(
+    foods: list[dict], proposals: list[dict], held_back: list[str], preferred: set[str] | None = None
+) -> list[dict]:
+    """Paare (von -> nach) fürs Zusammenführen, mit Vorauswahl nur für eindeutige Fälle."""
+    preferred = _alias_targets() if preferred is None else preferred
+    score = lambda item: _target_score(item, preferred)
+    by_name = {}
+    for food in foods:
+        by_name.setdefault(food["name"].strip().casefold(), []).append(food)
+    by_id = {f["id"]: f for f in foods}
+    pairs, seen = [], set()
+
+    targets_of = set()
+
+    def add(source: dict, target: dict, reason: str, sure: bool) -> None:
+        # jede Quelle nur einmal, und nie in Gegenrichtung (Walnuss -> Walnüsse und zurück)
+        if source["id"] == target["id"] or source["id"] in seen or source["id"] in targets_of:
+            return
+        if (
+            PLURAL_MARK.search(source["name"])
+            and PLURAL_MARK.sub("", source["name"]).casefold() == target["name"].casefold()
+        ):
+            sure = True
+        seen.add(source["id"])
+        targets_of.add(target["id"])
+        pairs.append({"from": source, "to": target, "reason": reason, "sure": sure})
+
+    for group in duplicates(foods):
+        target = max(group, key=score)
+        for source in group:
+            add(source, target, "gleicher Name", True)
+    held = {h.strip().casefold() for h in held_back}
+    for proposal in proposals:
+        source = by_id.get(proposal["id"])
+        if not source or proposal["category"] != "conflict":
+            continue
+        targets = [t for t in by_name.get(proposal["new_name"].strip().casefold(), []) if t["id"] != source["id"]]
+        if targets:
+            english = proposal["name"].strip().casefold() in held or not re.search(r"[äöüß]", proposal["name"])
+            sure = english and source["name"][:1].islower()  # englischer Seed-Eintrag -> deutsches Ziel
+            add(source, max(targets, key=score), proposal["reason"] or "Übersetzung existiert schon", sure)
+    return pairs
+
+
+def write_merge_review(pairs: list[dict], target: Path) -> None:
+    """Prüfseite fürs Zusammenführen; Download als Zeilen für merges.csv."""
+    rows = []
+    for pair in sorted(pairs, key=lambda p: (not p["sure"], -p["from"]["usage"] - p["to"]["usage"])):
+        source, dest = pair["from"], pair["to"]
+        data = html.escape(json.dumps({"kind": "foods", "from": source["name"], "to": dest["name"]}))
+        lines = " · ".join(source["lines"])
+        rows.append(
+            f"<tr><td><input type=checkbox {'checked' if pair['sure'] else ''} data-merge='{data}'></td>"
+            f"<td>{html.escape(repr(source['name']))}<br><small>{source['usage']}× · {html.escape(lines)}</small></td>"
+            f"<td>→ {html.escape(repr(dest['name']))}<br><small>{dest['usage']}×</small></td>"
+            f"<td><small>{html.escape(pair['reason'])}</small></td></tr>"
+        )
+    target.write_text(
+        "<!doctype html><html lang=de><meta charset=utf-8><title>Zusammenführen prüfen</title>"
+        "<meta name=viewport content='width=device-width,initial-scale=1'><style>"
+        ":root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#ddd}"
+        "@media (prefers-color-scheme:dark){:root{--bg:#161617;--fg:#f5f5f7;--muted:#a1a1a6;--line:#333}}"
+        "body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;max-width:1100px;"
+        "margin:0 auto;padding:16px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid "
+        "var(--line);padding:4px 6px;vertical-align:top}small{color:var(--muted)}"
+        "#bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}"
+        "</style><div id=bar><b>Lebensmittel zusammenführen</b> – links wird gelöscht, seine Rezeptzeilen "
+        "hängen danach am rechten. <button id=dl>Freigabe herunterladen</button> <span id=count></span></div>"
+        "<table>" + "".join(rows) + "</table><script>"
+        "const boxes=[...document.querySelectorAll('input[type=checkbox]')];"
+        "const count=()=>document.getElementById('count').textContent="
+        "boxes.filter(b=>b.checked).length+' von '+boxes.length+' angehakt';"
+        "boxes.forEach(b=>b.addEventListener('change',count));count();"
+        "document.getElementById('dl').onclick=()=>{"
+        "const q=v=>/[\",\\n]/.test(v)?'\"'+v.replace(/\"/g,'\"\"')+'\"':v;"
+        "const rows=boxes.filter(b=>b.checked).map(b=>JSON.parse(b.dataset.merge));"
+        "const csv='kind,from,to\\n'+rows.map(r=>[r.kind,r.from,r.to].map(q).join(',')).join('\\n')+'\\n';"
+        "const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));"
+        "a.download='zusammenfuehren-freigabe.csv';a.click();};</script></html>"
+    )
