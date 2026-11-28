@@ -54,10 +54,10 @@ Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-11-28) - hier weitermachen
 
-**In Mealie sind die 6 Testrezepte R002, R004, R008, R009, R020, R021 importiert** (`imported.json`;
-Rezepte noch nicht vom Nutzer geprüft); Ausgangszustand vor dem Import: 158 Rezepte, 363 Tags,
-3276 Lebensmittel, 54 Einheiten (`baseline.json`). Backup in Mealie wurde vor den ersten
-Importen angelegt.
+**Album `Kochbuch-Test` ist komplett in Mealie** (2026-11-28): 20 Rezepte neu, 2 Dubletten
+ergänzt (R006, R012), alle mit Tag `ungeprüft`. Mealie danach: 178 Rezepte, 366 Tags,
+3306 Lebensmittel, 57 Einheiten; Ausgangszustand davor 158/363/3276/54 (`baseline.json`),
+Rollback stellt ihn exakt her. Backup in Mealie wurde vor den ersten Importen angelegt.
 
 ### Was fertig ist
 
@@ -124,17 +124,22 @@ Importen angelegt.
 - Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel
   liefern - Liste nach jedem Import ansehen, ggf. `food_aliases.csv` ergänzen.
 
-Freigegeben neu angelegt: Lollo bianco, Sandwichtoast, Rührkuchen, Himbeer-Baisers,
-Salatblätter, Cornichons, Kalbsschnitzel, Kochschinken, Zunge, süßer Senf; Einheiten Blätter,
-Stück.
+Vom Nutzer freigegeben, neu angelegt (30): Ananasringe, Bandnudeln, Beeren, Cornichons,
+Erdbeermarmelade, Estragonessig, Himbeer-Baisers, Ingwermarmelade, Kalbsschnitzel, Kochschinken,
+Kokosnussflocken, Lachsfiletschnitte, Lollo bianco, Mini-Zwieback, Ouzo, Pflaumensaft,
+Rhabarber-Erdbeer-Marmelade, Rührkuchen, Salatblätter, Sandwichtoast, Wiener Boden, Zunge,
+Zwetschgen, eingelegte Pflaumen, getrocknete Tomaten, luftgetrockneter Schinken, rote
+Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter, Stück, Schälchen.
 
 ### Nächste Schritte
 
-1. R010/R014 sind neu fotografiert (P045/P046 ersetzen die verwackelten P019/P027; `group` setzt
-   eine Neuaufnahme an den Platz der alten), `recipes.csv` auf `ok`.
-2. Die 6 Testrezepte in Mealie haben noch die alten Bilder: zurückrollen und neu importieren,
-   dann übrige Rezepte importieren (`mise run kochbuch -- import "Kochbuch-Test" --portionen 2`),
-   neue Lebensmittel zeigen, danach jedes Rezept prüfen.
+1. Nutzer prüft jedes Rezept in Mealie und entfernt dabei `ungeprüft`. Gefundene Fehler hier
+   beheben (Test dazu), betroffene Rezepte mit `rollback --only` / `import --only` neu.
+2. Danach das erste echte Buch: Album anlegen, `fetch` / `analyze` / `group`, Prüfseite,
+   `recipes.csv` korrigieren, Import. Nach jedem Import die Liste neuer Lebensmittel zeigen.
+   Prüfhilfe für Zutaten: Skript, das alle Zeilen auf fehlendes Lebensmittel, verlorene
+   Alternative, Einheit im Hinweis, mehrere Zutaten im Namen und fehlende Spanne absucht
+   (bisher nur im Scratchpad - bei Bedarf als Befehl ins Tool übernehmen).
 
 ### Offen / später
 
