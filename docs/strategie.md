@@ -112,8 +112,8 @@ Verfahren abnehmen, nicht die Rezepte behalten.
   nicht mehr tragen), danach meldet der Rollback den exakten Ausgangszustand (`baseline.json`).
 - Bleibt: Code, `food_aliases.csv`, `name_fixes.csv` und die Freigabeliste neuer Lebensmittel
   (der echte Import legt sie wieder an, ohne erneute Freigabe).
-- Offen (Nutzer entscheidet): Bleiben die mit `fix-names` korrigierten Pluralnamen in Mealie
-  (Empfehlung: ja, sie sind unabhängig vom Testlauf richtig) oder auch `fix-names --undo`?
+- Die mit `fix-names` korrigierten Pluralnamen bleiben in Mealie (Nutzerentscheidung), kein
+  `fix-names --undo`.
 
 ### Phase 3: erstes ganzes Buch (ca. 400 Seiten)
 
@@ -128,11 +128,13 @@ Vorbereitung, weil die Menge die Handprüfung jedes Details nicht mehr zulässt:
 
 Ablauf:
 
-1. Album in Immich mit allen Fotos des Buchs (klären: enthält es die Fotos von
-   `Kochbuch-Test`? Dann werden deren Analysen wiederverwendet, sie kosten nichts).
+1. Album in Immich mit allen Fotos des Buchs, inklusive der Fotos von `Kochbuch-Test`.
+   `fetch`/`analyze` übernehmen Vorschaubilder und Analysen derselben Fotos aus
+   `data/kochbuch-test/` (kostenlos).
 2. `fetch` / `analyze` / `group`, Prüfseite: Seitenzahlen, Lücken, Foto-Zuordnung, unscharfe
    Seiten. Unscharfe Seiten neu fotografieren (Neuaufnahme ersetzt die alte an ihrem Platz).
 3. `recipes.csv` korrigieren, Probelauf (`import --dry-run`: Dubletten, Portionen).
+   Das ganze Buch rechnet mit 2 Portionen: `--portionen 2`.
 4. Import in Portionen von ca. 25 Rezepten (`--limit`): nach jeder Portion Zutaten-Prüfung und
    Liste neuer Lebensmittel; Nutzer gibt frei bzw. ergänzt `food_aliases.csv` (Synonyme,
    eigene Sorten) und `name_fixes.csv`, betroffene Rezepte neu. Der Import ist fortsetzbar

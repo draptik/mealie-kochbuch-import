@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -35,6 +36,19 @@ def cmd_albums(settings: Settings, _args) -> None:
         print(f"{album['assetCount']:5d}  {album['albumName']}")
 
 
+def from_other_album(data_dir: Path, folder: Path, relative: str, valid=lambda path: True) -> Path | None:
+    """Datei desselben Immich-Fotos aus einem anderen Album-Ordner übernehmen (Vorschaubild,
+    Analyse): ein Foto, das in mehreren Alben liegt (Testlauf -> ganzes Buch), kostet nur einmal.
+    `relative` darf ein Glob-Muster sein ("previews/<id>.*")."""
+    for other in sorted(data_dir.glob(f"*/{relative}")):
+        if other.parent.parent != folder and valid(other):
+            target = folder / other.relative_to(other.parent.parent)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(other, target)
+            return target
+    return None
+
+
 def cmd_fetch(settings: Settings, args) -> None:
     immich = Immich(settings.immich_url, settings.immich_api_key)
     folder = _album_dir(settings, args.album)
@@ -43,7 +57,9 @@ def cmd_fetch(settings: Settings, args) -> None:
     assets = immich.album_assets(immich.find_album(args.album)["id"])
     entries = []
     for asset in assets:
-        existing = next(previews.glob(f"{asset['id']}.*"), None)
+        existing = next(previews.glob(f"{asset['id']}.*"), None) or from_other_album(
+            settings.data_dir, folder, f"previews/{asset['id']}.*"
+        )
         path = existing or immich.download_preview(asset["id"], previews / asset["id"])
         entries.append(
             {"asset_id": asset["id"], "taken_at": asset["localDateTime"], "preview": str(path.relative_to(folder))}
@@ -62,6 +78,18 @@ def cmd_analyze(settings: Settings, args) -> None:
     entries = json.loads((folder / "assets.json").read_text())
     out = folder / "analysis"
     out.mkdir(exist_ok=True)
+    reused = 0
+    for entry in entries:
+        name = f"{entry['asset_id']}.json"
+        if not _analysis_current(out / name) and from_other_album(
+            settings.data_dir, folder, f"analysis/{name}", _analysis_current
+        ):
+            data = json.loads((out / name).read_text())
+            data["_usage"] = {}  # schon in einem anderen Album bezahlt
+            (out / name).write_text(json.dumps(data, indent=1, ensure_ascii=False))
+            reused += 1
+    if reused:
+        print(f"{reused} Analysen aus anderen Alben übernommen (kostenlos)")
     todo = [e for e in entries if not _analysis_current(out / f"{e['asset_id']}.json")]
     if args.limit:
         todo = todo[: args.limit]

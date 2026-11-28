@@ -151,12 +151,14 @@ Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter
 
 1. Phase 1: Nutzer prüft die 22 Testrezepte weiter; Funde an der Ursache beheben (Test dazu),
    betroffene Rezepte mit `rollback --only` / `import --only` neu.
-2. Phase 2 nach Abnahme: `rollback "Kochbuch-Test" --force`. Vorher Nutzer fragen, ob die
-   `fix-names`-Korrekturen bleiben (Empfehlung: ja).
+2. Phase 2 nach Abnahme: `rollback "Kochbuch-Test" --force`. Die `fix-names`-Korrekturen
+   bleiben (Nutzerentscheidung).
 3. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (heute Skript im Scratchpad:
    fehlendes Lebensmittel, verlorene Alternative, Einheit im Hinweis, mehrere Zutaten im Namen,
    fehlende Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite
-   filterbar; OpenAI-Guthaben prüfen. Klären, ob das Buch-Album die Testfotos enthält.
+   filterbar; OpenAI-Guthaben prüfen. Das Buch-Album enthält die Testfotos: `fetch`/`analyze`
+   übernehmen deren Vorschaubilder/Analysen aus anderen Album-Ordnern (`from_other_album`).
+   Ganzes Buch: `--portionen 2`.
 
 ### Offen / später
 
