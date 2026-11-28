@@ -55,7 +55,8 @@ Wenn nichts passt: fragen statt raten.
 ## Stand (2026-11-28) - hier weitermachen
 
 **Plan** (Details: `docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf `Kochbuch-Test`
-abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
+abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 2b Stammdaten (Lebensmittel,
+Einheiten, Plural) aufräumen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
 in Portionen importieren -> Phase 4 weitere Bücher. **Wir sind in Phase 1**: Die Rezepte in
 Mealie sind Testdaten, nicht das Endergebnis.
 
@@ -153,7 +154,10 @@ Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter
    betroffene Rezepte mit `rollback --only` / `import --only` neu.
 2. Phase 2 nach Abnahme: `rollback "Kochbuch-Test" --force`. Die `fix-names`-Korrekturen
    bleiben (Nutzerentscheidung).
-3. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (heute Skript im Scratchpad:
+3. Phase 2b: Stammdaten aufräumen (alle Pluralnamen/Einheiten per Bildmodell prüfen, Nutzer
+   gibt auf Prüfseite frei, `fix-names`). Umfang klären: Übersetzen englischer Namen?
+   Zusammenführen von Dubletten nur als eigener Schritt mit frischem Backup.
+4. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (heute Skript im Scratchpad:
    fehlendes Lebensmittel, verlorene Alternative, Einheit im Hinweis, mehrere Zutaten im Namen,
    fehlende Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite
    filterbar; OpenAI-Guthaben prüfen. Das Buch-Album enthält die Testfotos: `fetch`/`analyze`

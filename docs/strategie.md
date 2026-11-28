@@ -115,6 +115,25 @@ Verfahren abnehmen, nicht die Rezepte behalten.
 - Die mit `fix-names` korrigierten Pluralnamen bleiben in Mealie (Nutzerentscheidung), kein
   `fix-names --undo`.
 
+### Phase 2b: Stammdaten in Mealie aufräumen (Nutzerwunsch)
+
+Nach dem Rückbau, vor dem ganzen Buch: Dann sind beim Buch-Import nur echte Neuheiten zu prüfen.
+
+1. Alle Lebensmittel (ca. 3300) und Einheiten mit Name, Plural, Abkürzung, Aliassen und
+   Verwendung erfassen.
+2. Bildmodell schlägt in Paketen Korrekturen vor (reiner Text, ca. 5 Cent): falscher/englischer
+   Plural, Stoffnamen ohne Plural, Einheiten ohne Singular.
+3. Nutzer gibt auf einer Prüfseite frei (gruppiert, pro Zeile übernehmen/verwerfen).
+4. Anwenden mit `fix-names` (gesichert, `--undo` exakt).
+
+Umfang noch offen (Nutzer entscheidet):
+- sicher dabei: Pluralnamen, Singular/Plural der Einheiten (rücknehmbar);
+- Vorschlag ebenfalls: englische Namen übersetzen (Umbenennung, rücknehmbar);
+- eigener Schritt mit frischem Mealie-Backup: Dubletten zusammenführen (EL/Esslöffel,
+  TL/Teelöffel, „ Butter“/„Butter“, Chiliflocke/Chiliflocken) und Müll-Einheiten („kleine“,
+  „g slices“, „tablespoon“, „tl“) entfernen - Mealie hängt dabei Rezepte um und löscht, das
+  ist ohne Backup nicht rückgängig zu machen.
+
 ### Phase 3: erstes ganzes Buch (ca. 400 Seiten)
 
 Vorbereitung, weil die Menge die Handprüfung jedes Details nicht mehr zulässt:
