@@ -126,3 +126,17 @@ def test_overrides_win_over_model(tmp_path):
 
     forms = names.NounForms(ask, tmp_path / "cache.json", overrides)
     assert forms("eingelegte Pflaumen") == ("eingelegte Pflaumen", "eingelegte Pflaumen")
+
+
+def test_case_duplicates_get_their_own_fix(tmp_path):
+    mealie = FakeMealie()
+    mealie.items["foods"] = [
+        {"id": "a", "name": "Sake", "pluralName": "sake"},
+        {"id": "b", "name": "sake", "pluralName": "Sake"},
+    ]
+    fixes = [
+        {"kind": "foods", "name": "Sake", "field": "pluralName", "value": "Sake"},
+        {"kind": "foods", "name": "sake", "field": "pluralName", "value": "sake"},
+    ]
+    names.apply(mealie, tmp_path / "b.json", dry_run=False, fixes=fixes)
+    assert names.apply(mealie, tmp_path / "b.json", dry_run=False, fixes=fixes) == []  # kein Hin und Her

@@ -33,3 +33,2750 @@ foods,Weißfischfilet,pluralName,Weißfischfilets
 foods,Ingwerwurzel,pluralName,Ingwerwurzel
 foods,Pinienkern,name,Pinienkerne
 foods,Blaubeere,name,Blaubeeren
+foods,Salz,pluralName,Salz
+foods,Knoblauchzehe,pluralName,Knoblauchzehen
+foods,Pfeffer,pluralName,Pfeffer
+foods,Zitronensaft,pluralName,Zitronensaft
+foods,Wasser,pluralName,Wasser
+foods,Öl,pluralName,Öl
+foods,Frühlingszwiebel,pluralName,Frühlingszwiebeln
+foods,Meersalz,pluralName,Meersalz
+foods,Ingwer,pluralName,Ingwer
+foods,Honig,pluralName,Honig
+foods,Muskat,pluralName,Muskat
+foods,schwarzer Pfeffer,pluralName,schwarzer Pfeffer
+foods,Bio-Zitrone,pluralName,Bio-Zitronen
+foods,Dijonsenf,pluralName,Dijonsenf
+foods,Reisessig,pluralName,Reisessig
+foods,Semmelbrösel,pluralName,Semmelbrösel
+foods,trockener Weißwein,pluralName,trockener Weißwein
+foods,Walnusskerne,pluralName,Walnusskerne
+foods,Weißwein,pluralName,Weißwein
+foods,Apfelessig,pluralName,Apfelessig
+foods,Eigelb,pluralName,Eigelbe
+foods,helle Misopaste,pluralName,helle Misopaste
+foods,Ketchup,pluralName,Ketchup
+foods,kleine Knoblauchzehe,pluralName,kleine Knoblauchzehen
+foods,Mirin,pluralName,Mirin
+foods,Paprikapulver edelsüß,pluralName,Paprikapulver edelsüß
+foods,Römersalatherz,pluralName,Römersalatherzen
+foods,Sambal Oelek,pluralName,Sambal Oelek
+foods,Sriracha Chilisauce,pluralName,Sriracha Chilisauce
+foods,Zimtstange,pluralName,Zimtstangen
+foods,Öl zum Braten,pluralName,Öl zum Braten
+foods,Agavendicksaft,pluralName,Agavendicksaft
+foods,braune Champignons,pluralName,braune Champignons
+foods,fein gehackte Petersilie,pluralName,fein gehackte Petersilie
+foods,Feta-Käse,pluralName,Feta-Käse
+foods,Fett,pluralName,Fett
+foods,flüssiger Honig,pluralName,flüssiger Honig
+foods,kleine rote Zwiebel,pluralName,kleine rote Zwiebeln
+foods,Knollensellerie,pluralName,Knollensellerie
+foods,Langkornreis,pluralName,Langkornreis
+foods,Limettensaft,pluralName,Limettensaft
+foods,mehligkochende Kartoffeln,pluralName,mehligkochende Kartoffeln
+foods,Rinderhack,pluralName,Rinderhack
+foods,Rinderhackfleisch,pluralName,Rinderhackfleisch
+foods,rote Paprika,pluralName,rote Paprika
+foods,Rotwein,pluralName,Rotwein
+foods,Rotweinessig,pluralName,Rotweinessig
+foods,Salat,pluralName,Salat
+foods,Sauerrahm,pluralName,Sauerrahm
+foods,saure Sahne,pluralName,saure Sahne
+foods,süße Sojasauce,pluralName,süße Sojasauce
+foods,Toastbrot,pluralName,Toastbrot
+foods,Weißkohl,pluralName,Weißkohle
+foods,Wirsing,pluralName,Wirsing
+foods,Yufkateigblätter,pluralName,Yufkateigblätter
+foods,Aceto Balsamico di Moderna IGP,pluralName,Aceto Balsamico di Moderna IGP
+foods,Bacon,pluralName,Bacon
+foods,Bio-Salatgurke,pluralName,Bio-Salatgurken
+foods,Blumenkohl,pluralName,Blumenkohl
+foods,Brühe,pluralName,Brühe
+foods,Chili,pluralName,Chilis
+foods,Chiliflocken (Pulbiber),pluralName,Chiliflocken (Pulbiber)
+foods,Chilisauce,pluralName,Chilisauce
+foods,essreife Avocado,pluralName,essreife Avocados
+foods,Fischfond,pluralName,Fischfond
+foods,Fleischbrühe,pluralName,Fleischbrühe
+foods,frischer Babyspinat,pluralName,frischer Babyspinat
+foods,Gemüsefond,pluralName,Gemüsefond
+foods,geriebener Cheddarkäse,pluralName,geriebener Cheddarkäse
+foods,geräucherter Lachs,pluralName,geräucherter Lachs
+foods,grüne Paprika,pluralName,grüne Paprika
+foods,Gurkenwasser,pluralName,Gurkenwasser
+foods,Harissa,pluralName,Harissa
+foods,Hartkäse,pluralName,Hartkäse
+foods,helle Sojasauce,pluralName,helle Sojasauce
+foods,Hähnchenbrustfilet,pluralName,Hähnchenbrustfilet
+foods,Hüttenkäse,pluralName,Hüttenkäse
+foods,kleine Champignons,pluralName,kleine Champignons
+foods,Koriandergrün,pluralName,Koriandergrün
+foods,Kreuzkümmelpulver,pluralName,Kreuzkümmelpulver
+foods,Leinöl,pluralName,Leinöl
+foods,neutrales Öl,pluralName,neutrales Öl
+foods,Paprika (edelsüß),pluralName,Paprika (edelsüß)
+foods,Paprikapulver,pluralName,Paprikapulver
+foods,passierte Tomaten,pluralName,passierte Tomaten
+foods,Rauchmandeln,pluralName,Rauchmandeln
+foods,reife Mango,pluralName,reife Mangos
+foods,Rohrzucker,pluralName,Rohrzucker
+foods,rote Pfefferschote,pluralName,rote Pfefferschoten
+foods,Römersalat,pluralName,Römersalat
+foods,Saft einer Orange,pluralName,Saft einer Orange
+foods,scharfer Senf,pluralName,scharfer Senf
+foods,Sellerieknolle,pluralName,Sellerieknollen
+foods,Sesam,pluralName,Sesam
+foods,Tahini,pluralName,Tahini
+foods,Tamarindenpaste,pluralName,Tamarindenpaste
+foods,Thymianblättchen,pluralName,Thymianblättchen
+foods,TK-Spinat,pluralName,TK-Spinat
+foods,Tomatensaft,pluralName,Tomatensaft
+foods,Vanilleschote,pluralName,Vanilleschoten
+foods,Vollmilch,pluralName,Vollmilch
+foods,Vollmilchjoghurt,pluralName,Vollmilchjoghurt
+foods,Wasabipaste,pluralName,Wasabipaste
+foods,Ziegengouda,pluralName,Ziegengouda
+foods,Zitronenzesten,pluralName,Zitronenzesten
+foods,Ajvar-Paste,pluralName,Ajvar-Paste
+foods,Aka Miso,pluralName,Aka Miso
+foods,Akazienhonig,pluralName,Akazienhonig
+foods,Aprikosen,pluralName,Aprikosen
+foods,Aprikosensaft,pluralName,Aprikosensaft
+foods,Asia-Instant-Eiernudeln,pluralName,Asia-Instant-Eiernudeln
+foods,Babyspinat,pluralName,Babyspinat
+foods,Baguettebrötchen,pluralName,Baguettebrötchen
+foods,Bauernbrot,pluralName,Bauernbrot
+foods,Bergkäse,pluralName,Bergkäse
+foods,Berglinsen,pluralName,Berglinsen
+foods,Bio-Gurke,pluralName,Bio-Gurken
+foods,Bismarckheringe,pluralName,Bismarckheringe
+foods,blaue oder rote Tafeltrauben,pluralName,blaue oder rote Tafeltrauben
+foods,breitere Reisnudeln,pluralName,breitere Reisnudeln
+foods,Brioche Toast,pluralName,Brioche Toast
+foods,Bronbeetmarmelade,pluralName,Bronbeetmarmelade
+foods,Brot,pluralName,Brot
+foods,Brötchen,pluralName,Brötchen
+foods,Butterflöckchen,pluralName,Butterflöckchen
+foods,Büffel-Mozzarella,pluralName,Büffel-Mozzarella
+foods,Cajun Gewürz,pluralName,Cajun Gewürz
+foods,Cashewkerne,pluralName,Cashewkerne
+foods,Cheddar,pluralName,Cheddar
+foods,Chiliflocken,pluralName,Chiliflocken
+foods,Corned Beef,pluralName,Corned Beef
+foods,Crottin de Chavignol,pluralName,Crottin de Chavignol
+foods,Currypulver,pluralName,Currypulver
+foods,Dampfbrötchen,pluralName,Dampfbrötchen
+foods,Dashi,pluralName,Dashi
+foods,Dashi no moto,pluralName,Dashi no moto
+foods,Dattel-Sirup,pluralName,Dattel-Sirup
+foods,Deutscher Kaviar,pluralName,Deutscher Kaviar
+foods,Dijonaise,pluralName,Dijonaise
+foods,Dillspitzen,pluralName,Dillspitzen
+foods,Dosentomaten,pluralName,Dosentomaten
+foods,Ducca,pluralName,Ducca
+foods,dunkles Bier,pluralName,dunkles Bier
+foods,dänische Gewürzgurken aus dem Glas,pluralName,dänische Gewürzgurken aus dem Glas
+foods,"dünner, weißer Spargel",pluralName,"dünner, weißer Spargel"
+foods,Edamame ohne Schote,pluralName,Edamame ohne Schote
+foods,Edelbitter Schokolade,pluralName,Edelbitter Schokolade
+foods,eher fettes Bio-Rinderhack,pluralName,eher fettes Bio-Rinderhack
+foods,Ei (Größe L),pluralName,Eier (Größe L)
+foods,einfacher Essig,pluralName,einfacher Essig
+foods,eingelegte grüne Oliven ohne Stein,pluralName,eingelegte grüne Oliven ohne Stein
+foods,eingelegte grüne Peperoni,pluralName,eingelegte grüne Peperoni
+foods,eingelegte Kürbiswürfel aus dem Glas,pluralName,eingelegte Kürbiswürfel aus dem Glas
+foods,eingelegte milde Peperoni,pluralName,eingelegte milde Peperoni
+foods,eingelegter Sushi-Ingwer,pluralName,eingelegter Sushi-Ingwer
+foods,Erbsen TK,pluralName,Erbsen TK
+foods,Erdnussbutter,pluralName,Erdnussbutter
+foods,Feigensenf,pluralName,Feigensenf
+foods,fein geriebener Bergkäse,pluralName,fein geriebener Bergkäse
+foods,feine Leberwurst,pluralName,feine Leberwurst
+foods,festkochende Kartoffeln,pluralName,festkochende Kartoffeln
+foods,Fladenbrot,pluralName,Fladenbrote
+foods,Flammkuchenteig,pluralName,Flammkuchenteig
+foods,Fleischtomate,pluralName,Fleischtomaten
+foods,Fleischwurst,pluralName,Fleischwurst
+foods,frische Korianderblätter,pluralName,frische Korianderblätter
+foods,frische Petersilie,pluralName,frische Petersilie
+foods,frische rote Bete,pluralName,frische rote Bete
+foods,frische rote Chilischote,pluralName,frische rote Chilischoten
+foods,frische Shiitake-Pilze,pluralName,frische Shiitake-Pilze
+foods,frischer Zitronensaft,pluralName,frischer Zitronensaft
+foods,frisches Lorbeerblatt,pluralName,frische Lorbeerblätter
+foods,Garam-Masala-Gewürzmischung,pluralName,Garam-Masala-Gewürzmischung
+foods,Geflügelfond,pluralName,Geflügelfond
+foods,gehackte Tomaten,pluralName,gehackte Tomaten
+foods,gelbe Currypaste,pluralName,gelbe Currypaste
+foods,gemahlener Kreuzkümmel,pluralName,gemahlener Kreuzkümmel
+foods,gemischter Räucherfisch,pluralName,gemischter Räucherfisch
+foods,Gemüsebrühe (glutenfrei),pluralName,Gemüsebrühe (glutenfrei)
+foods,geriebener Meerrettich aus dem Glas,pluralName,geriebener Meerrettich aus dem Glas
+foods,geräuchertes Paprikapulver,pluralName,geräuchertes Paprikapulver
+foods,geröstete Paprika aus dem Glas,pluralName,geröstete Paprika aus dem Glas
+foods,"geröstete, gesalzene Mandeln",pluralName,"geröstete, gesalzene Mandeln"
+foods,geschälte Pistazien,pluralName,geschälte Pistazien
+foods,getrocknete Shiitake-Pilze,pluralName,getrocknete Shiitake-Pilze
+foods,getrockneter Dill,pluralName,getrockneter Dill
+foods,getrockneter Oregano,pluralName,getrockneter Oregano
+foods,Gewürzgurken mit Dill,pluralName,Gewürzgurken mit Dill
+foods,Gewürzgurkenwasser,pluralName,Gewürzgurkenwasser
+foods,Gnocchi,pluralName,Gnocchi
+foods,Gochujang,pluralName,Gochujang
+foods,Gorgonzola,pluralName,Gorgonzola
+foods,Gorgonzola dolce,pluralName,Gorgonzola dolce
+foods,Granatapfelkerne,pluralName,Granatapfelkerne
+foods,grober Dijonsenf,pluralName,grober Dijonsenf
+foods,grober Senf,pluralName,grober Senf
+foods,grobes Schweinemett,pluralName,grobes Schweinemett
+foods,große Fleischtomate,pluralName,große Fleischtomaten
+foods,große Zucchini,pluralName,große Zucchini
+foods,Gruyère,pluralName,Gruyère
+foods,grüne Chili,pluralName,grüne Chilis
+foods,grüne Erbsen,pluralName,grüne Erbsen
+foods,grüne Pfefferschote,pluralName,grüne Pfefferschoten
+foods,grüner Spargel,pluralName,grüner Spargel
+foods,Haselnussblättchen,pluralName,Haselnussblättchen
+foods,Hatcho Miso,pluralName,Hatcho Miso
+foods,helle Sesamsaat,pluralName,helle Sesamsaat
+foods,heller Essig,pluralName,heller Essig
+foods,helles Lagerbier,pluralName,helles Lagerbier
+foods,Himbeeressig,pluralName,Himbeeressig
+foods,Hirse,pluralName,Hirse
+foods,Hoisin-Sauce,pluralName,Hoisin-Sauce
+foods,Honigsenf,pluralName,Honigsenf
+foods,Huhn,pluralName,Hühner
+foods,Hummus,pluralName,Hummus
+foods,Hähnchenbrust,pluralName,Hähnchenbrust
+foods,Hörnchen-Pasta,pluralName,Hörnchen-Pasta
+foods,Hühnerbrühe,pluralName,Hühnerbrühe
+foods,Hühnerfond,pluralName,Hühnerfond
+foods,Instant-Gemüsebrühe,pluralName,Instant-Gemüsebrühe
+foods,Instant-Polenta,pluralName,Instant-Polenta
+foods,Kabeljaufilet,pluralName,Kabeljaufilet
+foods,Kakao,pluralName,Kakao
+foods,kalt geräuchertes Lachsforellenfilet in Scheiben,pluralName,kalt geräuchertes Lachsforellenfilet in Scheiben
+foods,Kapern,pluralName,Kapern
+foods,Kartoffeln (mehligkochend),pluralName,Kartoffeln (mehligkochend)
+foods,Kemm’sche Kuchen,pluralName,Kemm’sche Kuchen
+foods,Kimchi-Wasser,pluralName,Kimchi-Wasser
+foods,kleine Aubergine,pluralName,kleine Auberginen
+foods,kleine festkochende Kartoffeln,pluralName,kleine festkochende Kartoffeln
+foods,kleine Lauchstange,pluralName,kleine Lauchstangen
+foods,kleiner Hokkaido-Kürbis,pluralName,kleine Hokkaido-Kürbisse
+foods,kleiner Mangold,pluralName,kleine Mangolde
+foods,kleiner Sternanis,pluralName,kleine Sternanis
+foods,kleiner Weißkohl,pluralName,kleine Weißkohle
+foods,Knoblauchknolle,pluralName,Knoblauchknollen
+foods,Knödelbrot,pluralName,Knödelbrot
+foods,Korinthen,pluralName,Korinthen
+foods,Koulouri-Sesamkringel,pluralName,Koulouri-Sesamkringel
+foods,Krautsalat,pluralName,Krautsalat
+foods,Krustentierfond,pluralName,Krustentierfond
+foods,Kräuter,pluralName,Kräuter
+foods,Kräuterbund,pluralName,Kräuterbunde
+foods,Label-Rouge-Landhähnchen,pluralName,Label-Rouge-Landhähnchen
+foods,Lachsfilet,pluralName,Lachsfilet
+foods,Lammhüfte ohne Knochen,pluralName,Lammhüfte ohne Knochen
+foods,Langpaprika,pluralName,Langpaprika
+foods,Lieblings-Misopaste,pluralName,Lieblings-Misopaste
+foods,Lieblingspasta,pluralName,Lieblingspasta
+foods,Maisgrieß-Polenta,pluralName,Maisgrieß-Polenta
+foods,Maiskörner,pluralName,Maiskörner
+foods,Makkaroni,pluralName,Makkaroni
+foods,Mandelblättchen,pluralName,Mandelblättchen
+foods,Mandelmus,pluralName,Mandelmus
+foods,marokkanische Salzzitrone,pluralName,marokkanische Salzzitronen
+foods,Marsala,pluralName,Marsala
+foods,Matjesfilets,pluralName,Matjesfilets
+foods,Meerrettich aus dem Glas,pluralName,Meerrettich aus dem Glas
+foods,Meersalzflocken,pluralName,Meersalzflocken
+foods,Mehl (Type 405),pluralName,Mehl (Type 405)
+foods,Melasse,pluralName,Melasse
+foods,Mett,pluralName,Mett
+foods,Milchreis,pluralName,Milchreis
+foods,mildes Olivenöl,pluralName,mildes Olivenöl
+foods,Minipaprika,pluralName,Minipaprika
+foods,mittelgroße Möhre,pluralName,mittelgroße Möhren
+foods,Mu-Err-Pilze (Wolkenohrpilze),pluralName,Mu-Err-Pilze (Wolkenohrpilze)
+foods,Muscovado-Rohrzucker,pluralName,Muscovado-Rohrzucker
+foods,Nanami Togarashi,pluralName,Nanami Togarashi
+foods,natives Olivenöl extra,pluralName,natives Olivenöl extra
+foods,Nori-Alge (Sushi-Nori),pluralName,Nori-Algen (Sushi-Nori)
+foods,Nori-Algenblatt,pluralName,Nori-Algenblätter
+foods,Olivenöl extra,pluralName,Olivenöl extra
+foods,Panierbrösel,pluralName,Panierbrösel
+foods,Paprikamark,pluralName,Paprikamark
+foods,Parmesan mit Rinde,pluralName,Parmesan mit Rinde
+foods,Passata,pluralName,Passata
+foods,Passata di pomodoro,pluralName,Passata di pomodoro
+foods,Passionsfruchtsirup*,pluralName,Passionsfruchtsirup*
+foods,Pasta,pluralName,Pasta
+foods,Pecorino Romano DOP,pluralName,Pecorino Romano DOP
+foods,Pecorino-Käse,pluralName,Pecorino-Käse
+foods,Perlwein,pluralName,Perlwein
+foods,Pesto Barilla Basilico e Limone,pluralName,Pesto Barilla Basilico e Limone
+foods,Pfefferschote,pluralName,Pfefferschoten
+foods,Pfifferlinge,pluralName,Pfifferlinge
+foods,Piment,pluralName,Piment
+foods,Pimentón de la Vera (Räucherpaprika),pluralName,Pimentón de la Vera (Räucherpaprika)
+foods,Pommes frites,pluralName,Pommes frites
+foods,Pulbiber Chiliflocken,pluralName,Pulbiber Chiliflocken
+foods,Putenbrustaufschnitt,pluralName,Putenbrustaufschnitt
+foods,pürierte Tomaten,pluralName,pürierte Tomaten
+foods,Radicchio,pluralName,Radicchio
+foods,Ras-el-Hanout-Gewürzmischung,pluralName,Ras-el-Hanout-Gewürzmischung
+foods,Rauke,pluralName,Rauke
+foods,Reisbandnudeln,pluralName,Reisbandnudeln
+foods,Reisblätter,pluralName,Reisblätter
+foods,Reissirup,pluralName,Reissirup
+foods,Remoulade,pluralName,Remoulade
+foods,Rettich,pluralName,Rettich
+foods,Rinderfond,pluralName,Rinderfond
+foods,Rinderlende,pluralName,Rinderlende
+foods,Rindfleisch,pluralName,Rindfleisch
+foods,rote Bete,pluralName,rote Beten
+foods,rote Shiso-Kresse,pluralName,rote Shiso-Kresse
+foods,rote Spitzpaprika,pluralName,rote Spitzpaprika
+foods,Rote-Bete-Kugeln aus dem Glas,pluralName,Rote-Bete-Kugeln aus dem Glas
+foods,Rote-Bete-Saft,pluralName,Rote-Bete-Saft
+foods,roter Forellenkaviar,pluralName,roter Forellenkaviar
+foods,Rum,pluralName,Rum
+foods,Räucherlachs in Scheiben,pluralName,Räucherlachs in Scheiben
+foods,Sahne Meerretich,pluralName,Sahne Meerretich
+foods,Sahnejoghurt,pluralName,Sahnejoghurt
+foods,Sake,pluralName,Sake
+foods,Salzwasser,pluralName,Salzwasser
+foods,Sardellenfilet,pluralName,Sardellenfilets
+foods,scharfes Currypulver,pluralName,scharfes Currypulver
+foods,schwarze Sesamsaat,pluralName,schwarze Sesamsaat
+foods,Schwarzer Bohnen Tempeh,pluralName,Schwarzer Bohnen Tempeh
+foods,schwarzer Kümmel,pluralName,schwarzer Kümmel
+foods,schwarzer Sesam zum Bestreuen,pluralName,schwarzer Sesam zum Bestreuen
+foods,Schweinebauch ohne Knochen am Stück,pluralName,Schweinebauch ohne Knochen am Stück
+foods,Schweinefett,pluralName,Schweinefett
+foods,Schäufele,pluralName,Schäufele
+foods,Seranoschinken,pluralName,Seranoschinken
+foods,Sesamsaat,pluralName,Sesamsaat
+foods,Shiso-Kresse,pluralName,Shiso-Kresse
+foods,Spareribs,pluralName,Spareribs
+foods,Speisestärke,pluralName,Speisestärke
+foods,Spitzkohl,pluralName,Spitzkohl
+foods,Sriracha,pluralName,Sriracha
+foods,Staudensellerie,pluralName,Staudensellerie
+foods,Staudenselleriestange mit Grün,pluralName,Staudenselleriestangen mit Grün
+foods,Stracciatella,pluralName,Stracciatella
+foods,Stracciatella di bufala,pluralName,Stracciatella di bufala
+foods,Strauchtomaten,pluralName,Strauchtomaten
+foods,Stremellachs,pluralName,Stremellachs
+foods,Strudelteig,pluralName,Strudelteig
+foods,stückige Tomaten,pluralName,stückige Tomaten
+foods,Stärke,pluralName,Stärke
+foods,stückige Tomaten,pluralName,stückige Tomaten
+foods,stückiges Tomatenragout,pluralName,stückiges Tomatenragout
+foods,Sud vom eingelegten Kürbis im Glas,pluralName,Sud vom eingelegten Kürbis im Glas
+foods,Szechuanpfeffer,pluralName,Szechuanpfeffer
+foods,säuerlicher Apfel,pluralName,säuerliche Äpfel
+foods,Tamari,pluralName,Tamari
+foods,Tandoori-Paste,pluralName,Tandoori-Paste
+foods,Thai Sweet Chili-Sauce,pluralName,Thai Sweet Chili-Sauce
+foods,thailändische Fischsoße,pluralName,thailändische Fischsoße
+foods,Thunfisch,pluralName,Thunfisch
+foods,tiefgekühlte Edamame-Schoten,pluralName,tiefgekühlte Edamame-Schoten
+foods,TK-Garnelen,pluralName,TK-Garnelen
+foods,Tortilla-Fladen,pluralName,Tortilla-Fladen
+foods,trockenen Rotwein,pluralName,trockenen Rotwein
+foods,ungesalzene Butter,pluralName,ungesalzene Butter
+foods,ungesüßte Sojamilch,pluralName,ungesüßte Sojamilch
+foods,vietnamesische Fischsoße,pluralName,vietnamesische Fischsoße
+foods,vorgegarte Rote Bete,pluralName,vorgegarte Rote Bete
+foods,Walnüsse,pluralName,Walnüsse
+foods,Wasabi,pluralName,Wasabi
+foods,Wassermelonenfleisch,pluralName,Wassermelonenfleisch
+foods,Weiße Schokolade,pluralName,Weiße Schokolade
+foods,weißer Pfeffer aus der Mühle,pluralName,weißer Pfeffer aus der Mühle
+foods,Weizenmehl,pluralName,Weizenmehl
+foods,Wiener Würstchen,pluralName,Wiener Würstchen
+foods,Würziger Cheddar,pluralName,Würziger Cheddar
+foods,Ziegenfrischkäse,pluralName,Ziegenfrischkäse
+foods,Zitronenabrieb,pluralName,Zitronenabrieb
+foods,Zitronenöl (Olivenöl),pluralName,Zitronenöl (Olivenöl)
+foods,Zupfsalat,pluralName,Zupfsalat
+foods,Zwiebeln,pluralName,Zwiebeln
+foods,(Nashi-)Birne,pluralName,(Nashi-)Birnen
+foods,Absinth,pluralName,Absinth
+foods,advocaat,pluralName,advocaat
+foods,Aioli,pluralName,Aioli
+foods,aji amarillo,pluralName,aji amarillo
+foods,Allulose,pluralName,Allulose
+foods,Allzweck Gewürz,pluralName,Allzweck Gewürz
+foods,amaretto,pluralName,amaretto
+foods,Angel Food Cake-Mischung,pluralName,Angel Food Cake-Mischung
+foods,Anis,pluralName,Anis
+foods,Anislikör,pluralName,Anislikör
+foods,Aperol,pluralName,Aperol
+foods,Apfel-Sirup,pluralName,Apfel-Sirup
+foods,Apfelkuchengewürz,pluralName,Apfelkuchengewürz
+foods,Apfelmus,pluralName,Apfelmus
+foods,Apfelsaft,pluralName,Apfelsaft
+foods,Aprikosenmarmelade,pluralName,Aprikosenmarmelade
+foods,armagnac,pluralName,armagnac
+foods,aromatisierter Sirup,pluralName,aromatisierter Sirup
+foods,ashwagandha,pluralName,ashwagandha
+foods,Aufschnitt,pluralName,Aufschnitt
+foods,Ausgelöste Rinderrippe,pluralName,Ausgelöste Rinderrippen
+foods,Backfett,pluralName,Backfett
+foods,Backschokolade,pluralName,Backschokolade
+foods,Bananenlikör,pluralName,Bananenlikör
+foods,Bananensaft,pluralName,Bananensaft
+foods,banh pho,pluralName,banh pho
+foods,Bauchspeck,pluralName,Bauchspeck
+foods,BBQ-Sauce,pluralName,BBQ-Sauce
+foods,Beeren-Sirup,pluralName,Beeren-Sirup
+foods,Beerensaft,pluralName,Beerensaft
+foods,Berbere,pluralName,Berbere
+foods,better than bouillon,pluralName,better than bouillon
+foods,Bier,pluralName,Bier
+foods,Birkenzucker,pluralName,Birkenzucker
+foods,bitter,pluralName,bitter
+foods,Blattkohl,pluralName,Blattkohl
+foods,Blaubeermarmelade,pluralName,Blaubeermarmelade
+foods,Blaubeersaft,pluralName,Blaubeersaft
+foods,Blätterteig,pluralName,Blätterteig
+foods,boboli,pluralName,boboli
+foods,Bolognesesauce,pluralName,Bolognesesauce
+foods,Brandy,pluralName,Brandy
+foods,Brioche,pluralName,Brioche
+foods,Brokkolisalat,pluralName,Brokkolisalat
+foods,Brombeer-Sirup,pluralName,Brombeer-Sirup
+foods,Brotteig,pluralName,Brotteig
+foods,Browniemischung,pluralName,Browniemischung
+foods,Burger-Patty,pluralName,Burger-Patties
+foods,busiate,pluralName,busiate
+foods,butterscotch,pluralName,butterscotch
+foods,Béchamelsauce,pluralName,Béchamelsauce
+foods,bénédictine,pluralName,bénédictine
+foods,cachaça,pluralName,cachaça
+foods,Cajeta,pluralName,Cajeta
+foods,Cajun-Gewürzmischung,pluralName,Cajun-Gewürzmischung
+foods,cannabi,pluralName,cannabi
+foods,Cashew Käsesauce,pluralName,Cashew-Käse-Sauce
+foods,chaat masala,pluralName,chaat masala
+foods,chai masala,pluralName,chai masala
+foods,challah,pluralName,challah
+foods,Chamoy,pluralName,Chamoy
+foods,Champagner-Vinaigrette,pluralName,Champagner-Vinaigrette
+foods,Champagneressig,pluralName,Champagneressig
+foods,Champagnerhefe,pluralName,Champagnerhefe
+foods,chana,pluralName,chana
+foods,Chantilly-Creme,pluralName,Chantilly-Creme
+foods,Chardonnay-Essig,pluralName,Chardonnay-Essig
+foods,chermoula,pluralName,chermoula
+foods,Chiasamen,pluralName,Chiasamen
+foods,chili crisp,pluralName,chili crisp
+foods,Chili-Limetten Gewürz,pluralName,Chili-Limetten Gewürz
+foods,Chiliessig,pluralName,Chiliessig
+foods,Chilipaste,pluralName,Chilipaste
+foods,chipotle in adobo,pluralName,chipotles in adobo
+foods,chlorella,pluralName,chlorella
+foods,Chutney,pluralName,Chutney
+foods,Cider,pluralName,Cider
+foods,clamato,pluralName,clamato
+foods,Cocktailsauce,pluralName,Cocktailsauce
+foods,cognac,pluralName,cognac
+foods,Cola,pluralName,Cola
+foods,corned beef,pluralName,corned beef
+foods,cracker,pluralName,cracker
+foods,Cranberrypulver,pluralName,Cranberrypulver
+foods,Cranberrysaft,pluralName,Cranberrysaft
+foods,Cranberrysauce,pluralName,Cranberrysauce
+foods,cream sherry,pluralName,cream sherry
+foods,crostini,pluralName,crostini
+foods,Curacao,pluralName,Curacao
+foods,Currysauce,pluralName,Currysauce
+foods,dashida,pluralName,dashida
+foods,Dattelpaste,pluralName,Dattelpaste
+foods,Dattelzucker,pluralName,Dattelzucker
+foods,demi-glace,pluralName,demi-glace
+foods,doenjang,pluralName,doenjang
+foods,doubanjiang,pluralName,doubanjiang
+foods,Dr Pepper,pluralName,Dr Pepper
+foods,drambuie,pluralName,drambuie
+foods,dukkah,pluralName,dukkah
+foods,Dunkle Kuvertüre,pluralName,Dunkle Kuvertüre
+foods,Dunkler Schokoladensirup,pluralName,Dunkler Schokoladensirup
+foods,Ei-Ersatz,pluralName,Ei-Ersatz
+foods,Eiskaffee-Konzentrat,pluralName,Eiskaffee-Konzentrat
+foods,Eistee,pluralName,Eistee
+foods,Entenbrust,pluralName,Entenbrust
+foods,Entenconfit,pluralName,Entenconfit
+foods,Entenfond,pluralName,Entenfond
+foods,Entenleber,pluralName,Entenleber
+foods,Erdbeerglasur,pluralName,Erdbeerglasur
+foods,Erdbeersaft,pluralName,Erdbeersaft
+foods,Erdbeersirup,pluralName,Erdbeersirup
+foods,Erdnussöl,pluralName,Erdnussöl
+foods,Europäischer Wolfsbarsch,pluralName,Europäische Wolfsbarsche
+foods,Falafelmischung,pluralName,Falafelmischung
+foods,Feigenmarmelade,pluralName,Feigenmarmelade
+foods,Filoteig,pluralName,Filoteig
+foods,Flüssiges Stevia,pluralName,Flüssiges Stevia
+foods,Focaccia,pluralName,Focaccia
+foods,Fondant,pluralName,Fondant
+foods,fonio,pluralName,fonio
+foods,freekeh,pluralName,freekeh
+foods,Frischer Mozzarella,pluralName,Frischer Mozzarella
+foods,frischer Nudelteig,pluralName,frischer Nudelteig
+foods,frisches Zuckerrohr,pluralName,frisches Zuckerrohr
+foods,Frittieröl,pluralName,Frittieröl
+foods,Fruchtsaft,pluralName,Fruchtsaft
+foods,Frühstückswurst,pluralName,Frühstückswürste
+foods,furikake,pluralName,furikake
+foods,galliano,pluralName,galliano
+foods,Ganache,pluralName,Ganache
+foods,Garnelenpaste,pluralName,Garnelenpaste
+foods,Gefriergetrockneter Apfel,pluralName,Gefriergetrockneter Apfel
+foods,gefrorener Joghurt,pluralName,gefrorener Joghurt
+foods,gekochtes Hähnchen,pluralName,gekochtes Hähnchen
+foods,Geld Misopaste,pluralName,Geld Misopaste
+foods,Gemüsesuppe,pluralName,Gemüsesuppe
+foods,geräucherte Entenbrust,pluralName,geräucherte Entenbrust
+foods,geräucherter Paprika,pluralName,geräucherter Paprika
+foods,Geräuchertes Schweinekotelett,pluralName,Geräucherte Schweinekoteletts
+foods,geröstete Paprika,pluralName,geröstete Paprika
+foods,Geröstetes Sesamöl,pluralName,Geröstetes Sesamöl
+foods,getrocknete Steinpilze,pluralName,getrocknete Steinpilze
+foods,Getrocknetes Rindfleisch,pluralName,Getrocknetes Rindfleisch
+foods,giardiniera,pluralName,giardiniera
+foods,Ginger Ale,pluralName,Ginger Ale
+foods,Glutenfreier Pizzateig,pluralName,Glutenfreier Pizzateig
+foods,Glycerin,pluralName,Glycerin
+foods,gochujang,pluralName,gochujang
+foods,Golender Zucker,pluralName,Golender Zucker
+foods,Granatapfelsaft,pluralName,Granatapfelsaft
+foods,Grapefruitsaft,pluralName,Grapefruitsaft
+foods,Grappa,pluralName,Grappa
+foods,Grenadine,pluralName,Grenadine
+foods,griechischer Honigjoghurt,pluralName,griechischer Honigjoghurt
+foods,Grillenmehl,pluralName,Grillenmehl
+foods,Guacamole,pluralName,Guacamole
+foods,Guavensaft,pluralName,Guavensaft
+foods,guk ganjang,pluralName,guk ganjang
+foods,gula melaka,pluralName,gula melaka
+foods,Gänsefett,pluralName,Gänsefett
+foods,Gänseleber,pluralName,Gänseleber
+foods,Hagelzucker,pluralName,Hagelzucker
+foods,hara chana,pluralName,hara chana
+foods,Hartsalami,pluralName,Hartsalami
+foods,Haselnuss-Sirup,pluralName,Haselnuss-Sirup
+foods,Haselnusslikör,pluralName,Haselnusslikör
+foods,Haselnussmehl,pluralName,Haselnussmehl
+foods,Heidelbeer-Sirup,pluralName,Heidelbeer-Sirup
+foods,Heilbutt,pluralName,Heilbutte
+foods,heißer Honig,pluralName,heißer Honig
+foods,Hibiskus-Sirup,pluralName,Hibiskus-Sirup
+foods,Himbeer-Sirup,pluralName,Himbeer-Sirup
+foods,Himbeer-Vinaigrette,pluralName,Himbeer-Vinaigrette
+foods,Himbeerlikör,pluralName,Himbeerlikör
+foods,Himbeerlimonade,pluralName,Himbeerlimonade
+foods,Himbeermarmelade,pluralName,Himbeermarmelade
+foods,Himbeersauce,pluralName,Himbeersauce
+foods,Himbeersorbet,pluralName,Himbeersorbet
+foods,Holunderbeerensirup,pluralName,Holunderbeerensirup
+foods,Holunderblütensirup,pluralName,Holunderblütensirup
+foods,Holunderlikör,pluralName,Holunderlikör
+foods,Honig-Senf-Dressing,pluralName,Honig-Senf-Dressing
+foods,Honigessig,pluralName,Honigessig
+foods,hp sauce,pluralName,hp sauce
+foods,Hähnchen-Apfel-Wurst,pluralName,Hähnchen-Apfel-Würste
+foods,Hühnerknochenbrühe,pluralName,Hühnerknochenbrühe
+foods,Hühnernudelsuppe,pluralName,Hühnernudelsuppe
+foods,Hühnerrippe,pluralName,Hühnerrippen
+foods,Hühnersuppe,pluralName,Hühnersuppe
+foods,Hühnertaco-Gewürz,pluralName,Hühnertaco-Gewürz
+foods,Hühnerwurst,pluralName,Hühnerwurst
+foods,Ingwerbier,pluralName,Ingwerbier
+foods,Inulin,pluralName,Inulin
+foods,italienische Käsemischung,pluralName,italienische Käsemischung
+foods,Italienisches Dressing,pluralName,Italienisches Dressing
+foods,Japanisches Curry,pluralName,Japanisches Curry
+foods,Jasmintee,pluralName,Jasmintee
+foods,jello,pluralName,jello
+foods,jjolmyeon,pluralName,jjolmyeon
+foods,Joghurtdrink,pluralName,Joghurtdrink
+foods,Kaffee,pluralName,Kaffee
+foods,kala chana,pluralName,kala chana
+foods,Kala Namak Salz,pluralName,Kala Namak Salz
+foods,Kalbsbrühe,pluralName,Kalbsbrühe
+foods,Kalbsfond,pluralName,Kalbsfond
+foods,Kamillentee,pluralName,Kamillentee
+foods,Kanadischer Speck,pluralName,Kanadischer Speck
+foods,Kandierte Früchte,pluralName,Kandierte Früchte
+foods,Kandiszucker,pluralName,Kandiszucker
+foods,Kaper,pluralName,Kapern
+foods,Karamellsauce,pluralName,Karamellsauce
+foods,Karamellsirup,pluralName,Karamellsirup
+foods,karashi,pluralName,karashi
+foods,Karottensaft,pluralName,Karottensaft
+foods,Kartoffelbrot,pluralName,Kartoffelbrot
+foods,Kartoffelmehl,pluralName,Kartoffelmehl
+foods,kasha,pluralName,kasha
+foods,Kastanienpüree,pluralName,Kastanienpüree
+foods,kataifi,pluralName,kataifi
+foods,kañiwa,pluralName,kañiwa
+foods,kecap mani,pluralName,kecap mani
+foods,Keksteig,pluralName,Keksteig
+foods,khari boondi,pluralName,khari boondi
+foods,kirsch,pluralName,kirsch
+foods,Kirsch-Sirup,pluralName,Kirsch-Sirup
+foods,Kirschsaft,pluralName,Kirschsaft
+foods,Kirschwodka,pluralName,Kirschwodka
+foods,kleiner Salatkopf,pluralName,kleine Salatköpfe
+foods,Knoblauchbrot,pluralName,Knoblauchbrot
+foods,Knoblauchgranulat,pluralName,Knoblauchgranulat
+foods,Knoblauchmayonnaise,pluralName,Knoblauchmayonnaise
+foods,Knoblauchöl,pluralName,Knoblauchöl
+foods,Knochenbrühe,pluralName,Knochenbrühe
+foods,Kokos-Butter,pluralName,Kokos-Butter
+foods,Kokoscreme,pluralName,Kokoscreme
+foods,Kokosessig,pluralName,Kokosessig
+foods,Kokosfett,pluralName,Kokosfett
+foods,Kokosnuss-Manna,pluralName,Kokosnuss-Manna
+foods,Kokosnuss-Sirup,pluralName,Kokosnuss-Sirup
+foods,Kokoswasser,pluralName,Kokoswasser
+foods,Kombucha,pluralName,Kombucha
+foods,kool aid,pluralName,kool aid
+foods,Kräuterbutter,pluralName,Kräuterbutter
+foods,Kräuterlikör,pluralName,Kräuterlikör
+foods,Kräutertee,pluralName,Kräutertee
+foods,Kuvertüre,pluralName,Kuvertüre
+foods,Käsedip,pluralName,Käsedip
+foods,Kürbisgewürz-Sirup,pluralName,Kürbisgewürz-Sirup
+foods,Lachsroge,pluralName,Lachsroge
+foods,Lakritze,pluralName,Lakritze
+foods,Lammbrühe,pluralName,Lammbrühe
+foods,Lammfond,pluralName,Lammfond
+foods,Lammlende,pluralName,Lammlende
+foods,Lammschulter,pluralName,Lammschulter
+foods,lapsang souchong,pluralName,lapsang souchong
+foods,Lavendel-Sirup,pluralName,Lavendel-Sirup
+foods,Lebensmittelfarbstoff,pluralName,Lebensmittelfarbstoff
+foods,Leberwurst,pluralName,Leberwurst
+foods,Lebkuchen-Gewürz,pluralName,Lebkuchen-Gewürz
+foods,Lein,pluralName,Lein
+foods,Limettencreme,pluralName,Limettencreme
+foods,Limonade,pluralName,Limonade
+foods,Limoncello,pluralName,Limoncello
+foods,Linsensuppe,pluralName,Linsensuppe
+foods,Lucumapulver,pluralName,Lucumapulver
+foods,Luzerne,pluralName,Luzerne
+foods,Macadamiaöl,pluralName,Macadamiaöl
+foods,macapuno,pluralName,macapuno
+foods,Maggi,pluralName,Maggi
+foods,Maisbrot,pluralName,Maisbrot
+foods,Maismehl,pluralName,Maismehl
+foods,Maissirup,pluralName,Maissirup
+foods,Maistrüffel,pluralName,Maistrüffel
+foods,Maltodextrin,pluralName,Maltodextrin
+foods,Manchego-Käse,pluralName,Manchego-Käse
+foods,Mandarinensaft,pluralName,Mandarinensaft
+foods,Mandelblättchen1,pluralName,Mandelblättchen1
+foods,Mandelcreme,pluralName,Mandelcreme
+foods,Mandelmilchjoghurt,pluralName,Mandelmilchjoghurt
+foods,Mango Sirup,pluralName,Mango Sirup
+foods,Mangochutney,pluralName,Mangochutney
+foods,Mangosaft,pluralName,Mangosaft
+foods,Manuka-Honig,pluralName,Manuka-Honig
+foods,maqui,pluralName,maqui
+foods,Maracuja-Creme,pluralName,Maracuja-Creme
+foods,maraschino,pluralName,maraschino
+foods,Marzipan,pluralName,Marzipan
+foods,masa harina,pluralName,masa harina
+foods,matzo farfel,pluralName,matzo farfel
+foods,matzo farfel,pluralName,matzo farfel
+foods,Meeresfrüchte-Gewürz,pluralName,Meeresfrüchte-Gewürz
+foods,Meerrettichsauce,pluralName,Meerrettichsauce
+foods,Melonenlikör,pluralName,Melonenlikör
+foods,mentsuyu,pluralName,mentsuyu
+foods,Mettwurst,pluralName,Mettwürste
+foods,mexikanische Käsemischung,pluralName,mexikanische Käsemischung
+foods,Mexikanisches Gewürz,pluralName,Mexikanisches Gewürz
+foods,Mezcal,pluralName,Mezcal
+foods,Milchcreme,pluralName,Milchcreme
+foods,milchfreies Eis,pluralName,milchfreies Eis
+foods,Mincemeat,pluralName,Mincemeat
+foods,minestrone,pluralName,minestrone
+foods,misua,pluralName,misua
+foods,Mohndressing,pluralName,Mohndressing
+foods,Mortadella,pluralName,Mortadella
+foods,mountain dew,pluralName,mountain dew
+foods,Muffin Backmischung,pluralName,Muffin Backmischung
+foods,Muschelbrühe,pluralName,Muschelbrühe
+foods,natto,pluralName,natto
+foods,Nudelsauce,pluralName,Nudelsauce
+foods,Nuoc Cham,pluralName,Nuoc Cham
+foods,Nussmus,pluralName,Nussmus
+foods,Orangencreme,pluralName,Orangencreme
+foods,Orgeat,pluralName,Orgeat
+foods,palmini,pluralName,palmini
+foods,Palmöl,pluralName,Palmöl
+foods,panang curry,pluralName,panang curry
+foods,Pancetta,pluralName,Pancetta
+foods,Panela,pluralName,Panela
+foods,Pangasius,pluralName,Pangasius
+foods,Passionsfruchtsaft,pluralName,Passionsfruchtsaft
+foods,pati,pluralName,pati
+foods,pav bhaji masala,pluralName,pav bhaji masala
+foods,Peccorino,pluralName,Peccorino
+foods,Pektin,pluralName,Pektin
+foods,Peperoni,pluralName,Peperoni
+foods,Pepsi,pluralName,Pepsi
+foods,peri peri,pluralName,peri peri
+foods,Pesto,pluralName,Pesto
+foods,petai,pluralName,petai
+foods,Pfannkuchen-Sirup,pluralName,Pfannkuchen-Sirup
+foods,Pfefferminz-Sirup,pluralName,Pfefferminz-Sirup
+foods,Pfefferminzlikör,pluralName,Pfefferminzlikör
+foods,Pfefferminztee,pluralName,Pfefferminztee
+foods,Pfirsichlikör,pluralName,Pfirsichlikör
+foods,Pfirsichsaft,pluralName,Pfirsichsaft
+foods,pflanzlicher Joghurt,pluralName,pflanzlicher Joghurt
+foods,pflanzliches Fett,pluralName,pflanzliches Fett
+foods,Pflaumensauce,pluralName,Pflaumensauce
+foods,Pflaumenwein,pluralName,Pflaumenwein
+foods,pickapeppa sauce,pluralName,pickapeppa sauce
+foods,Pilz-Gewürz,pluralName,Pilz-Gewürz
+foods,Pilzbrühe,pluralName,Pilzbrühe
+foods,pisco,pluralName,pisco
+foods,Pizza Gewürz,pluralName,Pizza Gewürz
+foods,Pizzamehl,pluralName,Pizzamehl
+foods,Pizzateig,pluralName,Pizzateig
+foods,Plunderteig,pluralName,Plunderteig
+foods,poha,pluralName,poha
+foods,ponzu,pluralName,ponzu
+foods,Popcorn-Gewürz,pluralName,Popcorn-Gewürz
+foods,Popcornmais,pluralName,Popcornmais
+foods,Portwein,pluralName,Portwein
+foods,Preiselbeer-Sirup,pluralName,Preiselbeer-Sirup
+foods,Proteingetränk,pluralName,Proteingetränk
+foods,Psrmesan,pluralName,Psrmesan
+foods,pumpernickel,pluralName,pumpernickel
+foods,Putenbrust,pluralName,Putenbrust
+foods,Putenbrühe,pluralName,Putenbrühe
+foods,Putenfond,pluralName,Putenfond
+foods,Putenwurst,pluralName,Putenwurst
+foods,Pökelsalz,pluralName,Pökelsalz
+foods,Ranch-Dressing,pluralName,Ranch-Dressing
+foods,Ras el hanout,pluralName,Ras el hanout
+foods,Regenbogenforelle,pluralName,Regenbogenforellen
+foods,Reiscreme,pluralName,Reiscreme
+foods,Reismalz-Sirup,pluralName,Reismalz-Sirup
+foods,Reiswein,pluralName,Reiswein
+foods,Reisweinessig,pluralName,Reisweinessig
+foods,rhum agricole,pluralName,rhum agricole
+foods,rice-a-roni,pluralName,rice-a-roni
+foods,Rinderbrust,pluralName,Rinderbrust
+foods,Rinderfett,pluralName,Rinderfett
+foods,Rinderschulter,pluralName,Rinderschulter
+foods,Rippe nach Landhausart,pluralName,Rippen nach Landhausart
+foods,roasted red pepper hummu,pluralName,roasted red pepper hummu
+foods,Rosmarinsirup,pluralName,Rosmarinsirup
+foods,Roséwein,pluralName,Roséwein
+foods,Rote Misopaste,pluralName,Rote Misopaste
+foods,Rote Thai-Currypaste,pluralName,Rote Thai-Currypaste
+foods,Roter Kochwein,pluralName,Roter Kochwein
+foods,Rotwein-Vinaigrette,pluralName,Rotwein-Vinaigrette
+foods,Räucherfisch,pluralName,Räucherfisch
+foods,Rösti,pluralName,Rösti
+foods,sake,pluralName,sake
+foods,Salami,pluralName,Salami
+foods,Salsa,pluralName,Salsa
+foods,salsa lizano,pluralName,salsa lizano
+foods,salsa verde,pluralName,salsa verde
+foods,salzfreies Gewürz,pluralName,salzfreies Gewürz
+foods,sambal,pluralName,sambal
+foods,Sangria,pluralName,Sangria
+foods,Sapote,pluralName,Sapoten
+foods,Schafmilchjoghurt,pluralName,Schafmilchjoghurt
+foods,Scharfe italienische Wurst,pluralName,Scharfe italienische Würste
+foods,scharfe Sauce,pluralName,scharfe Sauce
+foods,scharfes Curry,pluralName,scharfes Curry
+foods,Scheiblettenkäse,pluralName,Scheiblettenkäse
+foods,Schinkenbrühe,pluralName,Schinkenbrühe
+foods,schnapp,pluralName,schnapp
+foods,Schnittsalat,pluralName,Schnittsalat
+foods,Schokolade,pluralName,Schokolade
+foods,Schokoladenglasur,pluralName,Schokoladenglasur
+foods,Schokoladenkuchen-Mischung,pluralName,Schokoladenkuchen-Mischung
+foods,Schokoladensirup,pluralName,Schokoladensirup
+foods,Schokopudding,pluralName,Schokopudding
+foods,Schwarzer Pilz,pluralName,Schwarze Pilze
+foods,Schwarzer Trüffel,pluralName,Schwarzer Trüffel
+foods,Schwarzer Zucker,pluralName,Schwarzer Zucker
+foods,Schweine-Schulter,pluralName,Schweine-Schulter
+foods,Schweinefilet,pluralName,Schweinefilet
+foods,Schweinefond,pluralName,Schweinefond
+foods,Schweinenbraten,pluralName,Schweinenbraten
+foods,Schweinenbrühe,pluralName,Schweinenbrühe
+foods,Schweineschulter,pluralName,Schweineschulter
+foods,Sekt Rosé,pluralName,Sekt Rosé
+foods,Senfsauce,pluralName,Senfsauce
+foods,Sepiatinte,pluralName,Sepiatinte
+foods,Sesamdressing,pluralName,Sesamdressing
+foods,sev,pluralName,sev
+foods,Sherry,pluralName,Sherry
+foods,Sherryessig,pluralName,Sherryessig
+foods,shichimi togarashi,pluralName,shichimi togarashi
+foods,Sodawasser,pluralName,Sodawasser
+foods,sofrito,pluralName,sofrito
+foods,Soja-Quark,pluralName,Soja-Quark
+foods,sojafreie Butter,pluralName,sojafreie Butter
+foods,Sojajoghurt,pluralName,Sojajoghurt
+foods,Sorbet,pluralName,Sorbet
+foods,Sorghum-Sirup,pluralName,Sorghum-Sirup
+foods,sour mix,pluralName,sour mix
+foods,Spaghetti Kürbis,pluralName,Spaghetti Kürbisse
+foods,spam,pluralName,spam
+foods,Speckstück,pluralName,Speckstücke
+foods,spirulina,pluralName,spirulina
+foods,sprite,pluralName,sprite
+foods,ssamjang,pluralName,ssamjang
+foods,Steak Spitze,pluralName,Steak Spitze
+foods,Steaksauce,pluralName,Steaksauce
+foods,Stevia,pluralName,Stevia
+foods,sweet'n low,pluralName,sweet'n low
+foods,Szechuan-Sauce,pluralName,Szechuan-Sauce
+foods,süße Bohnenpaste,pluralName,süße Bohnenpaste
+foods,Süße italienische Wurst,pluralName,Süße italienische Würste
+foods,Süßsaure Sauce,pluralName,Süßsaure Sauce
+foods,Taco-Gewürz,pluralName,Taco-Gewürz
+foods,tamari,pluralName,tamari
+foods,Tandoori-Mayonnaise,pluralName,Tandoori-Mayonnaise
+foods,tapenade,pluralName,tapenade
+foods,Tapioka-Stärke,pluralName,Tapioka-Stärke
+foods,tarama,pluralName,tarama
+foods,taucheo,pluralName,taucheo
+foods,Tee,pluralName,Tee
+foods,teff,pluralName,teff
+foods,Tequila,pluralName,Tequila
+foods,Teriyaki Marinade,pluralName,Teriyaki Marinade
+foods,texturiertes pflanzliches Protein,pluralName,texturiertes pflanzliches Protein
+foods,Thai-Tee,pluralName,Thai-Tee
+foods,THC,pluralName,THC
+foods,Thunfischbauch,pluralName,Thunfischbauch
+foods,Tilapia,pluralName,Tilapien
+foods,togarashi,pluralName,togarashi
+foods,Tom Yum Paste,pluralName,Tom Yum Paste
+foods,Tomatenpesto,pluralName,Tomatenpesto
+foods,Tomatensauce,pluralName,Tomatensauce
+foods,Tonic,pluralName,Tonic
+foods,Tortellini,pluralName,Tortellini
+foods,trahana,pluralName,trahana
+foods,Traubensaft,pluralName,Traubensaft
+foods,Trockenfisch,pluralName,Trockenfisch
+foods,Trockenhefe,pluralName,Trockenhefe
+foods,trottole,pluralName,trottole
+foods,Truthahn-Bratensauce,pluralName,Truthahn-Bratensauce
+foods,Trüffelhonig,pluralName,Trüffelhonig
+foods,umeboshi,pluralName,umeboshi
+foods,v8 juice,pluralName,v8 juice
+foods,Vanille Extrakt,pluralName,Vanille Extrakt
+foods,Vanillesirup,pluralName,Vanillesirup
+foods,Vegane Fischsoße,pluralName,Vegane Fischsoße
+foods,Vegane Ma­yon­nai­se,pluralName,Vegane Ma­yon­nai­se
+foods,Vegane Soße,pluralName,Vegane Soße
+foods,vegane Starterkultur,pluralName,vegane Starterkulturen
+foods,Vegane Worcestershiresauce,pluralName,Vegane Worcestershiresauce
+foods,Veganer Feta,pluralName,Veganer Feta
+foods,Veganer Mozzarella,pluralName,Veganer Mozzarella
+foods,Veganes Burger-Patty,pluralName,Vegane Burger-Patties
+foods,Veganes Hähnchen,pluralName,Veganes Hähnchen
+foods,Veganes Nutella,pluralName,Veganes Nutella
+foods,Veganes Proteinpulver,pluralName,Veganes Proteinpulver
+foods,Veganes Tsatsiki,pluralName,Veganes Tsatsiki
+foods,Vinaigrette,pluralName,Vinaigrette
+foods,Vital Weizengluten,pluralName,Vital Weizengluten
+foods,vitamin c,pluralName,vitamin c
+foods,Vitamin D,pluralName,Vitamin D
+foods,vitamin e,pluralName,vitamin e
+foods,Wassermelonensaft,pluralName,Wassermelonensaft
+foods,Weetabix,pluralName,Weetabix
+foods,Weiße Backschokolade,pluralName,Weiße Backschokolade
+foods,Weiße Schokoladensauce,pluralName,Weiße Schokoladensauce
+foods,Weißer Kochwein,pluralName,Weißer Kochwein
+foods,Weißer Portwein,pluralName,Weißer Portwein
+foods,Weißer Rum,pluralName,Weißer Rum
+foods,Weißer Traubensaft,pluralName,Weißer Traubensaft
+foods,Weißer Trüffel,pluralName,Weißer Trüffel
+foods,Weißfisch,pluralName,Weißfische
+foods,Whisky,pluralName,Whisky
+foods,Wild,pluralName,Wild
+foods,Wildbret,pluralName,Wildbret
+foods,Wodka,pluralName,Wodka
+foods,yuzu kosho,pluralName,yuzu kosho
+foods,Zartbitterschokolade,pluralName,Zartbitterschokolade
+foods,Zimt-Zucker-Butter-Aufstrich,pluralName,Zimt-Zucker-Butter-Aufstrich
+foods,Zimtzucker,pluralName,Zimtzucker
+foods,Zitronat,pluralName,Zitronat
+foods,Zitronen & Pfeffer Gewürz,pluralName,Zitronen & Pfeffer Gewürz
+foods,Zitronencreme,pluralName,Zitronencreme
+foods,Zitronenkonzentrat,pluralName,Zitronenkonzentrat
+foods,Zuckerrohr-Sirup,pluralName,Zuckerrohr-Sirup
+foods,Zuckerrübensirup,pluralName,Zuckerrübensirup
+foods,Zuckersirup,pluralName,Zuckersirup
+foods,zwieback,pluralName,zwieback
+foods,Zwiebelkonfitüre,pluralName,Zwiebelkonfitüre
+foods,Zwiebelsuppe,pluralName,Zwiebelsuppe
+foods,Karotte,name,Karotten
+foods,Kartoffel,name,Kartoffeln
+foods,Röstzwiebel,name,Röstzwiebeln
+foods,Süßkartoffel,name,Süßkartoffeln
+foods,Kirschtomate,name,Kirschtomaten
+foods,rote Chilischoten,name,rote Chilischote
+foods,rote Chilischote,pluralName,rote Chilischoten
+foods,Salatgurke,name,Salatgurken
+foods,Salatgurken,pluralName,Salatgurken
+foods,dicke Möhre,name,dicke Möhren
+foods,dicke Möhren,pluralName,dicke Möhren
+foods,Garnele,name,Garnelen
+foods,Kräuterseitling,name,Kräuterseitlinge
+foods,Möhren,name,Möhre
+foods,Möhre,pluralName,Möhren
+foods,Rote Beete,name,Rote Beeten
+foods,Rote Beeten,pluralName,Rote Beeten
+foods,Wassermelone,name,Wassermelonen
+foods,Basilikumblätter,name,Basilikumblatt
+foods,Basilikumblatt,pluralName,Basilikumblätter
+foods,Champignon,name,Champignons
+foods,Erbse,name,Erbsen
+foods,Geröstete Erdnuss,name,Geröstete Erdnüsse
+foods,Hokkaidokürbis,name,Hokkaidokürbisse
+foods,Hokkaidokürbisse,pluralName,Hokkaidokürbisse
+foods,Hähnchenkeulen,name,Hähnchenkeule
+foods,Hähnchenkeule,pluralName,Hähnchenkeulen
+foods,Mungobohnensprosse,name,Mungobohnensprossen
+foods,Pistazie,name,Pistazien
+foods,Rollmöpse,name,Rollmops
+foods,Rollmops,pluralName,Rollmöpse
+foods,Salbeiblätter,name,Salbeiblatt
+foods,Salbeiblatt,pluralName,Salbeiblätter
+foods,Salsiccia-Würste,name,Salsiccia-Wurst
+foods,Salsiccia-Wurst,pluralName,Salsiccia-Würste
+foods,Austernpilz,name,Austernpilze
+foods,Bio-Orangen,name,Bio-Orange
+foods,Bio-Orange,pluralName,Bio-Orangen
+foods,Bismarckheringsfilets,name,Bismarckheringsfilet
+foods,Bismarckheringsfilet,pluralName,Bismarckheringsfilets
+foods,Cashew,name,Cashews
+foods,Cocktailtomaten,name,Cocktailtomate
+foods,Cocktailtomate,pluralName,Cocktailtomaten
+foods,dicke Grill-Schweinebauchscheiben,name,dicke Grill-Schweinebauchscheibe
+foods,dicke Grill-Schweinebauchscheibe,pluralName,dicke Grill-Schweinebauchscheibe
+foods,Doppelmatjes-Filets,name,Doppelmatjes-Filet
+foods,Doppelmatjes-Filet,pluralName,Doppelmatjes-Filets
+foods,Dörrpflaumen,name,Dörrpflaume
+foods,Dörrpflaume,pluralName,Dörrpflaumen
+foods,Erdbeere,name,Erdbeeren
+foods,Erdnuss,name,Erdnüsse
+foods,frische Aprikosen,name,frische Aprikose
+foods,frische Aprikose,pluralName,frische Aprikosen
+foods,frische Feigen,name,frische Feige
+foods,frische Feige,pluralName,frische Feigen
+foods,frische grobe Bratwurst,name,frische grobe Bratwürste
+foods,frische grobe Bratwürste,pluralName,frische grobe Bratwürste
+foods,geräucherte getrocknete Birnen,name,geräucherte getrocknete Birne
+foods,geräucherte getrocknete Birne,pluralName,geräucherte getrocknete Birnen
+foods,Gewürzgurken,name,Gewürzgurke
+foods,Gewürzgurke,pluralName,Gewürzgurken
+foods,Grapefruitsegmente,name,Grapefruitsegment
+foods,Grapefruitsegment,pluralName,Grapefruitsegmente
+foods,Grüne Bohne,name,Grüne Bohnen
+foods,Gurke,name,Gurken
+foods,Himbeere,name,Himbeeren
+foods,Hühnerbrüste,name,Hühnerbrust
+foods,Hühnerbrust,pluralName,Hühnerbrüste
+foods,Kapernäpfel,name,Kapernapfel
+foods,Kapernapfel,pluralName,Kapernäpfel
+foods,Kardamomkapseln,name,Kardamomkapsel
+foods,Kardamomkapsel,pluralName,Kardamomkapseln
+foods,Kichererbse,name,Kichererbsen
+foods,Kidneybohne,name,Kidneybohnen
+foods,kleine Schalotten,name,kleine Schalotte
+foods,kleine Schalotte,pluralName,kleine Schalotten
+foods,Linse,name,Linsen
+foods,Mandel,name,Mandeln
+foods,Mangoldblätter,name,Mangoldblatt
+foods,Mangoldblatt,pluralName,Mangoldblätter
+foods,Mini-Fladenbrote,name,Mini-Fladenbrot
+foods,Mini-Fladenbrot,pluralName,Mini-Fladenbrote
+foods,mittelgroße Kartoffeln,name,mittelgroße Kartoffel
+foods,mittelgroße Kartoffel,pluralName,mittelgroße Kartoffeln
+foods,mittlere ovale Auberginen,name,mittlere ovale Aubergine
+foods,mittlere ovale Aubergine,pluralName,mittlere ovale Auberginen
+foods,Muschel,name,Muscheln
+foods,Pellkartoffel,name,Pellkartoffeln
+foods,Pellkartoffeln,pluralName,Pellkartoffeln
+foods,Peperoncini,name,Peperoncino
+foods,Peperoncino,pluralName,Peperoncini
+foods,Rosine,name,Rosinen
+foods,Rote Linse,name,Rote Linsen
+foods,Safranfaden,name,Safranfäden
+foods,Senfsaat,name,Senfsaaten
+foods,Senfsaaten,pluralName,Senfsaaten
+foods,Soba-Nudel,name,Soba-Nudeln
+foods,Sonnenblumenkern,name,Sonnenblumenkerne
+foods,Tilapia-Filets,name,Tilapia-Filet
+foods,Tilapia-Filet,pluralName,Tilapia-Filets
+foods,Tortilla-Wraps,name,Tortilla-Wrap
+foods,Tortilla-Wrap,pluralName,Tortilla-Wraps
+foods,Udon Nudel,name,Udon Nudeln
+foods,Aleppo Chili,name,Aleppo Chilis
+foods,Apfelbeere,name,Apfelbeeren
+foods,Apfelchip,name,Apfelchips
+foods,Aprikosenkern,name,Aprikosenkerne
+foods,Açai-Beere,name,Açai-Beeren
+foods,Baby-Karotte,name,Baby-Karotten
+foods,Bananenchip,name,Bananenchips
+foods,Baru-Nuss,name,Baru-Nüsse
+foods,Beerenmischung,name,Beerenmischungen
+foods,Berberitze,name,Berberitzen
+foods,biscotti,name,biscotto
+foods,biscotto,pluralName,biscotti
+foods,Bohnensprosse,name,Bohnensprossen
+foods,Boysenbeere,name,Boysenbeeren
+foods,Brombeere,name,Brombeeren
+foods,Cannellini-Bohne,name,Cannellini-Bohnen
+foods,Cranberry,name,Cranberrys
+foods,Cranberrys,pluralName,Cranberrys
+foods,Eingelegte Jalapeño,name,Eingelegte Jalapeños
+foods,Erbsenspross,name,Erbsensprossen
+foods,Erdmandel,name,Erdmandeln
+foods,Feuerbohne,name,Feuerbohnen
+foods,fines herbe,name,fines herbes
+foods,flageolet,name,flageolets
+foods,fudge,name,Fudge
+foods,Fudge,pluralName,Fudge
+foods,gefriergetrocknete Beere,name,gefriergetrocknete Beeren
+foods,Gefriergetrocknete Erdbeere,name,Gefriergetrocknete Erdbeeren
+foods,Gefriergetrocknete Heidelbeere,name,Gefriergetrocknete Heidelbeeren
+foods,Gefriergetrocknete Himbeere,name,Gefriergetrocknete Himbeeren
+foods,gehackte Nuss,name,gehackte Nüsse
+foods,Geräucherte Makrelen,name,Geräucherte Makrele
+foods,Geräucherte Makrele,pluralName,Geräucherte Makrelen
+foods,geröstete Nuss,name,geröstete Nüsse
+foods,getrocknete Beere,name,getrocknete Beeren
+foods,Getrocknete Cranberry,name,Getrocknete Cranberries
+foods,Getrocknete Erbse,name,Getrocknete Erbsen
+foods,Getrocknete Heidelbeere,name,Getrocknete Heidelbeeren
+foods,Getrocknete Holunderbeere,name,Getrocknete Holunderbeeren
+foods,Getrocknete Kirsche,name,Getrocknete Kirschen
+foods,Getrocknete Mango,name,Getrocknete Mangos
+foods,gigante,name,gigantes
+foods,Ginkgonuss,name,Ginkgonüsse
+foods,Glutenfreie Nudel,name,Glutenfreie Nudeln
+foods,Goji-Beere,name,Goji-Beeren
+foods,große Karotten,name,große Karotte
+foods,große Karotte,pluralName,große Karotten
+foods,Grüne Linse,name,Grüne Linsen
+foods,Haferflocke,name,Haferflocken
+foods,Hagebutte,name,Hagebutten
+foods,Hanfherz,name,Hanfherzen
+foods,Haselnuss,name,Haselnüsse
+foods,Haskap-Beere,name,Haskap-Beeren
+foods,Heidelbeere,name,Heidelbeeren
+foods,Helmbohne,name,Helmbohnen
+foods,hilopite,name,hilopites
+foods,Holunderbeere,name,Holunderbeeren
+foods,honiggeröstete Erdnuss,name,honiggeröstete Erdnüsse
+foods,honiggeröstete Mandel,name,honiggeröstete Mandeln
+foods,honiggeröstete Pekannuss,name,honiggeröstete Pekannüsse
+foods,Indische Stachelbeere,name,Indische Stachelbeeren
+foods,irish cream,name,Irish cream
+foods,Irish cream,pluralName,Irish cream
+foods,Johannisbeere,name,Johannisbeeren
+foods,Kastanie,name,Kastanien
+foods,Kemiri-Nuss,name,Kemiri-Nüsse
+foods,Kichererbsensprosse,name,Kichererbsensprossen
+foods,Kirsche,name,Kirschen
+foods,Knoblauchflocke,name,Knoblauchflocken
+foods,Kokosraspel,name,Kokosraspeln
+foods,Kumquat,name,Kumquats
+foods,kurze Nudel,name,kurze Nudeln
+foods,Kürbiskern,name,Kürbiskerne
+foods,Linsensprosse,name,Linsensprossen
+foods,Litschi,name,Litschis
+foods,Loganbeere,name,Loganbeeren
+foods,Loganbeeren,pluralName,Loganbeeren
+foods,Macadamianuss,name,Macadamianüsse
+foods,Mahonie,name,Mahonien
+foods,Mandelstift,name,Mandelstifte
+foods,Manicotto,name,Manicotti
+foods,maraschino Kirsche,name,maraschino Kirschen
+foods,Maulbeere,name,Maulbeeren
+foods,Mie-Nudel,name,Mie-Nudeln
+foods,mittelgroße Tomaten,name,mittelgroße Tomate
+foods,mittelgroße Tomate,pluralName,mittelgroße Tomaten
+foods,Moltebeere,name,Moltebeeren
+foods,Mombinpflaumen,name,Mombinpflaume
+foods,Mombinpflaume,pluralName,Mombinpflaumen
+foods,Muschelnudel,name,Muschelnudeln
+foods,Nudel,name,Nudeln
+foods,Pappardella,name,Pappardelle
+foods,Paranuss,name,Paranüsse
+foods,Pekannuss,name,Pekannüsse
+foods,Perlzwiebel,name,Perlzwiebeln
+foods,Pfefferkorn,name,Pfefferkörner
+foods,Preiselbeere,name,Preiselbeeren
+foods,radiatore,name,radiatori
+foods,radiatori,pluralName,radiatori
+foods,Ramen-Nudel,name,Ramen-Nudeln
+foods,Reisnudel,name,Reisnudeln
+foods,rosa Pfefferkorn,name,rosa Pfefferkörner
+foods,Rote Bohne,name,Rote Bohnen
+foods,Rote Bohnen,pluralName,Rote Bohnen
+foods,Saskatoon-Beere,name,Saskatoon-Beeren
+foods,Sauerkirsche,name,Sauerkirschen
+foods,Schlehe,name,Schlehen
+foods,Schokoladen-Chip,name,Schokoladen-Chips
+foods,Schälerbse,name,Schälerbsen
+foods,Sesamkorn,name,Sesamkörner
+foods,Sesamkörner,pluralName,Sesamkörner
+foods,Sojaflocke,name,Sojaflocken
+foods,Sonnenblumensprosse,name,Sonnenblumensprossen
+foods,Sonnengetrocknete Tomate,name,Sonnengetrocknete Tomaten
+foods,Stachelbeere,name,Stachelbeeren
+foods,Suppennudel,name,Suppennudeln
+foods,Süßkartoffelnudel,name,Süßkartoffelnudeln
+foods,Thai Reisnudel,name,Thai Reisnudeln
+foods,Trockenfrucht,name,Trockenfrüchte
+foods,Trockenpflaume,name,Trockenpflaumen
+foods,Wassermelonen-Kern,name,Wassermelonen-Kerne
+foods,Weintraube,name,Weintrauben
+foods,Weiße Erbse,name,Weiße Erbsen
+foods,Zimt-Backchip,name,Zimt-Backchips
+foods,Zucchini Nudel,name,Zucchini Nudeln
+foods,Zwiebelflocke,name,Zwiebelflocken
+foods,Hot Dog Buns,name,Hotdog-Brötchen
+foods,Hotdog-Brötchen,pluralName,Hotdog-Brötchen
+foods,bread crumb,name,Paniermehl
+foods,dill pickle,name,Dillgurke
+foods,Dillgurke,pluralName,Dillgurke
+foods,fresh dill,name,frischer Dill
+foods,frischer Dill,pluralName,frischer Dill
+foods,kalamata olive,name,Kalamata-Olive
+foods,Kalamata-Olive,pluralName,Kalamata-Oliven
+foods,mozzarella cheese,name,Mozzarella-Käse
+foods,Mozzarella-Käse,pluralName,Mozzarella-Käse
+foods,Red pepper flakes /,name,Chiliflocken /
+foods,Chiliflocken /,pluralName,Chiliflocken /
+foods,sweet chilli sauce,name,Süße Chilisauce
+foods,Süße Chilisauce,pluralName,Süße Chilisauce
+foods,acai berry juice,name,Açaíbeerensaft
+foods,Açaíbeerensaft,pluralName,Açaíbeerensaft
+foods,acai powder,name,Acai-Pulver
+foods,Acai-Pulver,pluralName,Acai-Pulver
+foods,achiote oil,name,Achioteöl
+foods,Achioteöl,pluralName,Achioteöl
+foods,achiote paste,name,Achiote-Paste
+foods,Achiote-Paste,pluralName,Achiote-Paste
+foods,activated charcoal,name,Aktivkohle
+foods,Aktivkohle,pluralName,Aktivkohle
+foods,adobo seasoning,name,Adobo-Gewürz
+foods,Adobo-Gewürz,pluralName,Adobo-Gewürz
+foods,alfredo sauce,name,Alfredo-Sauce
+foods,Alfredo-Sauce,pluralName,Alfredo-Sauce
+foods,almond cookie,name,Mandelkeks
+foods,Mandelkeks,pluralName,Mandelkekse
+foods,almond extract,name,Mandelextrakt
+foods,Mandelextrakt,pluralName,Mandelextrakt
+foods,almond flour tortilla,name,Mandelmehl-Tortilla
+foods,Mandelmehl-Tortilla,pluralName,Mandelmehl-Tortillas
+foods,aloe vera juice,name,Aloe-vera-Saft
+foods,Aloe-vera-Saft,pluralName,Aloe-vera-Saft
+foods,amaranth flake,name,Amaranthflocken
+foods,Amaranthflocken,pluralName,Amaranthflocken
+foods,Amberjack,name,Bernsteinmakrele
+foods,Bernsteinmakrele,pluralName,Bernsteinmakrelen
+foods,anchovy paste,name,Sardellenpaste
+foods,Sardellenpaste,pluralName,Sardellenpaste
+foods,anchovy stock,name,Sardellenfond
+foods,Sardellenfond,pluralName,Sardellenfond
+foods,angel food cake,name,Engelskuchen
+foods,Engelskuchen,pluralName,Engelskuchen
+foods,anise extract,name,Anisextrakt
+foods,Anisextrakt,pluralName,Anisextrakt
+foods,apple brandy,name,Apfelbrand
+foods,Apfelbrand,pluralName,Apfelbrand
+foods,apple butter,name,Apfelbutter
+foods,Apfelbutter,pluralName,Apfelbutter
+foods,apple jelly,name,Apfelgelee
+foods,Apfelgelee,pluralName,Apfelgelee
+foods,apple liqueur,name,Apfellikör
+foods,Apfellikör,pluralName,Apfellikör
+foods,apricot brandy,name,Aprikosenbrand
+foods,Aprikosenbrand,pluralName,Aprikosenbrand
+foods,arabic bread,name,arabisches Fladenbrot
+foods,arabisches Fladenbrot,pluralName,arabisches Fladenbrot
+foods,argan oil,name,Arganöl
+foods,Arganöl,pluralName,Arganöl
+foods,arrowroot flour,name,Pfeilwurzelmehl
+foods,Pfeilwurzelmehl,pluralName,Pfeilwurzelmehl
+foods,artichoke dip,name,Artischockendip
+foods,Artischockendip,pluralName,Artischockendip
+foods,au jus mix,name,Au-jus-Mischung
+foods,Au-jus-Mischung,pluralName,Au-jus-Mischung
+foods,avocado oil mayonnaise,name,Avocadoöl-Mayonnaise
+foods,Avocadoöl-Mayonnaise,pluralName,Avocadoöl-Mayonnaise
+foods,avocado-lime dressing,name,Avocado-Limetten-Dressing
+foods,Avocado-Limetten-Dressing,pluralName,Avocado-Limetten-Dressing
+foods,bacon grease,name,Speckfett
+foods,Speckfett,pluralName,Speckfett
+foods,bacon jam,name,Speckmarmelade
+foods,Speckmarmelade,pluralName,Speckmarmelade
+foods,bagel seasoning,name,Bagel-Gewürz
+foods,Bagel-Gewürz,pluralName,Bagel-Gewürz
+foods,baked bean,name,gebackene Bohnen
+foods,gebackene Bohnen,pluralName,gebackene Bohnen
+foods,baking chip,name,Backchips
+foods,Backchips,pluralName,Backchips
+foods,baking mix,name,Backmischung
+foods,Backmischung,pluralName,Backmischung
+foods,balsamic glaze,name,Balsamico-Creme
+foods,Balsamico-Creme,pluralName,Balsamico-Creme
+foods,balsamic vinaigrette,name,Balsamico-Vinaigrette
+foods,Balsamico-Vinaigrette,pluralName,Balsamico-Vinaigrette
+foods,bamboo rice,name,Bambusreis
+foods,Bambusreis,pluralName,Bambusreis
+foods,bamboo shoot,name,Bambussprossen
+foods,Bambussprossen,pluralName,Bambussprossen
+foods,banana extract,name,Bananenextrakt
+foods,Bananenextrakt,pluralName,Bananenextrakt
+foods,banana ketchup,name,Bananenketchup
+foods,Bananenketchup,pluralName,Bananenketchup
+foods,banana pudding,name,Bananenpudding
+foods,Bananenpudding,pluralName,Bananenpudding
+foods,bao bun,name,Bao-Brötchen
+foods,Bao-Brötchen,pluralName,Bao-Brötchen
+foods,barbecue seasoning,name,Barbecue-Gewürz
+foods,Barbecue-Gewürz,pluralName,Barbecue-Gewürz
+foods,barley gras,name,Gerstengras
+foods,Gerstengras,pluralName,Gerstengras
+foods,basil oil,name,Basilikumöl
+foods,Basilikumöl,pluralName,Basilikumöl
+foods,bean dip,name,Bohnendip
+foods,Bohnendip,pluralName,Bohnendip
+foods,bean pasta,name,Bohnenpasta
+foods,Bohnenpasta,pluralName,Bohnenpasta
+foods,bean sheet,name,Bohnenblatt
+foods,Bohnenblatt,pluralName,Bohnenblätter
+foods,bean soup mix,name,Bohnensuppenmischung
+foods,Bohnensuppenmischung,pluralName,Bohnensuppenmischung
+foods,bean with bacon soup,name,Bohnensuppe mit Speck
+foods,Bohnensuppe mit Speck,pluralName,Bohnensuppe mit Speck
+foods,bee pollen,name,Bienenpollen
+foods,Bienenpollen,pluralName,Bienenpollen
+foods,beef consommé,name,Rinderconsommé
+foods,Rinderconsommé,pluralName,Rinderconsommé
+foods,beef gravy,name,Rinderbratensauce
+foods,Rinderbratensauce,pluralName,Rinderbratensauce
+foods,beef ravioli,name,Rindfleisch-Ravioli
+foods,Rindfleisch-Ravioli,pluralName,Rindfleisch-Ravioli
+foods,beef stock paste,name,Rinderbrühenpaste
+foods,Rinderbrühenpaste,pluralName,Rinderbrühenpaste
+foods,beef tortellini,name,Rindfleisch-Tortellini
+foods,Rindfleisch-Tortellini,pluralName,Rindfleisch-Tortellini
+foods,beefy mushroom soup,name,kräftige Pilzsuppe mit Rindfleisch
+foods,kräftige Pilzsuppe mit Rindfleisch,pluralName,kräftige Pilzsuppe mit Rindfleisch
+foods,beefy onion soup mix,name,Rindfleisch-Zwiebelsuppenmischung
+foods,Rindfleisch-Zwiebelsuppenmischung,pluralName,Rindfleisch-Zwiebelsuppenmischung
+foods,beer mustard,name,Biersenf
+foods,Biersenf,pluralName,Biersenf
+foods,bergamot liqueur,name,Bergamottenlikör
+foods,Bergamottenlikör,pluralName,Bergamottenlikör
+foods,berry powder,name,Beerenpulver
+foods,Beerenpulver,pluralName,Beerenpulver
+foods,black bean pasta,name,Schwarze-Bohnen-Nudeln
+foods,Schwarze-Bohnen-Nudeln,pluralName,Schwarze-Bohnen-Nudeln
+foods,black bean sauce,name,schwarze Bohnensauce
+foods,schwarze Bohnensauce,pluralName,schwarze Bohnensauce
+foods,black bean soup,name,Schwarze-Bohnen-Suppe
+foods,Schwarze-Bohnen-Suppe,pluralName,Schwarze-Bohnen-Suppe
+foods,Black Cod,name,Kohlenfisch
+foods,Kohlenfisch,pluralName,Kohlenfische
+foods,black glutinous rice,name,schwarzer Klebreis
+foods,schwarzer Klebreis,pluralName,schwarzer Klebreis
+foods,black gram,name,Urdbohnen
+foods,Urdbohnen,pluralName,Urdbohnen
+foods,black pepper sauce,name,Pfeffersauce
+foods,Pfeffersauce,pluralName,Pfeffersauce
+foods,black seed oil,name,Schwarzkümmelöl
+foods,Schwarzkümmelöl,pluralName,Schwarzkümmelöl
+foods,black soybean,name,Schwarze Sojabohnen
+foods,Schwarze Sojabohnen,pluralName,Schwarze Sojabohnen
+foods,black truffle butter,name,schwarze Trüffelbutter
+foods,schwarze Trüffelbutter,pluralName,schwarze Trüffelbutter
+foods,black vinegar,name,Schwarzer Essig
+foods,Schwarzer Essig,pluralName,Schwarzer Essig
+foods,black-eyed pea,name,Augenbohnen
+foods,Augenbohnen,pluralName,Augenbohnen
+foods,blackberry brandy,name,Brombeerbrand
+foods,Brombeerbrand,pluralName,Brombeerbrand
+foods,blackberry preserve,name,Brombeerkonfitüre
+foods,Brombeerkonfitüre,pluralName,Brombeerkonfitüre
+foods,blackcurrant juice,name,Schwarzer-Johannisbeersaft
+foods,Schwarzer-Johannisbeersaft,pluralName,Schwarzer-Johannisbeersaft
+foods,blackening seasoning,name,Blackening-Gewürz
+foods,Blackening-Gewürz,pluralName,Blackening-Gewürz
+foods,blackstrap molass,name,Blackstrap-Melasse
+foods,Blackstrap-Melasse,pluralName,Blackstrap-Melasse
+foods,bloody mary mix,name,bloody mary-Mischung
+foods,bloody mary-Mischung,pluralName,bloody mary-Mischung
+foods,blue cheese dressing,name,Blauschimmelkäse-Dressing
+foods,Blauschimmelkäse-Dressing,pluralName,Blauschimmelkäse-Dressing
+foods,blueberry extract,name,Heidelbeerextrakt
+foods,Heidelbeerextrakt,pluralName,Heidelbeerextrakt
+foods,bonito flake,name,Bonitoflocken
+foods,Bonitoflocken,pluralName,Bonitoflocken
+foods,borlotti bean,name,Borlottibohnen
+foods,Borlottibohnen,pluralName,Borlottibohnen
+foods,bouillon cube,name,Bouillonwürfel
+foods,Bouillonwürfel,pluralName,Bouillonwürfel
+foods,bread & butter pickle,name,süß-saure Gurken
+foods,süß-saure Gurken,pluralName,süß-saure Gurken
+foods,bread bowl,name,Brotschale
+foods,Brotschale,pluralName,Brotschalen
+foods,breading mix,name,Paniermischung
+foods,Paniermischung,pluralName,Paniermischungen
+foods,breadstick,name,Brotstange
+foods,Brotstange,pluralName,Brotstangen
+foods,breakfast cereal,name,Frühstücksflocken
+foods,Frühstücksflocken,pluralName,Frühstücksflocken
+foods,brewer's yeast,name,Bierhefe
+foods,Bierhefe,pluralName,Bierhefe
+foods,brick pastry,name,Brickteig
+foods,Brickteig,pluralName,Brickteig
+foods,brisee,name,Mürbeteig
+foods,Mürbeteig,pluralName,Mürbeteig
+foods,broccoli-cheese soup,name,Brokkoli-Käse-Suppe
+foods,Brokkoli-Käse-Suppe,pluralName,Brokkoli-Käse-Suppe
+foods,brown butter syrup,name,Nussbutter-Sirup
+foods,Nussbutter-Sirup,pluralName,Nussbutter-Sirup
+foods,brown long grain rice,name,brauner Langkornreis
+foods,brauner Langkornreis,pluralName,brauner Langkornreis
+foods,brown mustard,name,brauner Senf
+foods,brauner Senf,pluralName,brauner Senf
+foods,brown rice flour,name,Naturreismehl
+foods,Naturreismehl,pluralName,Naturreismehl
+foods,brown rice pasta,name,Naturreisnudeln
+foods,Naturreisnudeln,pluralName,Naturreisnudeln
+foods,brown rice vinegar,name,Brauner Reisessig
+foods,Brauner Reisessig,pluralName,Brauner Reisessig
+foods,brown sugar substitute,name,Ersatz für braunen Zucker
+foods,Ersatz für braunen Zucker,pluralName,Ersatz für braunen Zucker
+foods,browning sauce,name,Bräunungssauce
+foods,Bräunungssauce,pluralName,Bräunungssauce
+foods,buckwheat flour,name,Buchweizenmehl
+foods,Buchweizenmehl,pluralName,Buchweizenmehl
+foods,butter chicken sauce,name,Butter-Chicken-Sauce
+foods,Butter-Chicken-Sauce,pluralName,Butter-Chicken-Sauce
+foods,butter extract,name,Butterextrakt
+foods,Butterextrakt,pluralName,Butterextrakt
+foods,butter puff pastry,name,Butterblätterteig
+foods,Butterblätterteig,pluralName,Butterblätterteig
+foods,butter-flavored cooking spray,name,butteraromatisiertes Kochspray
+foods,butteraromatisiertes Kochspray,pluralName,butteraromatisiertes Kochspray
+foods,butterfly pea flower,name,Schmetterlingserbsenblüte
+foods,Schmetterlingserbsenblüte,pluralName,Schmetterlingserbsenblüten
+foods,buttermilk ranch dressing,name,Buttermilch-Ranch-Dressing
+foods,Buttermilch-Ranch-Dressing,pluralName,Buttermilch-Ranch-Dressing
+foods,butternut squash noodle,name,Butternut-Kürbisnudeln
+foods,Butternut-Kürbisnudeln,pluralName,Butternut-Kürbisnudeln
+foods,butternut squash soup,name,Butternut-Kürbissuppe
+foods,Butternut-Kürbissuppe,pluralName,Butternut-Kürbissuppe
+foods,butterscotch chip,name,Butterscotch-Backchips
+foods,Butterscotch-Backchips,pluralName,Butterscotch-Backchips
+foods,butterscotch flavor,name,Butterscotch-Aroma
+foods,Butterscotch-Aroma,pluralName,Butterscotch-Aroma
+foods,butterscotch pudding mix,name,Karamellpuddingpulver
+foods,Karamellpuddingpulver,pluralName,Karamellpuddingpulver
+foods,cacao nib,name,Kakaonib
+foods,Kakaonib,pluralName,Kakaonibs
+foods,caesar dressing,name,Caesar-Dressing
+foods,Caesar-Dressing,pluralName,Caesar-Dressing
+foods,calcium lactate,name,Calciumlactat
+foods,Calciumlactat,pluralName,Calciumlactat
+foods,camelina oil,name,Leindotteröl
+foods,Leindotteröl,pluralName,Leindotteröl
+foods,camu powder,name,Camu-Pulver
+foods,Camu-Pulver,pluralName,Camu-Pulver
+foods,candied peel,name,Kandierte Schale
+foods,Kandierte Schale,pluralName,Kandierte Schalen
+foods,candy,name,Bonbon
+foods,Bonbon,pluralName,Bonbons
+foods,candy cane,name,Zuckerstange
+foods,Zuckerstange,pluralName,Zuckerstangen
+foods,candy coating,name,Süßwarenüberzug
+foods,Süßwarenüberzug,pluralName,Süßwarenüberzug
+foods,candy corn,name,Maisbonbon
+foods,Maisbonbon,pluralName,Maisbonbons
+foods,candy sprinkle,name,Zuckerstreusel
+foods,Zuckerstreusel,pluralName,Zuckerstreusel
+foods,cane vinegar,name,Zuckerrohressig
+foods,Zuckerrohressig,pluralName,Zuckerrohressig
+foods,cannabis milk,name,Cannabis-Milch
+foods,Cannabis-Milch,pluralName,Cannabis-Milch
+foods,canned anchovy,name,Sardellen aus der Dose
+foods,Sardellen aus der Dose,pluralName,Sardellen aus der Dose
+foods,canned apple,name,Äpfel aus der Dose
+foods,Äpfel aus der Dose,pluralName,Äpfel aus der Dose
+foods,canned apricot,name,Aprikosen aus der Dose
+foods,Aprikosen aus der Dose,pluralName,Aprikosen aus der Dose
+foods,canned baby corn,name,Babymaiskölbchen aus der Dose
+foods,Babymaiskölbchen aus der Dose,pluralName,Babymaiskölbchen aus der Dose
+foods,canned black bean,name,schwarze Bohne aus der Dose
+foods,schwarze Bohne aus der Dose,pluralName,schwarze Bohnen aus der Dose
+foods,canned black-eyed pea,name,Schwarzaugenbohnen aus der Dose
+foods,Schwarzaugenbohnen aus der Dose,pluralName,Schwarzaugenbohnen aus der Dose
+foods,canned cannellini bean,name,Cannellini-Bohnen aus der Dose
+foods,Cannellini-Bohnen aus der Dose,pluralName,Cannellini-Bohnen aus der Dose
+foods,canned carrot,name,Karotten aus der Dose
+foods,Karotten aus der Dose,pluralName,Karotten aus der Dose
+foods,canned cherry tomato,name,Kirschtomaten aus der Dose
+foods,Kirschtomaten aus der Dose,pluralName,Kirschtomaten aus der Dose
+foods,canned chicken breast,name,Hähnchenbrust aus der Dose
+foods,Hähnchenbrust aus der Dose,pluralName,Hähnchenbrust aus der Dose
+foods,canned chickpea,name,Kichererbse aus der Dose
+foods,Kichererbse aus der Dose,pluralName,Kichererbsen aus der Dose
+foods,canned clam,name,Venusmuscheln aus der Dose
+foods,Venusmuscheln aus der Dose,pluralName,Venusmuscheln aus der Dose
+foods,canned crab,name,Krabbenfleisch aus der Dose
+foods,Krabbenfleisch aus der Dose,pluralName,Krabbenfleisch aus der Dose
+foods,canned green bean,name,grüne Bohnen aus der Dose
+foods,grüne Bohnen aus der Dose,pluralName,grüne Bohnen aus der Dose
+foods,canned lentil,name,Linsen aus der Dose
+foods,Linsen aus der Dose,pluralName,Linsen aus der Dose
+foods,canned mushroom,name,Pilze aus der Dose
+foods,Pilze aus der Dose,pluralName,Pilze aus der Dose
+foods,canned pea,name,Erbsen aus der Dose
+foods,Erbsen aus der Dose,pluralName,Erbsen aus der Dose
+foods,canned peach,name,Pfirsiche aus der Dose
+foods,Pfirsiche aus der Dose,pluralName,Pfirsiche aus der Dose
+foods,canned pear,name,Birnen aus der Dose
+foods,Birnen aus der Dose,pluralName,Birnen aus der Dose
+foods,canned pie filling,name,Kuchenfüllung aus der Dose
+foods,Kuchenfüllung aus der Dose,pluralName,Kuchenfüllung aus der Dose
+foods,canned pork,name,Schweinefleisch aus der Dose
+foods,Schweinefleisch aus der Dose,pluralName,Schweinefleisch aus der Dose
+foods,canned pumpkin,name,Kürbis aus der Dose
+foods,Kürbis aus der Dose,pluralName,Kürbis aus der Dose
+foods,canned salmon,name,Lachs aus der Dose
+foods,Lachs aus der Dose,pluralName,Lachs aus der Dose
+foods,canned sweet potato,name,Süßkartoffeln aus der Dose
+foods,Süßkartoffeln aus der Dose,pluralName,Süßkartoffeln aus der Dose
+foods,canola mayonnaise,name,Rapsöl-Mayonnaise
+foods,Rapsöl-Mayonnaise,pluralName,Rapsöl-Mayonnaise
+foods,caramel candy,name,Karamellbonbon
+foods,Karamellbonbon,pluralName,Karamellbonbons
+foods,caramel extract,name,Karamellextrakt
+foods,Karamellextrakt,pluralName,Karamellextrakt
+foods,caramelised onion dressing,name,karamellisiertes Zwiebel-Dressing
+foods,karamellisiertes Zwiebel-Dressing,pluralName,karamellisiertes Zwiebel-Dressing
+foods,caribbean jerk seasoning,name,karibisches Jerk-Gewürz
+foods,karibisches Jerk-Gewürz,pluralName,karibisches Jerk-Gewürz
+foods,carne asada seasoning,name,Carne-asada-Gewürz
+foods,Carne-asada-Gewürz,pluralName,Carne-asada-Gewürz
+foods,carob powder,name,Johannisbrotpulver
+foods,Johannisbrotpulver,pluralName,Johannisbrotpulver
+foods,casein,name,Kasein
+foods,Kasein,pluralName,Kasein
+foods,castelluccio lentil,name,Castelluccio-Linsen
+foods,Castelluccio-Linsen,pluralName,Castelluccio-Linsen
+foods,castor oil,name,Rizinusöl
+foods,Rizinusöl,pluralName,Rizinusöl
+foods,catalina dressing,name,Catalina-Dressing
+foods,Catalina-Dressing,pluralName,Catalina-Dressing
+foods,cbd oil,name,CBD-Öl
+foods,CBD-Öl,pluralName,CBD-Öl
+foods,chaga mushroom powder,name,Chaga-Pilzpulver
+foods,Chaga-Pilzpulver,pluralName,Chaga-Pilzpulver
+foods,chai tea,name,Chai-Tee
+foods,Chai-Tee,pluralName,Chai-Tee
+foods,champagne,name,Champagner
+foods,Champagner,pluralName,Champagner
+foods,char siu sauce,name,Char-Siu-Sauce
+foods,Char-Siu-Sauce,pluralName,Char-Siu-Sauce
+foods,cheese soup,name,Käsesuppe
+foods,Käsesuppe,pluralName,Käsesuppe
+foods,cheese spread,name,Käseaufstrich
+foods,Käseaufstrich,pluralName,Käseaufstrich
+foods,cheesecake instant pudding,name,Käsekuchen-Instantpudding
+foods,Käsekuchen-Instantpudding,pluralName,Käsekuchen-Instantpudding
+foods,cherry extract,name,Kirschextrakt
+foods,Kirschextrakt,pluralName,Kirschextrakt
+foods,cherry jam,name,Kirschmarmelade
+foods,Kirschmarmelade,pluralName,Kirschmarmelade
+foods,chicken and mushroom soup,name,Hühner-Pilz-Suppe
+foods,Hühner-Pilz-Suppe,pluralName,Hühner-Pilz-Suppe
+foods,chicken consommé,name,Hühnerconsommé
+foods,Hühnerconsommé,pluralName,Hühnerconsommé
+foods,chicken corn chowder,name,Hühner-Maissuppe
+foods,Hühner-Maissuppe,pluralName,Hühner-Maissuppe
+foods,chicken dripping,name,Hühnerfett
+foods,Hühnerfett,pluralName,Hühnerfett
+foods,chicken essence,name,Hühneressenz
+foods,Hühneressenz,pluralName,Hühneressenz
+foods,chicken frame,name,Hühnerkarkasse
+foods,Hühnerkarkasse,pluralName,Hühnerkarkassen
+foods,chicken gravy,name,Hähnchensoße
+foods,Hähnchensoße,pluralName,Hähnchensoße
+foods,chicken gravy mix,name,Hühner-Bratensoßenmischung
+foods,Hühner-Bratensoßenmischung,pluralName,Hühner-Bratensoßenmischung
+foods,Chicken nugget,name,Hähnchennugget
+foods,Hähnchennugget,pluralName,Hähnchennuggets
+foods,chicken raman,name,Hähnchen-Raman
+foods,Hähnchen-Raman,pluralName,Hähnchen-Raman
+foods,chicken rice soup,name,Hühner-Reis-Suppe
+foods,Hühner-Reis-Suppe,pluralName,Hühner-Reis-Suppe
+foods,chicken soup mix,name,Hühnersuppenmischung
+foods,Hühnersuppenmischung,pluralName,Hühnersuppenmischung
+foods,chicken stock paste,name,Hühnerbrühenpaste
+foods,Hühnerbrühenpaste,pluralName,Hühnerbrühenpaste
+foods,chicory coffee,name,Zichorienkaffee
+foods,Zichorienkaffee,pluralName,Zichorienkaffee
+foods,chili bean,name,Chilibohnen
+foods,Chilibohnen,pluralName,Chilibohnen
+foods,chili beef soup,name,Chili-Rindfleisch-Suppe
+foods,Chili-Rindfleisch-Suppe,pluralName,Chili-Rindfleisch-Suppe
+foods,chili puree,name,Chilipüree
+foods,Chilipüree,pluralName,Chilipüree
+foods,chili with beans,name,Chili mit Bohnen
+foods,Chili mit Bohnen,pluralName,Chili mit Bohnen
+foods,chili without bean,name,Chili ohne Bohnen
+foods,Chili ohne Bohnen,pluralName,Chili ohne Bohnen
+foods,chili-garlic paste,name,Chili-Knoblauch-Paste
+foods,Chili-Knoblauch-Paste,pluralName,Chili-Knoblauch-Paste
+foods,chili-garlic sauce,name,Chili-Knoblauch-Sauce
+foods,Chili-Knoblauch-Sauce,pluralName,Chili-Knoblauch-Sauce
+foods,chili-lime dressing,name,Chili-Limetten-Dressing
+foods,Chili-Limetten-Dressing,pluralName,Chili-Limetten-Dressing
+foods,chimichurri sauce,name,Chimichurri-Sauce
+foods,Chimichurri-Sauce,pluralName,Chimichurri-Sauce
+foods,chinese mustard,name,chinesischer Senf
+foods,chinesischer Senf,pluralName,chinesischer Senf
+foods,chipotle seasoning,name,Chipotle-Gewürz
+foods,Chipotle-Gewürz,pluralName,Chipotle-Gewürz
+foods,chocolate bitter,name,Schokoladenbitter
+foods,Schokoladenbitter,pluralName,Schokoladenbitter
+foods,chocolate candy,name,Schokoladenbonbon
+foods,Schokoladenbonbon,pluralName,Schokoladenbonbons
+foods,chocolate chip cookie,name,Schokoladenkeks mit Schokostückchen
+foods,Schokoladenkeks mit Schokostückchen,pluralName,Schokoladenkekse mit Schokostückchen
+foods,chocolate collagen,name,Schokoladen-Kollagen
+foods,Schokoladen-Kollagen,pluralName,Schokoladen-Kollagen
+foods,chocolate cookie,name,Schokokeks
+foods,Schokokeks,pluralName,Schokokekse
+foods,chocolate cream-filled chocolate sandwich cookie,name,Schokoladenkeks mit Schokoladencremefüllung
+foods,Schokoladenkeks mit Schokoladencremefüllung,pluralName,Schokoladenkekse mit Schokoladencremefüllung
+foods,chocolate extract,name,Schokoladenextrakt
+foods,Schokoladenextrakt,pluralName,Schokoladenextrakt
+foods,chocolate fudge,name,Schokoladen-Fudge
+foods,Schokoladen-Fudge,pluralName,Schokoladen-Fudge
+foods,chocolate hazelnut spread,name,Schokoladen-Haselnuss-Aufstrich
+foods,Schokoladen-Haselnuss-Aufstrich,pluralName,Schokoladen-Haselnuss-Aufstrich
+foods,chocolate liqueur,name,Schokoladenlikör
+foods,Schokoladenlikör,pluralName,Schokoladenlikör
+foods,chocolate muffin,name,Schokoladenmuffin
+foods,Schokoladenmuffin,pluralName,Schokoladenmuffins
+foods,chocolate peanut butter,name,Schokoladen-Erdnussbutter
+foods,Schokoladen-Erdnussbutter,pluralName,Schokoladen-Erdnussbutter
+foods,chocolate pie crust,name,Schokoladen-Tortenboden
+foods,Schokoladen-Tortenboden,pluralName,Schokoladen-Tortenböden
+foods,chocolate powder,name,Schokoladenpulver
+foods,Schokoladenpulver,pluralName,Schokoladenpulver
+foods,chocolate protein powder,name,Schokoladen-Proteinpulver
+foods,Schokoladen-Proteinpulver,pluralName,Schokoladen-Proteinpulver
+foods,chocolate spread,name,Schokoladenaufstrich
+foods,Schokoladenaufstrich,pluralName,Schokoladenaufstrich
+foods,chocolate wafer,name,Schokowaffel
+foods,Schokowaffel,pluralName,Schokowaffeln
+foods,chocolate-covered espresso bean,name,schokoladenüberzogene Espressobohne
+foods,schokoladenüberzogene Espressobohne,pluralName,schokoladenüberzogene Espressobohnen
+foods,chunky peanut butter,name,stückige Erdnussbutter
+foods,stückige Erdnussbutter,pluralName,stückige Erdnussbutter
+foods,cilantro dressing,name,Koriander-Dressing
+foods,Koriander-Dressing,pluralName,Koriander-Dressing
+foods,cilantro lime rice,name,Koriander-Limetten-Reis
+foods,Koriander-Limetten-Reis,pluralName,Koriander-Limetten-Reis
+foods,cinnamon alcohol,name,Zimtschnaps
+foods,Zimtschnaps,pluralName,Zimtschnaps
+foods,cinnamon candy,name,Zimtbonbon
+foods,Zimtbonbon,pluralName,Zimtbonbons
+foods,cinnamon extract,name,Zimtextrakt
+foods,Zimtextrakt,pluralName,Zimtextrakt
+foods,cinnamon roll dough,name,Zimtschnecken-Teig
+foods,Zimtschnecken-Teig,pluralName,Zimtschnecken-Teig
+foods,clam chowder,name,Muschelsuppe
+foods,Muschelsuppe,pluralName,Muschelsuppe
+foods,clam juice,name,Muschelsaft
+foods,Muschelsaft,pluralName,Muschelsaft
+foods,clove oil,name,Nelkenöl
+foods,Nelkenöl,pluralName,Nelkenöl
+foods,cluster bean,name,Guarbohnen
+foods,Guarbohnen,pluralName,Guarbohnen
+foods,cob loaf,name,Rundbrot
+foods,Rundbrot,pluralName,Rundbrote
+foods,coconut amino,name,Kokosaminos
+foods,Kokosaminos,pluralName,Kokosaminos
+foods,coconut extract,name,Kokosnussextrakt
+foods,Kokosnussextrakt,pluralName,Kokosnussextrakt
+foods,coconut flour,name,Kokosmehl
+foods,Kokosmehl,pluralName,Kokosmehl
+foods,coconut liqueur,name,Kokoslikör
+foods,Kokoslikör,pluralName,Kokoslikör
+foods,coconut oil spray,name,Kokosölspray
+foods,Kokosölspray,pluralName,Kokosölspray
+foods,coconut rice,name,Kokosreis
+foods,Kokosreis,pluralName,Kokosreis
+foods,coconut rum,name,Kokosrum
+foods,Kokosrum,pluralName,Kokosrum
+foods,coffee extract,name,Kaffeeextrakt
+foods,Kaffeeextrakt,pluralName,Kaffeeextrakt
+foods,coffee liqueur,name,Kaffeelikör
+foods,Kaffeelikör,pluralName,Kaffeelikör
+foods,coffee rub,name,Kaffee-Gewürzmischung
+foods,Kaffee-Gewürzmischung,pluralName,Kaffee-Gewürzmischung
+foods,collagen,name,Kollagen
+foods,Kollagen,pluralName,Kollagen
+foods,condensed chicken gumbo soup,name,eingedickte Hühner-Gumbo-Suppe
+foods,eingedickte Hühner-Gumbo-Suppe,pluralName,eingedickte Hühner-Gumbo-Suppe
+foods,confectioners' sweetener,name,Puderzuckerersatz
+foods,Puderzuckerersatz,pluralName,Puderzuckerersatz
+foods,cookie butter,name,Kekscreme
+foods,Kekscreme,pluralName,Kekscreme
+foods,cookie butter syrup,name,Keksbutter-Sirup
+foods,Keksbutter-Sirup,pluralName,Keksbutter-Sirup
+foods,cooking wine,name,Kochwein
+foods,Kochwein,pluralName,Kochwein
+foods,corn chip,name,Ma ischip
+foods,Ma ischip,pluralName,Ma ischips
+foods,corn chowder,name,Maiscremesuppe
+foods,Maiscremesuppe,pluralName,Maiscremesuppe
+foods,corn extract,name,Maisextrakt
+foods,Maisextrakt,pluralName,Maisextrakt
+foods,corn muffin,name,Maismuffin
+foods,Maismuffin,pluralName,Maismuffins
+foods,corn nut,name,Maisnüsse
+foods,Maisnüsse,pluralName,Maisnüsse
+foods,corn relish,name,Maisrelish
+foods,Maisrelish,pluralName,Maisrelish
+foods,corn salsa,name,Maissalsa
+foods,Maissalsa,pluralName,Maissalsa
+foods,cornbread mix,name,Maisbrot-Backmischung
+foods,Maisbrot-Backmischung,pluralName,Maisbrot-Backmischung
+foods,cornbread stuffing mix,name,Maisbrot-Füllungsmischung
+foods,Maisbrot-Füllungsmischung,pluralName,Maisbrot-Füllungsmischungen
+foods,cottonseed oil,name,Baumwollsamenöl
+foods,Baumwollsamenöl,pluralName,Baumwollsamenöl
+foods,country gravy,name,Soße nach Country-Art
+foods,Soße nach Country-Art,pluralName,Soße nach Country-Art
+foods,crab boil seasoning,name,Krabben-Gewürz
+foods,Krabben-Gewürz,pluralName,Krabben-Gewürz
+foods,crab paste,name,Krabbenpaste
+foods,Krabbenpaste,pluralName,Krabbenpaste
+foods,cracked wheat,name,Weizenschrot
+foods,Weizenschrot,pluralName,Weizenschrot
+foods,cranberry relish,name,Cranberry-Relish
+foods,Cranberry-Relish,pluralName,Cranberry-Relish
+foods,cranberry-raspberry juice,name,Cranberry-Himbeersaft
+foods,Cranberry-Himbeersaft,pluralName,Cranberry-Himbeersaft
+foods,cream of asparagus,name,Spargelcremesuppe
+foods,Spargelcremesuppe,pluralName,Spargelcremesuppe
+foods,cream of bacon,name,Baconcremesuppe
+foods,Baconcremesuppe,pluralName,Baconcremesuppe
+foods,cream of broccoli,name,Brokkolicremesuppe
+foods,Brokkolicremesuppe,pluralName,Brokkolicremesuppe
+foods,cream of cauliflower,name,Blumenkohlcremesuppe
+foods,Blumenkohlcremesuppe,pluralName,Blumenkohlcremesuppe
+foods,cream of celery,name,Selleriecremesuppe
+foods,Selleriecremesuppe,pluralName,Selleriecremesuppe
+foods,cream of chicken,name,Hühnercremesuppe
+foods,Hühnercremesuppe,pluralName,Hühnercremesuppe
+foods,cream of chicken soup mix:,name,Hühnercremesuppenmischung:
+foods,Hühnercremesuppenmischung:,pluralName,Hühnercremesuppenmischung:
+foods,cream of mushroom,name,Pilzcremesuppe
+foods,Pilzcremesuppe,pluralName,Pilzcremesuppe
+foods,cream of potato,name,Kartoffelcremesuppe
+foods,Kartoffelcremesuppe,pluralName,Kartoffelcremesuppe
+foods,cream of rice,name,Reisgrieß
+foods,Reisgrieß,pluralName,Reisgrieß
+foods,cream of shrimp soup,name,Krabbencremesuppe
+foods,Krabbencremesuppe,pluralName,Krabbencremesuppe
+foods,cream of tartar,name,Weinsteinpulver
+foods,Weinsteinpulver,pluralName,Weinsteinpulver
+foods,cream of wheat,name,Weizengrießbrei
+foods,Weizengrießbrei,pluralName,Weizengrießbrei
+foods,cream soda,name,Sahnelimonade
+foods,Sahnelimonade,pluralName,Sahnelimonade
+foods,creamed corn,name,Maiscreme
+foods,Maiscreme,pluralName,Maiscreme
+foods,creamed honey,name,Cremehonig
+foods,Cremehonig,pluralName,Cremehonig
+foods,creamy balsamic dressing,name,Cremiges Balsamico-Dressing
+foods,Cremiges Balsamico-Dressing,pluralName,Cremiges Balsamico-Dressing
+foods,creamy dressing,name,Cremiges Dressing
+foods,Cremiges Dressing,pluralName,Cremiges Dressing
+foods,creatine,name,Kreatin
+foods,Kreatin,pluralName,Kreatin
+foods,creole seasoning,name,kreolisches Gewürz
+foods,kreolisches Gewürz,pluralName,kreolisches Gewürz
+foods,crisco oil,name,Crisco-Öl
+foods,Crisco-Öl,pluralName,Crisco-Öl
+foods,crispbread,name,Knäckebrot
+foods,Knäckebrot,pluralName,Knäckebrot
+foods,Röstzwiebeln,pluralName,Röstzwiebeln
+foods,croissant dough,name,Croissantteig
+foods,Croissantteig,pluralName,Croissantteig
+foods,currant jelly,name,Johannisbeergelee
+foods,Johannisbeergelee,pluralName,Johannisbeergelee
+foods,daily vitamin,name,tägliches Vitamin
+foods,tägliches Vitamin,pluralName,tägliche Vitamine
+foods,daiquiri mix,name,daiquiri-Mischung
+foods,daiquiri-Mischung,pluralName,daiquiri-Mischung
+foods,dark cocoa,name,dunkler Kakao
+foods,dunkler Kakao,pluralName,dunkler Kakao
+foods,dash seasoning,name,Dash-Gewürz
+foods,Dash-Gewürz,pluralName,Dash-Gewürz
+foods,decaf coffee,name,Entkoffeinierter Kaffee
+foods,Entkoffeinierter Kaffee,pluralName,Entkoffeinierter Kaffee
+foods,Kokosraspeln,pluralName,Kokosraspeln
+foods,dessert wine,name,Dessertwein
+foods,Dessertwein,pluralName,Dessertwein
+foods,devil's food cake mix,name,Backmischung für Devil's-Food-Kuchen
+foods,Backmischung für Devil's-Food-Kuchen,pluralName,Backmischung für Devil's-Food-Kuchen
+foods,deviled ham spread,name,gewürzter Schinkenaufstrich
+foods,gewürzter Schinkenaufstrich,pluralName,gewürzter Schinkenaufstrich
+foods,diced green chile,name,gewürfelte grüne Chilis
+foods,gewürfelte grüne Chilis,pluralName,gewürfelte grüne Chilis
+foods,digestive biscuit,name,Digestive-Keks
+foods,Digestive-Keks,pluralName,Digestive-Kekse
+foods,dill pickle relish,name,Dill-Gurkenrelish
+foods,Dill-Gurkenrelish,pluralName,Dill-Gurkenrelish
+foods,dirty rice mix,name,Dirty-Rice-Mischung
+foods,Dirty-Rice-Mischung,pluralName,Dirty-Rice-Mischung
+foods,distilled white vinegar,name,Destillierter weißer Essig
+foods,Destillierter weißer Essig,pluralName,Destillierter weißer Essig
+foods,dosa batter,name,Dosa-Teig
+foods,Dosa-Teig,pluralName,Dosa-Teig
+foods,doughnut,name,Donut
+foods,Donut,pluralName,Donuts
+foods,drinking chocolate,name,Trinkschokolade
+foods,Trinkschokolade,pluralName,Trinkschokolade
+foods,dry ranch seasoning,name,trockenes Ranch-Gewürz
+foods,trockenes Ranch-Gewürz,pluralName,trockenes Ranch-Gewürz
+foods,dry vermouth,name,trockener Wermut
+foods,trockener Wermut,pluralName,trockener Wermut
+foods,dry-roasted peanut,name,trocken geröstete Erdnüsse
+foods,trocken geröstete Erdnüsse,pluralName,trocken geröstete Erdnüsse
+foods,duck sauce,name,Entensauce
+foods,Entensauce,pluralName,Entensauce
+foods,dumpling wrapper,name,Teigblatt für Teigtaschen
+foods,Teigblatt für Teigtaschen,pluralName,Teigblätter für Teigtaschen
+foods,dutch-process cocoa,name,alkalisierter Kakao
+foods,alkalisierter Kakao,pluralName,alkalisierter Kakao
+foods,eel sauce,name,Aalsauce
+foods,Aalsauce,pluralName,Aalsauce
+foods,egg candy,name,Eierbonbon
+foods,Eierbonbon,pluralName,Eierbonbons
+foods,egg roll wrapper,name,Eierrollen-Teigblatt
+foods,Eierrollen-Teigblatt,pluralName,Eierrollen-Teigblätter
+foods,egg white powder,name,Eiweißpulver
+foods,Eiweißpulver,pluralName,Eiweißpulver
+foods,egg wrap,name,Eier-Wrap
+foods,Eier-Wrap,pluralName,Eier-Wraps
+foods,Eggnog,name,Eierpunsch
+foods,Eierpunsch,pluralName,Eierpunsch
+foods,eggplant dip,name,Auberginendip
+foods,Auberginendip,pluralName,Auberginendip
+foods,elderberry juice,name,Holundersaft
+foods,Holundersaft,pluralName,Holundersaft
+foods,empanada wrapper,name,Empanada-Teigblatt
+foods,Empanada-Teigblatt,pluralName,Empanada-Teigblätter
+foods,enchilada sauce,name,Enchilada-Sauce
+foods,Enchilada-Sauce,pluralName,Enchilada-Sauce
+foods,Energy Drink,name,Energy-Drink
+foods,Energy-Drink,pluralName,Energy-Drink
+foods,english mustard,name,Englischer Senf
+foods,Englischer Senf,pluralName,Englischer Senf
+foods,Erythritol,name,Erythrit
+foods,essence,name,Essenz
+foods,Essenz,pluralName,Essenz
+foods,essential oil,name,ätherisches Öl
+foods,ätherisches Öl,pluralName,ätherisches Öl
+foods,ezekiel bread,name,Ezekiel-Brot
+foods,Ezekiel-Brot,pluralName,Ezekiel-Brot
+foods,fajita seasoning,name,Fajita-Gewürz
+foods,Fajita-Gewürz,pluralName,Fajita-Gewürz
+foods,farro,name,Emmer
+foods,Emmer,pluralName,Emmer
+foods,fava bean,name,Dicke Bohnen
+foods,Dicke Bohnen,pluralName,Dicke Bohnen
+foods,fermented black bean,name,Fermentierte schwarze Bohnen
+foods,Fermentierte schwarze Bohnen,pluralName,Fermentierte schwarze Bohnen
+foods,Fertig-Crab Cake,name,Fertig-Krabbenfrikadelle
+foods,Fertig-Krabbenfrikadelle,pluralName,Fertig-Krabbenfrikadellen
+foods,fideo pasta,name,Fideo-Nudeln
+foods,Fideo-Nudeln,pluralName,Fideo-Nudeln
+foods,field pea,name,Felderbsen
+foods,Felderbsen,pluralName,Felderbsen
+foods,fig balsamic,name,Feigen-Balsamico
+foods,Feigen-Balsamico,pluralName,Feigen-Balsamico
+foods,fine semolina,name,feiner Grieß
+foods,feiner Grieß,pluralName,feiner Grieß
+foods,finger millet,name,Fingerhirse
+foods,Fingerhirse,pluralName,Fingerhirse
+foods,fish masala,name,Fisch-Masala
+foods,Fisch-Masala,pluralName,Fisch-Masala
+foods,flaxseed meal,name,Leinsamenmehl
+foods,Leinsamenmehl,pluralName,Leinsamenmehl
+foods,freeze-dried strawberry powder,name,gefriergetrocknetes Erdbeerpulver
+foods,gefriergetrocknetes Erdbeerpulver,pluralName,gefriergetrocknetes Erdbeerpulver
+foods,french dressing,name,Französisches Dressing
+foods,Französisches Dressing,pluralName,Französisches Dressing
+foods,french onion dip,name,Zwiebeldip nach französischer Art
+foods,Zwiebeldip nach französischer Art,pluralName,Zwiebeldip nach französischer Art
+foods,fresh mixed herb,name,frische gemischte Kräuter
+foods,frische gemischte Kräuter,pluralName,frische gemischte Kräuter
+foods,frozen dinner roll,name,tiefgefrorenes Brötchen
+foods,tiefgefrorenes Brötchen,pluralName,tiefgefrorene Brötchen
+foods,frozen dumpling,name,tiefgekühlte Teigtaschen
+foods,tiefgekühlte Teigtaschen,pluralName,tiefgekühlte Teigtaschen
+foods,frozen pizza roll,name,tiefgekühlte Pizzaschnecke
+foods,tiefgekühlte Pizzaschnecke,pluralName,tiefgekühlte Pizzaschnecken
+foods,fruit bread,name,Früchtebrot
+foods,Früchtebrot,pluralName,Früchtebrot
+foods,fruit cocktail,name,Fruchtcocktail
+foods,Fruchtcocktail,pluralName,Fruchtcocktail
+foods,garlic & herb seasoning,name,Knoblauch-Kräuter-Gewürz
+foods,Knoblauch-Kräuter-Gewürz,pluralName,Knoblauch-Kräuter-Gewürz
+foods,garlic pasta sauce,name,Knoblauch-Pastasauce
+foods,Knoblauch-Pastasauce,pluralName,Knoblauch-Pastasauce
+foods,garlic spread,name,Knoblauchaufstrich
+foods,Knoblauchaufstrich,pluralName,Knoblauchaufstrich
+foods,garlic-pepper seasoning,name,Knoblauch-Pfeffer-Gewürz
+foods,Knoblauch-Pfeffer-Gewürz,pluralName,Knoblauch-Pfeffer-Gewürz
+foods,german mustard,name,Deutscher Senf
+foods,Deutscher Senf,pluralName,Deutscher Senf
+foods,ginger chili paste,name,Ingwer-Chili-Paste
+foods,Ingwer-Chili-Paste,pluralName,Ingwer-Chili-Paste
+foods,ginger liqueur,name,Ingwerlikör
+foods,Ingwerlikör,pluralName,Ingwerlikör
+foods,ginger oil,name,Ingweröl
+foods,Ingweröl,pluralName,Ingweröl
+foods,ginger paste,name,Ingwerpaste
+foods,Ingwerpaste,pluralName,Ingwerpaste
+foods,ginger snap,name,Ingwerkeks
+foods,Ingwerkeks,pluralName,Ingwerkekse
+foods,ginger wine,name,Ingwerwein
+foods,Ingwerwein,pluralName,Ingwerwein
+foods,ginger-garlic paste,name,Ingwer-Knoblauch-Paste
+foods,Ingwer-Knoblauch-Paste,pluralName,Ingwer-Knoblauch-Paste
+foods,gingerbread cookie dough,name,Lebkuchen-Keksteig
+foods,Lebkuchen-Keksteig,pluralName,Lebkuchen-Keksteig
+foods,glucomannan,name,Glucomannan
+foods,Glucomannan,pluralName,Glucomannan
+foods,gluten free bread,name,glutenfreies Brot
+foods,glutenfreies Brot,pluralName,glutenfreies Brot
+foods,gluten free pita,name,glutenfreies Pitabrot
+foods,glutenfreies Pitabrot,pluralName,glutenfreie Pitabrote
+foods,gluten-free bread crumb,name,glutenfreies Paniermehl
+foods,glutenfreies Paniermehl,pluralName,glutenfreies Paniermehl
+foods,gluten-free breakfast cereal,name,glutenfreie Frühstücksflocken
+foods,glutenfreie Frühstücksflocken,pluralName,glutenfreie Frühstücksflocken
+foods,gluten-free self-raising flour,name,glutenfreies selbsttreibendes Mehl
+foods,glutenfreies selbsttreibendes Mehl,pluralName,glutenfreies selbsttreibendes Mehl
+foods,glutinous rice,name,Klebreis
+foods,Klebreis,pluralName,Klebreis
+foods,glutinous rice flour,name,Klebreismehl
+foods,Klebreismehl,pluralName,Klebreismehl
+foods,goji berry powder,name,Goji-Beerenpulver
+foods,Goji-Beerenpulver,pluralName,Goji-Beerenpulver
+foods,gold rum,name,Goldener Rum
+foods,Goldener Rum,pluralName,Goldener Rum
+foods,golden hominy,name,goldener Hominy
+foods,goldener Hominy,pluralName,goldener Hominy
+foods,golden mushroom soup,name,Goldene Pilzsuppe
+foods,Goldene Pilzsuppe,pluralName,Goldene Pilzsuppe
+foods,golden wax bean,name,Goldene Wachsbohnen
+foods,Goldene Wachsbohnen,pluralName,Goldene Wachsbohnen
+foods,graham cracker,name,Graham-Cracker
+foods,Graham-Cracker,pluralName,Graham-Cracker
+foods,granola cereal,name,Knuspermüsli
+foods,Knuspermüsli,pluralName,Knuspermüsli
+foods,grape jelly,name,Traubengelee
+foods,Traubengelee,pluralName,Traubengelee
+foods,grape must,name,Traubenmost
+foods,Traubenmost,pluralName,Traubenmost
+foods,grape syrup,name,Traubensirup
+foods,Traubensirup,pluralName,Traubensirup
+foods,grapefruit bitter,name,Grapefruitbitter
+foods,Grapefruitbitter,pluralName,Grapefruitbitter
+foods,grapefruit soda,name,Grapefruit-Limonade
+foods,Grapefruit-Limonade,pluralName,Grapefruit-Limonade
+foods,greek seasoning,name,griechisches Gewürz
+foods,griechisches Gewürz,pluralName,griechisches Gewürz
+foods,greek vinaigrette,name,Griechische Vinaigrette
+foods,Griechische Vinaigrette,pluralName,Griechische Vinaigrette
+foods,green chilli paste,name,grüne Chilipaste
+foods,grüne Chilipaste,pluralName,grüne Chilipaste
+foods,green chilli sauce,name,grüne Chilisauce
+foods,grüne Chilisauce,pluralName,grüne Chilisauce
+foods,green chutney,name,grünes Chutney
+foods,grünes Chutney,pluralName,grünes Chutney
+foods,green goddess dressing,name,Green-Goddess-Dressing
+foods,Green-Goddess-Dressing,pluralName,Green-Goddess-Dressing
+foods,green harissa,name,grüne Harissa
+foods,grüne Harissa,pluralName,grüne Harissa
+foods,green olive,name,Grüne Olive
+foods,Grüne Olive,pluralName,Grüne Oliven
+foods,green olive tapenade,name,grüne Oliventapenade
+foods,grüne Oliventapenade,pluralName,grüne Oliventapenade
+foods,green pea soup,name,Grüne-Erbsen-Suppe
+foods,Grüne-Erbsen-Suppe,pluralName,Grüne-Erbsen-Suppe
+foods,green tea,name,Grüner Tee
+foods,Grüner Tee,pluralName,Grüner Tee
+foods,greens powder,name,Grünpulver
+foods,Grünpulver,pluralName,Grünpulver
+foods,grit,name,Maisgrieß
+foods,Maisgrieß,pluralName,Maisgrieß
+foods,guar gum,name,Guarkernmehl
+foods,Guarkernmehl,pluralName,Guarkernmehl
+foods,guava paste,name,Guavenpaste
+foods,Guavenpaste,pluralName,Guavenpaste
+foods,gum syrup,name,Gummisirup
+foods,Gummisirup,pluralName,Gummisirup
+foods,gummy,name,Gummibonbon
+foods,Gummibonbon,pluralName,Gummibonbons
+foods,gyoza wrapper,name,Gyoza-Teigblatt
+foods,Gyoza-Teigblatt,pluralName,Gyoza-Teigblätter
+foods,hakka noodle,name,Hakka-Nudeln
+foods,Hakka-Nudeln,pluralName,Hakka-Nudeln
+foods,ham-flavored concentrate,name,Schinkenaroma-Konzentrat
+foods,Schinkenaroma-Konzentrat,pluralName,Schinkenaroma-Konzentrat
+foods,harissa spice blend,name,Harissa-Gewürzmischung
+foods,Harissa-Gewürzmischung,pluralName,Harissa-Gewürzmischung
+foods,hawaiian roll,name,Hawaiianisches Brötchen
+foods,Hawaiianisches Brötchen,pluralName,Hawaiianische Brötchen
+foods,hawaiian salt,name,Hawaiianisches Salz
+foods,Hawaiianisches Salz,pluralName,Hawaiianisches Salz
+foods,hazelnut extract,name,Haselnussextrakt
+foods,Haselnussextrakt,pluralName,Haselnussextrakt
+foods,hemp protein,name,Hanfprotein
+foods,Hanfprotein,pluralName,Hanfprotein
+foods,hemp seed oil,name,Hanfsamenöl
+foods,Hanfsamenöl,pluralName,Hanfsamenöl
+foods,herb-infused olive oil,name,mit Kräutern aromatisiertes Olivenöl
+foods,mit Kräutern aromatisiertes Olivenöl,pluralName,mit Kräutern aromatisiertes Olivenöl
+foods,hominy,name,Nixtamal-Mais
+foods,Nixtamal-Mais,pluralName,Nixtamal-Mais
+foods,honey bean,name,Honigbohnen
+foods,Honigbohnen,pluralName,Honigbohnen
+foods,honey garlic sauce,name,Honig-Knoblauch-Sauce
+foods,Honig-Knoblauch-Sauce,pluralName,Honig-Knoblauch-Sauce
+foods,horse gram,name,Pferdebohnen
+foods,Pferdebohnen,pluralName,Pferdebohnen
+foods,horseradish mustard,name,Meerrettichsenf
+foods,Meerrettichsenf,pluralName,Meerrettichsenf
+foods,hot bean paste,name,scharfe Bohnenpaste
+foods,scharfe Bohnenpaste,pluralName,scharfe Bohnenpaste
+foods,hot pepper jelly,name,scharfes Chiligelee
+foods,scharfes Chiligelee,pluralName,scharfes Chiligelee
+foods,hulled barley,name,geschälte Gerste
+foods,geschälte Gerste,pluralName,geschälte Gerste
+foods,ice-cream cone,name,Eiswaffel
+foods,Eiswaffel,pluralName,Eiswaffeln
+foods,idli batter,name,Idli-Teig
+foods,Idli-Teig,pluralName,Idli-Teig
+foods,idli rice,name,Idli-Reis
+foods,Idli-Reis,pluralName,Idli-Reis
+foods,instant oat,name,Instant-Haferflocken
+foods,Instant-Haferflocken,pluralName,Instant-Haferflocken
+foods,instant pudding,name,Instant-Pudding
+foods,Instant-Pudding,pluralName,Instant-Pudding
+foods,instant rice,name,Instantreis
+foods,Instantreis,pluralName,Instantreis
+foods,irish cream syrup,name,Irish-Cream-Sirup
+foods,Irish-Cream-Sirup,pluralName,Irish-Cream-Sirup
+foods,italian bread crumb,name,italienisches Paniermehl
+foods,italienisches Paniermehl,pluralName,italienisches Paniermehl
+foods,jam,name,Marmelade
+foods,Marmelade,pluralName,Marmelade
+foods,jambalaya rice mix,name,Jambalaya-Reismischung
+foods,Jambalaya-Reismischung,pluralName,Jambalaya-Reismischung
+foods,japanese peanut,name,japanische Erdnüsse
+foods,japanische Erdnüsse,pluralName,japanische Erdnüsse
+foods,jeera rice,name,Kreuzkümmelreis
+foods,Kreuzkümmelreis,pluralName,Kreuzkümmelreis
+foods,jojoba oil,name,Jojobaöl
+foods,Jojobaöl,pluralName,Jojobaöl
+foods,juice blend,name,Saftmischung
+foods,Saftmischung,pluralName,Saftmischung
+foods,kamut flake,name,Kamutflocken
+foods,Kamutflocken,pluralName,Kamutflocken
+foods,Kandierte Ananas,pluralName,Kandierte Ananas
+foods,kelp noodle,name,Seetangnudeln
+foods,Seetangnudeln,pluralName,Seetangnudeln
+foods,keto bread,name,Keto-Brot
+foods,Keto-Brot,pluralName,Keto-Brot
+foods,kewra water,name,Kewrawasser
+foods,Kewrawasser,pluralName,Kewrawasser
+foods,kluski noodle,name,Kluski-Nudeln
+foods,Kluski-Nudeln,pluralName,Kluski-Nudeln
+foods,kodo millet,name,Kodo-Hirse
+foods,Kodo-Hirse,pluralName,Kodo-Hirse
+foods,kombucha starter,name,Kombucha-Starter
+foods,Kombucha-Starter,pluralName,Kombucha-Starter
+foods,korean bbq sauce,name,koreanische BBQ-Sauce
+foods,koreanische BBQ-Sauce,pluralName,koreanische BBQ-Sauce
+foods,korean rice cake,name,koreanischer Reiskuchen
+foods,koreanischer Reiskuchen,pluralName,koreanische Reiskuchen
+foods,kung pao sauce,name,Kung-Pao-Sauce
+foods,Kung-Pao-Sauce,pluralName,Kung-Pao-Sauce
+foods,lamb fat,name,Lammfett
+foods,Lammfett,pluralName,Lammfett
+foods,lavender oil,name,Lavendelöl
+foods,Lavendelöl,pluralName,Lavendelöl
+foods,lemon & herb seasoning,name,Zitronen-Kräuter-Gewürz
+foods,Zitronen-Kräuter-Gewürz,pluralName,Zitronen-Kräuter-Gewürz
+foods,lemon crystal,name,Zitronenkristalle
+foods,Zitronenkristalle,pluralName,Zitronenkristalle
+foods,lemon extract,name,Zitronenextrakt
+foods,Zitronenextrakt,pluralName,Zitronenextrakt
+foods,lemon lime soda,name,Zitronen-Limetten-Limonade
+foods,Zitronen-Limetten-Limonade,pluralName,Zitronen-Limetten-Limonade
+foods,lemonade concentrate,name,Limonadenkonzentrat
+foods,Limonadenkonzentrat,pluralName,Limonadenkonzentrat
+foods,lemonade mix,name,Limonadenmischung
+foods,Limonadenmischung,pluralName,Limonadenmischung
+foods,lima bean,name,Limabohnen
+foods,Limabohnen,pluralName,Limabohnen
+foods,lime cordial,name,Limettensirup
+foods,Limettensirup,pluralName,Limettensirup
+foods,lime essential oil,name,ätherisches Limettenöl
+foods,ätherisches Limettenöl,pluralName,ätherisches Limettenöl
+foods,lime pickle,name,Limettenpickle
+foods,Limettenpickle,pluralName,Limettenpickle
+foods,lime soda,name,Limettenlimonade
+foods,Limettenlimonade,pluralName,Limettenlimonade
+foods,limeade concentrate,name,Limettenlimonadenkonzentrat
+foods,Limettenlimonadenkonzentrat,pluralName,Limettenlimonadenkonzentrat
+foods,liqueur,name,Likör
+foods,Likör,pluralName,Likör
+foods,liquid amino,name,flüssige Aminosäure
+foods,flüssige Aminosäure,pluralName,flüssige Aminosäure
+foods,liquid egg white,name,Flüssiges Eiweiß
+foods,Flüssiges Eiweiß,pluralName,Flüssiges Eiweiß
+foods,little millet,name,Kleine Hirse
+foods,Kleine Hirse,pluralName,Kleine Hirse
+foods,lobster bisque,name,Hummer-Bisque
+foods,Hummer-Bisque,pluralName,Hummer-Bisque
+foods,lobster stock,name,Hummerfond
+foods,Hummerfond,pluralName,Hummerfond
+foods,low-carb wrap,name,Low-Carb-Wrap
+foods,Low-Carb-Wrap,pluralName,Low-Carb-Wraps
+foods,lupini bean,name,Lupinenbohnen
+foods,Lupinenbohnen,pluralName,Lupinenbohnen
+foods,maca powder,name,Maca-Pulver
+foods,Maca-Pulver,pluralName,Maca-Pulver
+foods,Macadamia Butter,name,Macadamia-Butter
+foods,Macadamia-Butter,pluralName,Macadamia-Butter
+foods,madeira wine,name,Madeirawein
+foods,Madeirawein,pluralName,Madeirawein
+foods,magnesium,name,Magnesium
+foods,Magnesium,pluralName,Magnesium
+foods,malt extract,name,Malzextrakt
+foods,Malzextrakt,pluralName,Malzextrakt
+foods,malt vinegar,name,Malzessig
+foods,Malzessig,pluralName,Malzessig
+foods,malted milk powder,name,Malzmilchpulver
+foods,Malzmilchpulver,pluralName,Malzmilchpulver
+foods,mango extract,name,Mangoextrakt
+foods,Mangoextrakt,pluralName,Mangoextrakt
+foods,mango salsa,name,Mang salsa
+foods,Mang salsa,pluralName,Mang salsa
+foods,mango vinaigrette,name,Mango-Vinaigrette
+foods,Mango-Vinaigrette,pluralName,Mango-Vinaigrette
+foods,maple extract,name,Ahornextrakt
+foods,Ahornextrakt,pluralName,Ahornextrakt
+foods,margarita mix,name,Margarita-Mix
+foods,Margarita-Mix,pluralName,Margarita-Mix
+foods,marinara sauce,name,Marinara-Sauce
+foods,Marinara-Sauce,pluralName,Marinara-Sauce
+foods,Marmelade,pluralName,Marmelade
+foods,marsala wine,name,Marsalawein
+foods,Marsalawein,pluralName,Marsalawein
+foods,marshmallow creme,name,Marshmallowcreme
+foods,Marshmallowcreme,pluralName,Marshmallowcreme
+foods,marula oil,name,Marulaöl
+foods,Marulaöl,pluralName,Marulaöl
+foods,mastic gum,name,Mastix
+foods,Mastix,pluralName,Mastix
+foods,matta rice,name,Matta-Reis
+foods,Matta-Reis,pluralName,Matta-Reis
+foods,matzo,name,Matze
+foods,Matze,pluralName,Matzen
+foods,mayocoba bean,name,Mayocoba-Bohnen
+foods,Mayocoba-Bohnen,pluralName,Mayocoba-Bohnen
+foods,meat masala,name,Fleisch-Masala
+foods,Fleisch-Masala,pluralName,Fleisch-Masala
+foods,medium-chain triglyceride,name,mittelkettiges Triglycerid
+foods,mittelkettiges Triglycerid,pluralName,mittelkettiges Triglycerid
+foods,mesquite seasoning,name,Mesquite-Gewürz
+foods,Mesquite-Gewürz,pluralName,Mesquite-Gewürz
+foods,mexican chocolate,name,mexikanische Schokolade
+foods,mexikanische Schokolade,pluralName,mexikanische Schokolade
+foods,mexican hot sauce,name,mexikanische scharfe Sauce
+foods,mexikanische scharfe Sauce,pluralName,mexikanische scharfe Sauce
+foods,mexican-style corn,name,Mais nach mexikanischer Art
+foods,Mais nach mexikanischer Art,pluralName,Mais nach mexikanischer Art
+foods,milk bread,name,Milchbrot
+foods,Milchbrot,pluralName,Milchbrot
+foods,mint jelly,name,Minzgelee
+foods,Minzgelee,pluralName,Minzgelee
+foods,miso dressing,name,Miso-Dressing
+foods,Miso-Dressing,pluralName,Miso-Dressing
+foods,miso soup,name,Misosuppe
+foods,Misosuppe,pluralName,Misosuppe
+foods,mixed herb,name,gemischte Kräuter
+foods,gemischte Kräuter,pluralName,gemischte Kräuter
+foods,mole sauce,name,Mole-Sauce
+foods,Mole-Sauce,pluralName,Mole-Sauce
+foods,moringa powder,name,Moringapulver
+foods,Moringapulver,pluralName,Moringapulver
+foods,moringa seed oil,name,Moringasamenöl
+foods,Moringasamenöl,pluralName,Moringasamenöl
+foods,moscatel vinegar,name,Moscatel-Essig
+foods,Moscatel-Essig,pluralName,Moscatel-Essig
+foods,moth bean,name,Mottenbohnen
+foods,Mottenbohnen,pluralName,Mottenbohnen
+foods,mulling spice,name,Glühweingewürz
+foods,Glühweingewürz,pluralName,Glühweingewürz
+foods,mushroom gravy,name,Pilzsoße
+foods,Pilzsoße,pluralName,Pilzsoße
+foods,mushroom soy sauce,name,Pilz-Sojasauce
+foods,Pilz-Sojasauce,pluralName,Pilz-Sojasauce
+foods,mustard paste,name,Senfpaste
+foods,Senfpaste,pluralName,Senfpaste
+foods,nacho cheese soup,name,Nacho-Käsesuppe
+foods,Nacho-Käsesuppe,pluralName,Nacho-Käsesuppe
+foods,naengmyeon noodle,name,Naengmyeon-Nudeln
+foods,Naengmyeon-Nudeln,pluralName,Naengmyeon-Nudeln
+foods,new england clam chowder,name,Neuengland-Muschelsuppe
+foods,Neuengland-Muschelsuppe,pluralName,Neuengland-Muschelsuppe
+foods,noodle soup mix,name,Nudelsuppenmischung
+foods,Nudelsuppenmischung,pluralName,Nudelsuppenmischung
+foods,nutritional yeast,name,Nährhefe
+foods,Nährhefe,pluralName,Nährhefe
+foods,oat bran,name,Haferkleie
+foods,Haferkleie,pluralName,Haferkleie
+foods,oat groat,name,Haferkerne
+foods,Haferkerne,pluralName,Haferkerne
+foods,olive paste,name,Olivenpaste
+foods,Olivenpaste,pluralName,Olivenpaste
+foods,onion gravy,name,Zwiebelsauce
+foods,Zwiebelsauce,pluralName,Zwiebelsauce
+foods,onion paste,name,Zwiebelpaste
+foods,Zwiebelpaste,pluralName,Zwiebelpaste
+foods,onion salad dressing,name,Zwiebel-Salatdressing
+foods,Zwiebel-Salatdressing,pluralName,Zwiebel-Salatdressing
+foods,onion soup mix,name,Zwiebelsuppenmischung
+foods,Zwiebelsuppenmischung,pluralName,Zwiebelsuppenmischung
+foods,orange blossom water,name,Orangenblütenwasser
+foods,Orangenblütenwasser,pluralName,Orangenblütenwasser
+foods,orange extract,name,Orangenextrakt
+foods,Orangenextrakt,pluralName,Orangenextrakt
+foods,orange juice concentrate,name,Orangensaftkonzentrat
+foods,Orangensaftkonzentrat,pluralName,Orangensaftkonzentrat
+foods,orange marmalade,name,Orangenmarmelade
+foods,Orangenmarmelade,pluralName,Orangenmarmelade
+foods,orange sauce,name,Orangensauce
+foods,Orangensauce,pluralName,Orangensauce
+foods,orange soda,name,Orangenlimonade
+foods,Orangenlimonade,pluralName,Orangenlimonade
+foods,oregano oil,name,Oreganoöl
+foods,Oreganoöl,pluralName,Oreganoöl
+foods,oven chip,name,Ofenchip
+foods,Ofenchip,pluralName,Ofenchips
+foods,oxtail soup,name,Ochsenschwanzsuppe
+foods,Ochsenschwanzsuppe,pluralName,Ochsenschwanzsuppe
+foods,oyster sauce,name,Austernsauce
+foods,Austernsauce,pluralName,Austernsauce
+foods,pad thai sauce,name,Pad-Thai-Sauce
+foods,Pad-Thai-Sauce,pluralName,Pad-Thai-Sauce
+foods,paella rice,name,Paella-Reis
+foods,Paella-Reis,pluralName,Paella-Reis
+foods,pancake mix,name,Pfannkuchen-Backmischung
+foods,Pfannkuchen-Backmischung,pluralName,Pfannkuchen-Backmischung
+foods,pandan extract,name,Pandanextrakt
+foods,Pandanextrakt,pluralName,Pandanextrakt
+foods,passion tea,name,Passionsfruchttee
+foods,Passionsfruchttee,pluralName,Passionsfruchttee
+foods,pasta salad mix,name,Nudelsalatmischung
+foods,Nudelsalatmischung,pluralName,Nudelsalatmischung
+foods,pav bun,name,Pav-Brötchen
+foods,Pav-Brötchen,pluralName,Pav-Brötchen
+foods,peach brandy,name,Pfirsichbrand
+foods,Pfirsichbrand,pluralName,Pfirsichbrand
+foods,peach preserve,name,Pfirsichkonfitüre
+foods,Pfirsichkonfitüre,pluralName,Pfirsichkonfitüre
+foods,peach schnapp,name,Pfirsichschnaps
+foods,Pfirsichschnaps,pluralName,Pfirsichschnaps
+foods,peanut butter chip,name,Erdnussbutter-Backchips
+foods,Erdnussbutter-Backchips,pluralName,Erdnussbutter-Backchips
+foods,peanut butter cup,name,Erdnussbutter-Praline
+foods,Erdnussbutter-Praline,pluralName,Erdnussbutter-Pralinen
+foods,peanut butter powder,name,Erdnussbutterpulver
+foods,Erdnussbutterpulver,pluralName,Erdnussbutterpulver
+foods,pear brandy,name,Birnenbrand
+foods,Birnenbrand,pluralName,Birnenbrand
+foods,pear juice,name,Birnensaft
+foods,Birnensaft,pluralName,Birnensaft
+foods,pearl barley,name,Perlgerste
+foods,Perlgerste,pluralName,Perlgerste
+foods,pearled farro,name,Perl-Emmer
+foods,Perl-Emmer,pluralName,Perl-Emmer
+foods,pearled sorghum,name,Perlsorghum
+foods,Perlsorghum,pluralName,Perlsorghum
+foods,pecan oil,name,Pekannussöl
+foods,Pekannussöl,pluralName,Pekannussöl
+foods,peppadew pepper,name,Peppadew-Paprika
+foods,Peppadew-Paprika,pluralName,Peppadew-Paprika
+foods,pepper paste,name,Pfefferpaste
+foods,Pfefferpaste,pluralName,Pfefferpaste
+foods,peppermint candy,name,Pfefferminzbonbon
+foods,Pfefferminzbonbon,pluralName,Pfefferminzbonbons
+foods,peppermint extract,name,Pfefferminzextrakt
+foods,Pfefferminzextrakt,pluralName,Pfefferminzextrakt
+foods,peppermint patty,name,Pfefferminzpastille
+foods,Pfefferminzpastille,pluralName,Pfefferminzpastillen
+foods,Pflaumenmarmelade,pluralName,Pflaumenmarmelade
+foods,pho broth,name,Pho-Brühe
+foods,Pho-Brühe,pluralName,Pho-Brühe
+foods,pickled beet,name,eingelegte Rote Bete
+foods,eingelegte Rote Bete,pluralName,eingelegte Rote Bete
+foods,pickled ginger,name,eingelegter Ingwer
+foods,eingelegter Ingwer,pluralName,eingelegter Ingwer
+foods,pickled onion,name,eingelegte Zwiebeln
+foods,eingelegte Zwiebeln,pluralName,eingelegte Zwiebeln
+foods,pickled red onion,name,eingelegte rote Zwiebeln
+foods,eingelegte rote Zwiebeln,pluralName,eingelegte rote Zwiebeln
+foods,pickled vegetable,name,eingelegtes Gemüse
+foods,eingelegtes Gemüse,pluralName,eingelegtes Gemüse
+foods,pickling juice,name,Einlegesud
+foods,Einlegesud,pluralName,Einlegesud
+foods,pie crust,name,Tortenboden
+foods,Tortenboden,pluralName,Tortenböden
+foods,pigeon pea,name,Straucherbsen
+foods,Straucherbsen,pluralName,Straucherbsen
+foods,pimento cheese spread,name,Pimentkäse-Aufstrich
+foods,Pimentkäse-Aufstrich,pluralName,Pimentkäse-Aufstrich
+foods,pimiento-stuffed green olive,name,mit Pimiento gefüllte grüne Oliven
+foods,mit Pimiento gefüllte grüne Oliven,pluralName,mit Pimiento gefüllte grüne Oliven
+foods,pineapple extract,name,Ananasextrakt
+foods,Ananasextrakt,pluralName,Ananasextrakt
+foods,pineapple jam,name,Ananasmarmelade
+foods,Ananasmarmelade,pluralName,Ananasmarmelade
+foods,pineapple salsa,name,Ananassalsa
+foods,Ananassalsa,pluralName,Ananassalsa
+foods,pink bean,name,Rosa Bohnen
+foods,Rosa Bohnen,pluralName,Rosa Bohnen
+foods,pinto bean,name,Pintobohnen
+foods,Pintobohnen,pluralName,Pintobohnen
+foods,pistachio instant pudding,name,Pistazien-Instantpudding
+foods,Pistazien-Instantpudding,pluralName,Pistazien-Instantpudding
+foods,pistachio oil,name,Pistazienöl
+foods,Pistazienöl,pluralName,Pistazienöl
+foods,pistachio pudding,name,Pistazienpudding
+foods,Pistazienpudding,pluralName,Pistazienpudding
+foods,pita chip,name,Pita-Chips
+foods,Pita-Chips,pluralName,Pita-Chips
+foods,piña colada mix,name,piña-colada-Mischung
+foods,piña-colada-Mischung,pluralName,piña-colada-Mischung
+foods,plantain chip,name,Kochbananenchips
+foods,Kochbananenchips,pluralName,Kochbananenchips
+foods,pomegranate molass,name,Granatapfelmelasse
+foods,Granatapfelmelasse,pluralName,Granatapfelmelasse
+foods,pomegranate sauce,name,Granatapfelsauce
+foods,Granatapfelsauce,pluralName,Granatapfelsauce
+foods,popcorn shrimp,name,Popcorn-Garnelen
+foods,Popcorn-Garnelen,pluralName,Popcorn-Garnelen
+foods,pork dripping,name,Schweineschmalz
+foods,Schweineschmalz,pluralName,Schweineschmalz
+foods,pork gravy,name,Schweinefleischsoße
+foods,Schweinefleischsoße,pluralName,Schweinefleischsoße
+foods,pork rind,name,Schweineschwarten
+foods,Schweineschwarten,pluralName,Schweineschwarten
+foods,pot pie noodle,name,Pot-Pie-Nudeln
+foods,Pot-Pie-Nudeln,pluralName,Pot-Pie-Nudeln
+foods,potato flake,name,Kartoffelflocken
+foods,Kartoffelflocken,pluralName,Kartoffelflocken
+foods,potato soup mix,name,Kartoffelsuppenmischung
+foods,Kartoffelsuppenmischung,pluralName,Kartoffelsuppenmischung
+foods,potato waffle,name,Kartoffelwaffel
+foods,Kartoffelwaffel,pluralName,Kartoffelwaffeln
+foods,potsticker wrapper,name,Potsticker-Teigblatt
+foods,Potsticker-Teigblatt,pluralName,Potsticker-Teigblätter
+foods,poultry seasoning,name,Geflügelgewürz
+foods,Geflügelgewürz,pluralName,Geflügelgewürz
+foods,prepared coleslaw dressing,name,Fertiges Krautsalat-Dressing
+foods,Fertiges Krautsalat-Dressing,pluralName,Fertiges Krautsalat-Dressing
+foods,prepared horseradish,name,zubereiteter Meerrettich
+foods,zubereiteter Meerrettich,pluralName,zubereiteter Meerrettich
+foods,preserved lemon,name,eingelegte Zitrone
+foods,eingelegte Zitrone,pluralName,eingelegte Zitronen
+foods,pretzel bun,name,Laugenbrötchen
+foods,Laugenbrötchen,pluralName,Laugenbrötchen
+foods,prickly pear syrup,name,Kaktusfeigensirup
+foods,Kaktusfeigensirup,pluralName,Kaktusfeigensirup
+foods,probiotic,name,Probiotikum
+foods,Probiotikum,pluralName,Probiotika
+foods,proso millet,name,Rispenhirse
+foods,Rispenhirse,pluralName,Rispenhirse
+foods,prune juice,name,Pflaumensaft
+foods,Pflaumensaft,pluralName,Pflaumensaft
+foods,psyllium husk,name,Flohsamenschalen
+foods,Flohsamenschalen,pluralName,Flohsamenschalen
+foods,puff pastry shell,name,Blätterteigschale
+foods,Blätterteigschale,pluralName,Blätterteigschalen
+foods,puffed kamut,name,gepuffter Kamut
+foods,gepuffter Kamut,pluralName,gepuffter Kamut
+foods,puffed rice,name,Puffreis
+foods,Puffreis,pluralName,Puffreis
+foods,puffed wheat,name,gepuffter Weizen
+foods,gepuffter Weizen,pluralName,gepuffter Weizen
+foods,Pulled Turkey,name,Gezupfter Truthahn
+foods,Gezupfter Truthahn,pluralName,Gezupfter Truthahn
+foods,pumpkin ale,name,Kürbisbier
+foods,Kürbisbier,pluralName,Kürbisbier
+foods,pumpkin butter,name,Kürbisbutter
+foods,Kürbisbutter,pluralName,Kürbisbutter
+foods,pumpkin pie spice,name,Kürbiskuchengewürz
+foods,Kürbiskuchengewürz,pluralName,Kürbiskuchengewürz
+foods,pumpkin spice coffee,name,Kürbisgewürz-Kaffee
+foods,Kürbisgewürz-Kaffee,pluralName,Kürbisgewürz-Kaffee
+foods,pure lime extract,name,reiner Limettenextrakt
+foods,reiner Limettenextrakt,pluralName,reiner Limettenextrakt
+foods,quick-cooking oat,name,Schnellkoch-Haferflocken
+foods,Schnellkoch-Haferflocken,pluralName,Schnellkoch-Haferflocken
+foods,quinoa flake,name,Quinoaflocken
+foods,Quinoaflocken,pluralName,Quinoaflocken
+foods,quinoa pasta,name,Quinoa-Pasta
+foods,Quinoa-Pasta,pluralName,Quinoa-Pasta
+foods,ramen noodle soup,name,Ramen-Nudelsuppe
+foods,Ramen-Nudelsuppe,pluralName,Ramen-Nudelsuppe
+foods,ranch dressing packet,name,Ranch-Dressing-Päckchen
+foods,Ranch-Dressing-Päckchen,pluralName,Ranch-Dressing-Päckchen
+foods,ranch-style bean,name,Bohnen nach Ranch-Art
+foods,Bohnen nach Ranch-Art,pluralName,Bohnen nach Ranch-Art
+foods,raspberry extract,name,Himbeerenextrakt
+foods,Himbeerenextrakt,pluralName,Himbeerenextrakt
+foods,raspberry juice,name,Himbeersaft
+foods,raspberry powder,name,Himbeerpulver
+foods,Himbeerpulver,pluralName,Himbeerpulver
+foods,raw buckwheat,name,roher Buchweizen
+foods,roher Buchweizen,pluralName,roher Buchweizen
+foods,raw cacao powder,name,Rohkakaopulver
+foods,Rohkakaopulver,pluralName,Rohkakaopulver
+foods,ready-made arepa,name,fertige Arepa
+foods,fertige Arepa,pluralName,fertige Arepas
+foods,ready-made icing,name,fertige Glasur
+foods,fertige Glasur,pluralName,fertige Glasur
+foods,ready-made pancake,name,Fertigpfannkuchen
+foods,Fertigpfannkuchen,pluralName,Fertigpfannkuchen
+foods,red enchilada sauce,name,rote Enchilada-Sauce
+foods,rote Enchilada-Sauce,pluralName,rote Enchilada-Sauce
+foods,red palm oil,name,rotes Palmöl
+foods,rotes Palmöl,pluralName,rotes Palmöl
+foods,red pepper jelly,name,rotes Paprikagelee
+foods,rotes Paprikagelee,pluralName,rotes Paprikagelee
+foods,red pepper relish,name,Paprika-Relish
+foods,Paprika-Relish,pluralName,Paprika-Relish
+foods,Red Snapper,name,Roter Schnapper
+foods,Roter Schnapper,pluralName,Rote Schnapper
+foods,red velvet cake mix,name,Backmischung für Red-Velvet-Kuchen
+foods,Backmischung für Red-Velvet-Kuchen,pluralName,Backmischung für Red-Velvet-Kuchen
+foods,refried bean,name,Bohnenmus
+foods,Bohnenmus,pluralName,Bohnenmus
+foods,refrigerated crescent roll,name,gekühlter Hörnchenteig
+foods,gekühlter Hörnchenteig,pluralName,gekühlter Hörnchenteig
+foods,reishi mushroom,name,Reishi-Pilz
+foods,Reishi-Pilz,pluralName,Reishi-Pilze
+foods,rib rub,name,Rippchen-Gewürzmischung
+foods,Rippchen-Gewürzmischung,pluralName,Rippchen-Gewürzmischung
+foods,rice bran oil,name,Reiskleieöl
+foods,Reiskleieöl,pluralName,Reiskleieöl
+foods,rice cereal,name,Reisflocken
+foods,Reisflocken,pluralName,Reisflocken
+foods,rice cracker,name,Reiscracker
+foods,Reiscracker,pluralName,Reiscracker
+foods,rice pilaf,name,Reispilaw
+foods,Reispilaw,pluralName,Reispilaw
+foods,rice protein powder,name,Reisproteinpulver
+foods,Reisproteinpulver,pluralName,Reisproteinpulver
+foods,roasted chickpea,name,geröstete Kichererbsen
+foods,geröstete Kichererbsen,pluralName,geröstete Kichererbsen
+foods,geröstete Kichererbsen,pluralName,geröstete Kichererbsen
+foods,roasted peanut oil,name,geröstetes Erdnussöl
+foods,geröstetes Erdnussöl,pluralName,geröstetes Erdnussöl
+foods,roasted red pepper,name,geröstete rote Paprika
+foods,geröstete rote Paprika,pluralName,geröstete rote Paprika
+foods,rooibos tea,name,Rooibostee
+foods,Rooibostee,pluralName,Rooibostee
+foods,root beer extract,name,Root-Beer-Extrakt
+foods,Root-Beer-Extrakt,pluralName,Root-Beer-Extrakt
+foods,rose syrup,name,Rosensirup
+foods,Rosensirup,pluralName,Rosensirup
+foods,rose water,name,Rosenwasser
+foods,Rosenwasser,pluralName,Rosenwasser
+foods,rosehip seed oil,name,Hagebuttenkernöl
+foods,Hagebuttenkernöl,pluralName,Hagebuttenkernöl
+foods,roti bread,name,Roti-Brot
+foods,Roti-Brot,pluralName,Roti-Brot
+foods,rum extract,name,Rumextrakt
+foods,Rumextrakt,pluralName,Rumextrakt
+foods,russian dressing,name,Russisches Dressing
+foods,Russisches Dressing,pluralName,Russisches Dressing
+foods,rye berry,name,Roggenkörner
+foods,Roggenkörner,pluralName,Roggenkörner
+foods,rye flake,name,Roggenflocken
+foods,Roggenflocken,pluralName,Roggenflocken
+foods,safflower oil,name,Färberdistelöl
+foods,Färberdistelöl,pluralName,Färberdistelöl
+foods,sambar powder,name,Sambar-Pulver
+foods,Sambar-Pulver,pluralName,Sambar-Pulver
+foods,samosa sheet,name,Samosa-Teigblatt
+foods,Samosa-Teigblatt,pluralName,Samosa-Teigblätter
+foods,sausage gravy,name,Wurstsoße
+foods,Wurstsoße,pluralName,Wurstsoße
+foods,sausage roll,name,Wurstrolle
+foods,Wurstrolle,pluralName,Wurstrollen
+foods,schezwan chutney,name,Schezwan-Chutney
+foods,Schezwan-Chutney,pluralName,Schezwan-Chutney
+foods,seafood stock,name,Meeresfrüchtefond
+foods,Meeresfrüchtefond,pluralName,Meeresfrüchtefond
+foods,seasoned pepper,name,gewürzter Pfeffer
+foods,gewürzter Pfeffer,pluralName,gewürzter Pfeffer
+foods,seasoned salt,name,Würzsalz
+foods,Würzsalz,pluralName,Würzsalz
+foods,seed bread,name,Körnerbrot
+foods,Körnerbrot,pluralName,Körnerbrot
+foods,self-rising cornmeal,name,selbsttreibendes Maismehl
+foods,selbsttreibendes Maismehl,pluralName,selbsttreibendes Maismehl
+foods,semolina,name,Grieß
+foods,Grieß,pluralName,Grieß
+foods,semolina flour,name,Grießmehl
+foods,Grießmehl,pluralName,Grießmehl
+foods,sesame sauce,name,Sesamsauce
+foods,Sesamsauce,pluralName,Sesamsauce
+foods,shallot oil,name,Schalottenöl
+foods,Schalottenöl,pluralName,Schalottenöl
+foods,shaoxing wine,name,Shaoxing-Wein
+foods,Shaoxing-Wein,pluralName,Shaoxing-Wein
+foods,shea butter,name,Sheabutter
+foods,Sheabutter,pluralName,Sheabutter
+foods,shirataki rice,name,Shirataki-Reis
+foods,Shirataki-Reis,pluralName,Shirataki-Reis
+foods,shrimp powder,name,Garnelenpulver
+foods,Garnelenpulver,pluralName,Garnelenpulver
+foods,shrimp sauce,name,Garnelensauce
+foods,Garnelensauce,pluralName,Garnelensauce
+foods,shrimp stock,name,Garnelenfond
+foods,Garnelenfond,pluralName,Garnelenfond
+foods,Sirloin-Steak,name,Rumpsteak
+foods,Rumpsteak,pluralName,Rumpsteaks
+foods,sloe gin,name,Schlehen-Gin
+foods,Schlehen-Gin,pluralName,Schlehen-Gin
+foods,sloppy joe sauce,name,Sloppy-Joe-Sauce
+foods,Sloppy-Joe-Sauce,pluralName,Sloppy-Joe-Sauce
+foods,snake bean,name,Schlangenbohnen
+foods,Schlangenbohnen,pluralName,Schlangenbohnen
+foods,snap pea,name,Knackerbsen
+foods,Knackerbsen,pluralName,Knackerbsen
+foods,snow pea,name,Zuckerschoten
+foods,Zuckerschoten,pluralName,Zuckerschoten
+foods,sodium alginate,name,Natriumalginat
+foods,Natriumalginat,pluralName,Natriumalginat
+foods,sorghum,name,Sorghumhirse
+foods,Sorghumhirse,pluralName,Sorghumhirse
+foods,sorghum flour,name,Sorghummehl
+foods,Sorghummehl,pluralName,Sorghummehl
+foods,southwest chipotle seasoning,name,Südwestliches Chipotle-Gewürz
+foods,Südwestliches Chipotle-Gewürz,pluralName,Südwestliches Chipotle-Gewürz
+foods,soy lecithin,name,Sojalecithin
+foods,Sojalecithin,pluralName,Sojalecithin
+foods,sparkling cider,name,Prickelnder Apfelwein
+foods,Prickelnder Apfelwein,pluralName,Prickelnder Apfelwein
+foods,sparkling wine,name,Schaumwein
+foods,Schaumwein,pluralName,Schaumwein
+foods,spelt flake,name,Dinkelflocken
+foods,Dinkelflocken,pluralName,Dinkelflocken
+foods,spice cake mix,name,Gewürzkuchen-Backmischung
+foods,Gewürzkuchen-Backmischung,pluralName,Gewürzkuchen-Backmischung
+foods,spicy mayo,name,Scharfe Mayonnaise
+foods,Scharfe Mayonnaise,pluralName,Scharfe Mayonnaise
+foods,spicy ranch dressing,name,Scharfes Ranch-Dressing
+foods,Scharfes Ranch-Dressing,pluralName,Scharfes Ranch-Dressing
+foods,spicy vinegar,name,scharfer Essig
+foods,scharfer Essig,pluralName,scharfer Essig
+foods,spinach dip,name,Spinataufstrich
+foods,Spinataufstrich,pluralName,Spinataufstrich
+foods,spinach fettuccine,name,Spinat-Fettuccine
+foods,Spinat-Fettuccine,pluralName,Spinat-Fettuccine
+foods,spinach wrap,name,Spinat-Wrap
+foods,Spinat-Wrap,pluralName,Spinat-Wraps
+foods,split pea soup,name,Schälerbsensuppe
+foods,Schälerbsensuppe,pluralName,Schälerbsensuppe
+foods,sponge cake,name,Biskuitkuchen
+foods,Biskuitkuchen,pluralName,Biskuitkuchen
+foods,sports drink,name,Sportgetränk
+foods,Sportgetränk,pluralName,Sportgetränk
+foods,sprouted bread,name,gekeimtes Brot
+foods,gekeimtes Brot,pluralName,gekeimtes Brot
+foods,sprouted grain bread,name,gekeimtes Getreidebrot
+foods,gekeimtes Getreidebrot,pluralName,gekeimtes Getreidebrot
+foods,sriracha seasoning,name,Sriracha-Gewürz
+foods,Sriracha-Gewürz,pluralName,Sriracha-Gewürz
+foods,steak seasoning,name,Steakgewürz
+foods,steel cut oat,name,Hafergrütze
+foods,Hafergrütze,pluralName,Hafergrütze
+foods,stir-fry sauce,name,Wok-Sauce
+foods,Wok-Sauce,pluralName,Wok-Sauce
+foods,stock paste,name,Brühenpaste
+foods,Brühenpaste,pluralName,Brühenpaste
+foods,strawberry extract,name,Erdbeerextrakt
+foods,Erdbeerextrakt,pluralName,Erdbeerextrakt
+foods,strawberry jam,name,Erdbeermarmelade
+foods,Erdbeermarmelade,pluralName,Erdbeermarmelade
+foods,strawberry liqueur,name,Erdbeerlikör
+foods,Erdbeerlikör,pluralName,Erdbeerlikör
+foods,strawberry puree,name,Erdbeerpüree
+foods,Erdbeerpüree,pluralName,Erdbeerpüree
+foods,strawberry sauce,name,Erdbeersauce
+foods,Erdbeersauce,pluralName,Erdbeersauce
+foods,strawberry soda,name,Erdbeerlimonade
+foods,Erdbeerlimonade,pluralName,Erdbeerlimonade
+foods,stuffing mix,name,Füllungsmischung
+foods,Füllungsmischung,pluralName,Füllungsmischung
+foods,sugar cane juice,name,Zuckerrohrsaft
+foods,Zuckerrohrsaft,pluralName,Zuckerrohrsaft
+foods,sugar cookie,name,Zuckerkeks
+foods,Zuckerkeks,pluralName,Zuckerkekse
+foods,sugar cookie mix,name,Backmischung für Zuckerkekse
+foods,Backmischung für Zuckerkekse,pluralName,Backmischung für Zuckerkekse
+foods,Zuckerrohressig,pluralName,Zuckerrohressig
+foods,sun-dried tomato bisque mix,name,Mischung für Bisque aus sonnengetrockneten Tomaten
+foods,Mischung für Bisque aus sonnengetrockneten Tomaten,pluralName,Mischung für Bisque aus sonnengetrockneten Tomaten
+foods,sun-dried tomato paste,name,getrocknete Tomatenpaste
+foods,getrocknete Tomatenpaste,pluralName,getrocknete Tomatenpaste
+foods,sun-dried tomato vinaigrette,name,Vinaigrette aus sonnengetrockneten Tomaten
+foods,Vinaigrette aus sonnengetrockneten Tomaten,pluralName,Vinaigrette aus sonnengetrockneten Tomaten
+foods,sunflower lecithin,name,Sonnenblumenlecithin
+foods,Sonnenblumenlecithin,pluralName,Sonnenblumenlecithin
+foods,sushi vinegar,name,Sushi-Essig
+foods,Sushi-Essig,pluralName,Sushi-Essig
+foods,sweet bread,name,süßes Brot
+foods,süßes Brot,pluralName,süßes Brot
+foods,sweet pickle relish,name,süßes Gurkenrelish
+foods,süßes Gurkenrelish,pluralName,süßes Gurkenrelish
+foods,sweet potato fry,name,Süßkartoffelpommes
+foods,sweet soybean paste,name,süße Sojabohnenpaste
+foods,süße Sojabohnenpaste,pluralName,süße Sojabohnenpaste
+foods,taco kit,name,Taco-Set
+foods,Taco-Set,pluralName,Taco-Sets
+foods,taco sauce,name,Taco-Sauce
+foods,Taco-Sauce,pluralName,Taco-Sauce
+foods,taggiasca olive,name,Taggiasca-Olive
+foods,Taggiasca-Olive,pluralName,Taggiasca-Oliven
+foods,tajin seasoning,name,Tajin-Gewürz
+foods,Tajin-Gewürz,pluralName,Tajin-Gewürz
+foods,tallow,name,Talg
+foods,Talg,pluralName,Talg
+foods,tamarind chutney,name,Tamarindenchutney
+foods,Tamarindenchutney,pluralName,Tamarindenchutney
+foods,tamarind extract,name,Tamarindenextrakt
+foods,Tamarindenextrakt,pluralName,Tamarindenextrakt
+foods,tamarind juice,name,Tamarindensaft
+foods,Tamarindensaft,pluralName,Tamarindensaft
+foods,tamarind water,name,Tamarindenwasser
+foods,Tamarindenwasser,pluralName,Tamarindenwasser
+foods,tapioca pearl,name,Tapiokaperle
+foods,Tapiokaperle,pluralName,Tapiokaperlen
+foods,tarragon vinegar,name,Estragonessig
+foods,Estragonessig,pluralName,Estragonessig
+foods,tartar sauce,name,Tartarsauce
+foods,Tartarsauce,pluralName,Tartarsauce
+foods,tartlet shell,name,Tarteletteboden
+foods,Tarteletteboden,pluralName,Tarteletteböden
+foods,tater tot,name,Kartoffeltaler
+foods,Kartoffeltaler,pluralName,Kartoffeltaler
+foods,teff flour,name,Teffmehl
+foods,Teffmehl,pluralName,Teffmehl
+foods,teriyaki sauce,name,Teriyaki-Sauce
+foods,Teriyaki-Sauce,pluralName,Teriyaki-Sauce
+foods,texmati rice,name,texmati-Reis
+foods,texmati-Reis,pluralName,texmati-Reis
+foods,thai chicken broth,name,thailändische Hühnerbrühe
+foods,thailändische Hühnerbrühe,pluralName,thailändische Hühnerbrühe
+foods,thai chili paste,name,Thai-Chilipaste
+foods,Thai-Chilipaste,pluralName,Thai-Chilipaste
+foods,thai peanut sauce,name,thailändische Erdnusssauce
+foods,thailändische Erdnusssauce,pluralName,thailändische Erdnusssauce
+foods,thai red curry sauce,name,thailändische rote Currysauce
+foods,thailändische rote Currysauce,pluralName,thailändische rote Currysauce
+foods,thousand island,name,Thousand-Island-Dressing
+foods,Thousand-Island-Dressing,pluralName,Thousand-Island-Dressing
+foods,tikka masala sauce,name,Tikka-Masala-Sauce
+foods,Tikka-Masala-Sauce,pluralName,Tikka-Masala-Sauce
+foods,toffee bit,name,Toffeestückchen
+foods,Toffeestückchen,pluralName,Toffeestückchen
+foods,tofu skin,name,Tofuhaut
+foods,Tofuhaut,pluralName,Tofuhaut
+foods,tomato bisque,name,Tomaten-Bisque
+foods,Tomaten-Bisque,pluralName,Tomaten-Bisque
+foods,tomato relish,name,Tomaten-Relish
+foods,Tomaten-Relish,pluralName,Tomaten-Relish
+foods,tomato soup,name,Tomatensuppe
+foods,Tomatensuppe,pluralName,Tomatensuppe
+foods,tomato tapenade,name,Tomatentapenade
+foods,Tomatentapenade,pluralName,Tomatentapenade
+foods,tonkatsu sauce,name,Tonkatsu-Sauce
+foods,Tonkatsu-Sauce,pluralName,Tonkatsu-Sauce
+foods,Tortilla Chip,name,Tortilla-Chips
+foods,Tortilla-Chips,pluralName,Tortilla-Chips
+foods,tortilla dough,name,Tortillateig
+foods,Tortillateig,pluralName,Tortillateig
+foods,tortilla soup base,name,Tortillasuppenbasis
+foods,Tortillasuppenbasis,pluralName,Tortillasuppenbasis
+foods,tostada shell,name,Tostada-Schale
+foods,Tostada-Schale,pluralName,Tostada-Schalen
+foods,ube flavoring,name,Ube-Aroma
+foods,Ube-Aroma,pluralName,Ube-Aroma
+foods,ume plum vinegar,name,Ume-Pflaumenessig
+foods,Ume-Pflaumenessig,pluralName,Ume-Pflaumenessig
+foods,vanilla liqueur,name,Vanillelikör
+foods,Vanillelikör,pluralName,Vanillelikör
+foods,vanilla vodka,name,Vanillevodka
+foods,Vanillevodka,pluralName,Vanillevodka
+foods,vegetable beef soup,name,Gemüsesuppe mit Rindfleisch
+foods,Gemüsesuppe mit Rindfleisch,pluralName,Gemüsesuppe mit Rindfleisch
+foods,vegetable fried rice,name,gebratener Gemüsereis
+foods,gebratener Gemüsereis,pluralName,gebratener Gemüsereis
+foods,vegetable soup mix,name,Gemüsesuppenmischung
+foods,Gemüsesuppenmischung,pluralName,Gemüsesuppenmischung
+foods,venison stock,name,Wildfond
+foods,Wildfond,pluralName,Wildfond
+foods,verjuice,name,Verjus
+foods,Verjus,pluralName,Verjus
+foods,vermouth,name,Wermut
+foods,Wermut,pluralName,Wermut
+foods,vinegar powder,name,Essigpulver
+foods,Essigpulver,pluralName,Essigpulver
+foods,virgin coconut oil,name,natives Kokosöl
+foods,natives Kokosöl,pluralName,natives Kokosöl
+foods,vodka sauce,name,Wodkasauce
+foods,Wodkasauce,pluralName,Wodkasauce
+foods,wasabi pea,name,Wasabi-Erbsen
+foods,Wasabi-Erbsen,pluralName,Wasabi-Erbsen
+foods,wax bean,name,Wachsbohnen
+foods,Wachsbohnen,pluralName,Wachsbohnen
+foods,wheat berry,name,Weizenkörner
+foods,Weizenkörner,pluralName,Weizenkörner
+foods,wheat bran,name,Weizenkleie
+foods,Weizenkleie,pluralName,Weizenkleie
+foods,wheat germ,name,Weizenkeime
+foods,Weizenkeime,pluralName,Weizenkeime
+foods,wheat germ oil,name,Weizenkeimöl
+foods,Weizenkeimöl,pluralName,Weizenkeimöl
+foods,wheatgrass powder,name,Weizengraspulver
+foods,Weizengraspulver,pluralName,Weizengraspulver
+foods,whipped cream cheese spread,name,aufgeschlagener Frischkäseaufstrich
+foods,aufgeschlagener Frischkäseaufstrich,pluralName,aufgeschlagener Frischkäseaufstrich
+foods,whipped cream stabilizer,name,Sahnefestiger
+foods,Sahnefestiger,pluralName,Sahnefestiger
+foods,white baking chip,name,weiße Backchips
+foods,weiße Backchips,pluralName,weiße Backchips
+foods,white balsamic vinaigrette,name,Weiße Balsamico-Vinaigrette
+foods,Weiße Balsamico-Vinaigrette,pluralName,Weiße Balsamico-Vinaigrette
+foods,white bbq sauce,name,weiße BBQ-Sauce
+foods,weiße BBQ-Sauce,pluralName,weiße BBQ-Sauce
+foods,white cacao butter,name,weiße Kakaobutter
+foods,weiße Kakaobutter,pluralName,weiße Kakaobutter
+foods,white chocolate liqueur,name,Likör aus weißer Schokolade
+foods,Likör aus weißer Schokolade,pluralName,Likör aus weißer Schokolade
+foods,white clam sauce,name,Weiße Muschelsauce
+foods,Weiße Muschelsauce,pluralName,Weiße Muschelsauce
+foods,white couverture,name,weiße Kuvertüre
+foods,weiße Kuvertüre,pluralName,weiße Kuvertüre
+foods,white pizza sauce,name,weiße Pizzasauce
+foods,weiße Pizzasauce,pluralName,weiße Pizzasauce
+foods,white tea,name,Weißer Tee
+foods,Weißer Tee,pluralName,Weißer Tee
+foods,whole-grain oat,name,Vollkornhafer
+foods,Vollkornhafer,pluralName,Vollkornhafer
+foods,wholegrain mustard,name,grobkörniger Senf
+foods,grobkörniger Senf,pluralName,grobkörniger Senf
+foods,wine yeast,name,Weinhefe
+foods,Weinhefe,pluralName,Weinhefe
+foods,wing sauce,name,Hähnchenflügelsauce
+foods,Hähnchenflügelsauce,pluralName,Hähnchenflügelsauce
+foods,winged bean,name,Flügelbohnen
+foods,Flügelbohnen,pluralName,Flügelbohnen
+foods,wonton,name,Wonton
+foods,Wonton,pluralName,Wontons
+foods,wonton strip,name,Wontonstreifen
+foods,Wontonstreifen,pluralName,Wontonstreifen
+foods,xanthan gum,name,Xanthan
+foods,Xanthan,pluralName,Xanthan
+foods,yakisoba noodle,name,Yakisoba-Nudeln
+foods,Yakisoba-Nudeln,pluralName,Yakisoba-Nudeln
+foods,yeast extract spread,name,Hefeextrakt-Aufstrich
+foods,Hefeextrakt-Aufstrich,pluralName,Hefeextrakt-Aufstrich
+foods,yellow cake mix,name,Backmischung für gelben Rührkuchen
+foods,Backmischung für gelben Rührkuchen,pluralName,Backmischung für gelben Rührkuchen
+foods,yellow split pea,name,Gelbe Schälerbsen
+foods,Gelbe Schälerbsen,pluralName,Gelbe Schälerbsen
+foods,yolk-free noodle,name,eifreie Nudeln
+foods,eifreie Nudeln,pluralName,eifreie Nudeln
+foods,yuba noodle,name,Yuba-Nudeln
+foods,Yuba-Nudeln,pluralName,Yuba-Nudeln
+foods,yum yum sauce,name,Yum-Yum-Sauce
+foods,Yum-Yum-Sauce,pluralName,Yum-Yum-Sauce
+foods,yuzu juice,name,Yuzusaft
+foods,Yuzusaft,pluralName,Yuzusaft
+foods,Butterschmalz,name,Butterschmalz
+foods,"geröstete, gesalzene Erdnüsse",name,"geröstete, gesalzene Erdnüsse"
+foods,Perlzwiebeln aus dem Glas,name,Perlzwiebeln aus dem Glas
+foods,Butternusskürbis,name,Butternusskürbis
+foods,Cornflakes,name,Cornflakes
+foods,gegarte Maronen,name,gegarte Maronen
+foods,Rinderfilet,name,Rinderfilet
+foods,Gelbe Linse,name,Gelbe Linse
+units,Handvoll,pluralName,Handvoll
+units,Messerspitze,pluralName,Messerspitzen
+units,Glas,pluralName,Gläser
+units,Msp,pluralName,Msp
+units,Stängel,pluralName,Stängel
+units,cm,pluralName,cm
+units,Pck,pluralName,Pck
+units,Streifen,pluralName,Streifen
+units,Beet,pluralName,Beete
+units,Beutel,pluralName,Beutel
+units,Briefchen,pluralName,Briefchen
+units,Flasche,pluralName,Flaschen
+units,Knolle,pluralName,Knollen
+units,Paket,pluralName,Pakete
+units,Stückchen,pluralName,Stückchen
+units,Tropfen,pluralName,Tropfen
+units,tl,pluralName,tl
+foods,foxtail millet,name,Kolbenhirse
+foods,Kolbenhirse,pluralName,Kolbenhirse

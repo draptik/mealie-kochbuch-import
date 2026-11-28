@@ -34,7 +34,10 @@ def add_fixes(source: Path, target: Path = FIXES_FILE) -> int:
 
 
 def _find(items: list[dict], name: str) -> dict | None:
-    return next((i for i in items if (i.get("name") or "").strip().casefold() == name.casefold()), None)
+    """Eintrag mit genau diesem Namen, sonst ohne Groß-/Kleinschreibung und Leerzeichen am Rand
+    ("Sake" und "sake" sind in Mealie zwei Einträge - jeder bekommt seine eigene Korrektur)."""
+    exact = next((i for i in items if (i.get("name") or "").strip() == name), None)
+    return exact or next((i for i in items if (i.get("name") or "").strip().casefold() == name.casefold()), None)
 
 
 def apply(mealie: Mealie, backup_file: Path, dry_run: bool, fixes: list[dict] | None = None) -> list[str]:
