@@ -355,6 +355,12 @@ def _food_text(line: str, ingredient: dict) -> str:
     return " ".join(words).strip(" ,;„“\"'")
 
 
+def _unit_in_line(unit: dict, line: str) -> bool:
+    """Steht die Einheit als eigenes Wort in der Zeile ("2 Blätter Lollo", nicht "Minzeblätter")?"""
+    names = {(unit.get(k) or "").casefold() for k in ("name", "pluralName", "abbreviation", "pluralAbbreviation")}
+    return any(word.casefold().strip(".,;()") in names - {""} for word in line.split())
+
+
 def _food(ingredient: dict, line: str) -> dict | None:
     food = ingredient.get("food")
     if food and food.get("id") and not _names_food(food["name"], line):
@@ -405,8 +411,10 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         if not food and not new.get("quantity") and note == line:  # "etwas Öl": Parser lässt alles im Hinweis
             name, note = _split_optional(line)
             food = {"id": None, "name": name}
-        if not food and unit and not unit.get("id"):  # "1 Lorbeerblatt": Parser hält das Lebensmittel für die Einheit
-            food, unit = {"id": None, "name": unit["name"]}, None
+        if not food and unit and (not unit.get("id") or not _unit_in_line(unit, line)):
+            # "1 Lorbeerblatt", "12 kleine Minzeblätter": Parser hält das Lebensmittel für die Einheit
+            name = unit["name"] if not unit.get("id") else _food_text(line, {"note": note})
+            food, unit = {"id": None, "name": name}, None
         if food and not food.get("id"):
             full = _drop_unit_word(food["name"], unit)
             name, descriptors = split_descriptors(full)

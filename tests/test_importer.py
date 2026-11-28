@@ -667,3 +667,20 @@ def test_each_splits_with_quantity_and_plural_lookup():
     assert (basil["food"]["id"], basil["quantity"], basil["unit"]) == ("food-Basilikum", 2, zweige)
     assert cucumber["food"]["id"] == "food-Minigurken"
     assert mixed["food"]["name"] == "Minze und Basilikum"  # ohne "je" ist die Menge nicht teilbar
+
+
+def test_compound_word_taken_for_existing_unit_is_the_food():
+    mealie = FakeMealie(existing_foods=("Minze", "Lollo bianco"))
+    blaetter = {"id": "unit-bl", "name": "Blätter"}
+    parsed = {
+        "12 kleine Minzeblätter": {"quantity": 12, "unit": blaetter, "food": None, "note": "kleine"},
+        "2 Blätter Lollo bianco": {
+            "quantity": 2,
+            "unit": blaetter,
+            "food": {"id": "food-Lollo bianco", "name": "Lollo bianco"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    mint, lettuce = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (mint["food"]["id"], mint["unit"], mint["quantity"], mint["note"]) == ("food-Minze", None, 12, "kleine")
+    assert lettuce["unit"] == blaetter  # echte Einheit bleibt
