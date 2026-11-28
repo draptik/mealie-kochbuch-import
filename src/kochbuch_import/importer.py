@@ -226,8 +226,9 @@ UMLAUT = str.maketrans("äöüÄÖÜ", "aouAOU")
 
 
 def existing_food(mealie: Mealie, name: str) -> dict | None:
-    """Vorhandenes Lebensmittel zu einem Namen, notfalls über den Singular ("Bratwürste" -> Bratwurst)."""
-    candidates = [name]
+    """Vorhandenes Lebensmittel zu einem Namen, notfalls über Singular oder Plural ("Bratwürste" ->
+    Bratwurst, "Minigurke" -> Minigurken)."""
+    candidates = [name, name + "n", name + "en"]
     for ending in ("en", "n", "e", "s"):
         if name.endswith(ending) and len(name) - len(ending) >= 3:
             stem = name[: -len(ending)]
@@ -413,9 +414,12 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             alias = aliases.get(full.casefold()) or aliases.get(name.casefold())
             if alias:  # "süßer Senf" -> Senf + Hinweis "süßer"
                 name, note = alias[0], merge_note(alias[1], note)
-            parts = None if new.get("quantity") else _split_list(name, mealie)
-            if parts:  # "Salz, Pfeffer" -> je eine Zeile
-                result += [_ingredient(old, line, 0, None, part, note) for part in parts]
+            each = re.search(r"\bje\b", line, re.IGNORECASE) is not None  # "je 2 Zweige Minze und Basilikum"
+            parts = _split_list(name, mealie) if each or not new.get("quantity") else None
+            if parts:  # "Salz, Pfeffer" -> je eine Zeile; mit "je" bekommt jede Zeile die Menge
+                quantity, part_unit = (new.get("quantity") or 0, mealie.organizer("units", unit)) if each else (0, None)
+                note = re.sub(r"(^|,\s*)je\b\s*,?\s*", r"\1", note).strip(" ,")
+                result += [_ingredient(old, line, quantity, part_unit, part, note) for part in parts]
                 _only_first_keeps_reference(result, len(parts))
                 continue
             food = existing_food(mealie, name) or {"id": None, "name": name}

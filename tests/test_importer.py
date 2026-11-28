@@ -641,3 +641,29 @@ def test_generic_section_titles_are_dropped():
         (None, "Zucker"),
     ]
     assert importer.without_generic_titles([{"title": "Füllung", "text": "x"}]) is None
+
+
+def test_each_splits_with_quantity_and_plural_lookup():
+    mealie = FakeMealie(existing_foods=("Minze", "Basilikum", "Minigurken"))
+    zweige = {"id": "unit-zw", "name": "Zweige"}
+    parsed = {
+        "je 2 Zweiglein kleinblättrige Minze und Basilikum": {
+            "quantity": 2,
+            "unit": zweige,
+            "food": {"id": None, "name": "kleinblättrige Minze und Basilikum"},
+            "note": "je",
+        },
+        "½ Minigurke": {"quantity": 0.5, "unit": None, "food": {"id": None, "name": "Minigurke"}},
+        "2 EL Minze und Basilikum": {"quantity": 2, "unit": None, "food": {"id": None, "name": "Minze und Basilikum"}},
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    mint, basil, cucumber, mixed = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (mint["food"]["id"], mint["quantity"], mint["unit"], mint["note"]) == (
+        "food-Minze",
+        2,
+        zweige,
+        "kleinblättrige",
+    )
+    assert (basil["food"]["id"], basil["quantity"], basil["unit"]) == ("food-Basilikum", 2, zweige)
+    assert cucumber["food"]["id"] == "food-Minigurken"
+    assert mixed["food"]["name"] == "Minze und Basilikum"  # ohne "je" ist die Menge nicht teilbar
