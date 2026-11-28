@@ -296,6 +296,56 @@ REVIEW_SCHEMA = {
 }
 
 
+NEW_FOODS_PROMPT = """You help curate the food list of a German recipe database (Mealie). A cookbook import
+created new food entries. For each one you get the ingredient lines that use it and existing
+foods with similar names ("candidates"). Decide per entry:
+
+- "keep": a real, distinct food that is missing so far. Product varieties that are a different
+  product stay their own food ("getrocknete Tomaten", "süßer Senf", "Sahnequark", "Saftorange",
+  "Kasseler Nacken"), also regional or proper names.
+- "map": the entry means an existing food. Then "target" is the exact name of one candidate and
+  "note" keeps what the name adds, as a short German hint in base form (no inflection):
+  * plain synonyms or spelling variants -> the existing food, note "" ("Tahin" -> "Tahini",
+    "Asia-Fischsauce" -> "Fischsauce", "Mizuna-Salat" -> "Mizuna")
+  * colour, mildness, saltiness, fat streaks and similar descriptions of the same product ->
+    base food + note ("gelbes Currypulver" -> "Currypulver", note "gelb"; "gesalzene
+    Rauchmandeln" -> "Rauchmandeln", note "gesalzen"; "durchwachsener Speck" -> "Speck", note
+    "durchwachsen")
+  * a unit or count word inside the name -> the food ("Blättchen Minze" -> "Minze", note
+    "Blättchen")
+  * two alternatives in one name ("Lamm- oder Rinderhack") -> the first alternative if it exists,
+    note "oder ..." with the second
+- Only map to a name from the candidate list. If no candidate fits, choose "keep".
+- When in doubt between "keep" and "map", choose "keep" and say why in "reason".
+"reason": one short German sentence.
+
+Entries:
+{entries}"""
+
+NEW_FOODS_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["items"],
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["name", "action", "target", "note", "reason"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "action": {"type": "string", "enum": ["keep", "map"]},
+                    "target": {"type": ["string", "null"]},
+                    "note": {"type": "string"},
+                    "reason": {"type": "string"},
+                },
+            },
+        }
+    },
+}
+
+
 class Vision:
     def __init__(self, model: str):
         self._client = OpenAI()
@@ -336,6 +386,11 @@ class Vision:
         """Korrekturvorschläge für Lebensmittel bzw. Einheiten (nur Text)."""
         prompt = REVIEW_PROMPT[kind].format(entries=json.dumps(entries, ensure_ascii=False, indent=0))
         return self._ask(prompt, None, "low", f"review_{kind}", REVIEW_SCHEMA)
+
+    def review_new_foods(self, entries: list[dict]) -> dict:
+        """Vorschläge für neu angelegte Lebensmittel: behalten oder auf ein vorhandenes abbilden."""
+        prompt = NEW_FOODS_PROMPT.format(entries=json.dumps(entries, ensure_ascii=False, indent=0))
+        return self._ask(prompt, None, "low", "new_foods", NEW_FOODS_SCHEMA)
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:
         lines = [

@@ -1,0 +1,86 @@
+"""Offline-Test der Freigabe neuer Lebensmittel (kein Mealie, kein Sprachmodell)."""
+
+import csv
+
+import pytest
+
+from kochbuch_import import newfoods
+
+FOODS = [
+    {"name": n}
+    for n in (
+        "Spinat",
+        "Babyspinat",
+        "Feta",
+        "Currypulver",
+        "Minze",
+        "Tahini",
+        "Salz",
+        "Gemüsezwiebel (n)",
+        "Handvoll Minze",
+    )
+]
+
+
+def test_candidates_by_base_word_alias_and_spelling():
+    aliases = {"fetakäse": ("Feta", "")}
+    assert newfoods.candidates("Spinatsalat", FOODS, {}, set())[:1] == ["Spinat"]
+    assert "Spinat" in newfoods.candidates("Baby-Blattspinatsalat", FOODS, {}, set())
+    assert newfoods.candidates("Fetakäse aus Schafsmilch", FOODS, aliases, set())[0] == "Feta"
+    assert "Currypulver" in newfoods.candidates("mildes Currypulver", FOODS, {}, set())
+    assert newfoods.candidates("Blättchen Minze", FOODS, {}, set()) == ["Minze"]  # ohne Reste wie "Handvoll Minze"
+    assert newfoods.candidates("Gemüsezwiebel", FOODS, {}, set()) == []
+    assert newfoods.candidates("Tahin", FOODS, {}, set()) == ["Tahini"]
+    assert newfoods.candidates("Spinatsalat", FOODS, {}, {"babyspinat"}) == ["Spinat"]  # offene ausgenommen
+
+
+def test_propose_only_maps_to_candidates(tmp_path):
+    items = [
+        {"name": "Tahin", "lines": [{"line": "1 TL Tahin"}], "candidates": ["Tahini"]},
+        {"name": "Saftorange", "lines": [{"line": "½ Saftorange"}], "candidates": []},
+    ]
+    answer = {
+        "items": [
+            {"name": "Tahin", "action": "map", "target": "Tahini", "note": "", "reason": "Schreibweise"},
+            {"name": "Saftorange", "action": "map", "target": "Orange", "note": "", "reason": "?"},
+        ]
+    }
+    calls = []
+    proposals = newfoods.propose(items, lambda payload: calls.append(payload) or answer, tmp_path)
+    assert proposals["Tahin"]["target"] == "Tahini"
+    assert proposals["Saftorange"]["action"] == "keep"  # „Orange“ stand nicht zur Wahl
+    newfoods.propose(items, lambda payload: calls.append(payload) or answer, tmp_path)
+    assert len(calls) == 1  # zweiter Aufruf aus dem Cache
+
+
+def test_apply_writes_tables_once(tmp_path):
+    approved, aliases = tmp_path / "approved.csv", tmp_path / "aliases.csv"
+    approved.write_text("name\n")
+    aliases.write_text("name,food,note\n")
+    rows = [
+        {"decision": "keep", "name": "Saftorange", "target": "", "note": ""},
+        {"decision": "map", "name": "mildes Currypulver", "target": "Currypulver", "note": "mild"},
+    ]
+    names = {"currypulver"}
+    assert newfoods.apply(rows, names, approved, aliases) == (["Saftorange"], ["mildes Currypulver"])
+    assert newfoods.apply(rows, names, approved, aliases) == ([], [])  # zweimal übernehmen schreibt nichts doppelt
+    with aliases.open() as f:
+        assert list(csv.DictReader(f)) == [{"name": "mildes Currypulver", "food": "Currypulver", "note": "mild"}]
+    assert newfoods.load_approved(approved) == {"saftorange"}
+    with pytest.raises(SystemExit):
+        newfoods.apply([{"decision": "map", "name": "X", "target": "Gibtsnicht", "note": ""}], names, approved, aliases)
+
+
+def test_review_page_preselects_proposal(tmp_path):
+    items = [
+        {
+            "name": "Tahin",
+            "plural": None,
+            "lines": [{"recipe": "R030", "line": "1 TL Tahin", "now": "1 TL Tahin"}],
+            "candidates": ["Tahini"],
+        }
+    ]
+    proposals = {"Tahin": {"action": "map", "target": "Tahini", "note": "", "reason": "Schreibweise"}}
+    newfoods.write_review(items, proposals, ["Tahini"], "Buch", tmp_path / "p.html")
+    page = (tmp_path / "p.html").read_text()
+    assert 'value="map" checked' in page and '<option value="Tahini" selected>' in page

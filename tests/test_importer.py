@@ -945,3 +945,21 @@ def test_approved_new_unit_is_created_from_food_name():
     (row,) = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (row["food"]["id"], row["unit"]["name"], row["note"]) == ("food-Schnittlauch", "Halm", "einige")
     assert mealie.created_units == [{"id": "unit-Halm", "name": "Halm"}] and mealie.created_foods == []
+
+
+def test_ligature_and_partial_alternative_replaced():
+    mealie = FakeMealie(existing_foods=("Tacofladen",))
+    line = "8–10 kleine Taco\ufb02aden (oder 4–6 große Taco\ufb02aden)"
+    clean = line.replace("\ufb02", "fl")
+    parsed = {
+        clean: {
+            "quantity": 8,
+            "unit": None,
+            "food": {"id": "food-Tacofladen", "name": "Tacofladen"},
+            "note": "kleine, alternativ 4–6",
+        }
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
+    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    assert row["originalText"] == clean
+    assert row["note"] == "kleine, oder 4–6 große Tacofladen, 8–10"

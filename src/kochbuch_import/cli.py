@@ -3,6 +3,7 @@
 Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import audit, crop, group, importer, merge, names, reparse, review, stammdaten
+from . import audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -289,6 +290,34 @@ def cmd_rollback(settings: Settings, args) -> None:
         print("(Probelauf, nichts gelöscht)")
 
 
+def cmd_review_foods(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    items_file = folder / "new-foods.json"
+    if args.apply:
+        with open(args.apply, newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        names = {f["name"].strip().casefold() for f in mealie.organizers("foods")}
+        kept, mapped = newfoods.apply(rows, names)
+        print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")
+        print(f"Zugeordnet ({len(mapped)}, food_aliases.csv): {', '.join(mapped) or '-'}")
+        items = json.loads(items_file.read_text()) if items_file.exists() else []
+        redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]})
+        if redo:
+            print(f"Neu anzulegen (rollback --only / import --only): {','.join(redo)}")
+        return
+    state = importer.load_state(folder / "imported.json")
+    aliases = importer.load_food_aliases()
+    items = newfoods.collect(mealie, state, newfoods.load_approved(), aliases)
+    items_file.write_text(json.dumps(items, indent=1, ensure_ascii=False))
+    proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
+    all_foods = sorted({f["name"].strip() for f in mealie.organizers("foods") if f["name"].strip()}, key=str.casefold)
+    newfoods.write_review(items, proposals, all_foods, args.album, folder / "neue-lebensmittel.html")
+    mapped = sum(p["action"] == "map" for p in proposals.values())
+    print(f"{len(items)} neue Lebensmittel offen, Vorschlag: {mapped} zuordnen, {len(items) - mapped} behalten")
+    print(f"Prüfseite: {(folder / 'neue-lebensmittel.html').resolve()}")
+
+
 def cmd_review_names(settings: Settings, args) -> None:
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     folder = settings.data_dir / "stammdaten"
@@ -424,6 +453,9 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was zusammengeführt würde")
     p = sub.add_parser("reparse", help="alte Rezeptzeilen mit kaputtem Lebensmittel neu zerlegen (erst Plan)")
     p.add_argument("--apply", help="freigegebene Zeilen (Datei von der Prüfseite) schreiben")
+    p = sub.add_parser("review-foods", help="neu angelegte Lebensmittel freigeben (Prüfseite, kostet wenig)")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--apply", help="Freigabe (CSV von der Prüfseite) übernehmen")
     sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")
     args = parser.parse_args()
     settings = load_settings()
@@ -438,6 +470,7 @@ def main() -> None:
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,
         "review-names": cmd_review_names,
+        "review-foods": cmd_review_foods,
         "merge": cmd_merge,
         "reparse": cmd_reparse,
     }

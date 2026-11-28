@@ -225,11 +225,14 @@ def _with_alternative(note: str, line: str) -> str:
     """ "4 EL Rinderbrühe (oder Gemüsebrühe)": der Parser verschluckt die Alternative oft - wieder anhängen.
     Steht sie in Klammern oder hinter einem Komma, gilt die ganze Klammer bzw. der ganze Nebensatz
     ("…, empfehlenswert z. B. Lasagne-Platten oder Cannelloni"), nicht erst ab "oder"."""
-    if re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
-        return note
     paren = re.search(r"\(([^)]*" + ALTERNATIVE_WORDS + r"[^)]*)\)", line, re.IGNORECASE)
     clause = re.search(r",\s*([^,]*" + ALTERNATIVE_WORDS + r"[^,]*)$", line, re.IGNORECASE)
     found = ALTERNATIVE.search(line)
+    if (paren or clause) and re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
+        # Parser hat nur einen Teil der Alternative behalten ("alternativ 4–6"): durch die ganze ersetzen
+        note = ", ".join(s for s in note.split(", ") if not re.search(ALTERNATIVE_WORDS, s, re.IGNORECASE))
+    elif re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
+        return note
     if paren:
         alternative = paren.group(1).strip()
     elif clause:
@@ -552,12 +555,18 @@ def without_generic_titles(steps: list[dict]) -> list[dict] | None:
     return [{**step, "title": ""} if _is_generic_title(step.get("title")) else step for step in steps]
 
 
+# Satzschrift-Ligaturen aus der Bilderkennung ("Tacoﬂaden"); NFKC ginge auch, zerlegte aber "½"
+LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"})
+
+
 def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     """Zerlegt die Zutaten-Textzeilen des KI-Imports in Menge, Einheit, Lebensmittel und Hinweis.
 
     Zwischenüberschriften (title) bleiben erhalten, die Originalzeile steht in originalText.
     """
-    lines = [(i.get("note") or i.get("display") or i.get("originalText") or "").strip() for i in current]
+    lines = [
+        (i.get("note") or i.get("display") or i.get("originalText") or "").strip().translate(LIGATURES) for i in current
+    ]
     to_parse = [line for line in lines if line]
     parsed = iter(mealie.parse_ingredients(to_parse)) if to_parse else iter(())
     result, aliases = [], load_food_aliases()

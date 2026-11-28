@@ -11,6 +11,7 @@ Einträge (Singular/Plural) bestimmen, wie Rezepte angezeigt werden. Alle Änder
 | `food_aliases.csv` | neue Namen auf vorhandene Lebensmittel abbilden; `name` = `food` heißt eigenes Lebensmittel | `name,food,note` |
 | `name_fixes.csv` | freigegebene Korrekturen an Namen/Pluralnamen | `kind,name,field,value` |
 | `noun_forms.csv` | Korrekturen für Singular/Plural neuer Lebensmittel (Vorrang vor dem Sprachmodell) | `name,singular,plural` |
+| `approved_foods.csv` | neue Lebensmittel, die der Nutzer behalten hat (erscheinen nicht mehr zur Freigabe) | `name` |
 | `merges.csv` | freigegebene Dubletten, die zusammengeführt werden (Namen ungetrimmt, „ Butter“) | `kind,from,to` |
 
 Sie gelten für alle Bücher und wachsen mit.
@@ -20,6 +21,20 @@ Lebensmittel Bohnenkraut, Hinweis „getrocknetes“. Sorten, die ein eigenes Pr
 mit gleichem Namen in beiden Spalten (`süßer Senf,süßer Senf,`): Dann wird daraus nie Senf +
 Hinweis „süßer“, egal wie der Parser die Zeile zerlegt. Lieber hier als Aliase in Mealie
 (Mealie bleibt unverändert, Rollback unberührt).
+
+## Neue Lebensmittel nach einem Batch freigeben (`review-foods`)
+
+```sh
+mise run kochbuch -- review-foods "Kochbuch: Pilot"                 # Prüfseite neue-lebensmittel.html
+mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply ~/Downloads/lebensmittel-freigabe.csv
+```
+
+Listet die neu angelegten Lebensmittel des Albums, die weder in `approved_foods.csv` noch in
+`food_aliases.csv` stehen, mit ihren Rezeptzeilen und ähnlichen vorhandenen Einträgen (Reste
+alter Importe wie „Gemüsezwiebel (n)“ ausgenommen). Das Sprachmodell schlägt „behalten“ oder
+„zuordnen zu … mit Hinweis …“ vor (gecacht, ca. 1 Cent), der Nutzer ändert auf der Seite und lädt
+die Freigabe herunter. `--apply` schreibt `approved_foods.csv` bzw. `food_aliases.csv` und nennt
+die Rezepte, die mit `rollback --only` / `import --only` neu angelegt werden müssen.
 
 ## Namen korrigieren (`fix-names`)
 
