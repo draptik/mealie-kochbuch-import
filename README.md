@@ -53,6 +53,13 @@ mise run kochbuch -- import "Kochbuch: Pilot" --only R001     # erst ein Rezept 
 mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
 ```
 
+Große Bücher in Batches importieren (`--limit 25`, dann erneut aufrufen). Lange Läufe brechen
+nicht ab, wenn das Claude-Kontingent während des Laufs voll wird: Der Import ist ein eigener
+Prozess und spricht nur mit Mealie und OpenAI, Claude antwortet dann nur nicht, bis das Kontingent
+erneuert ist. Das Terminal mit Claude Code dabei offen lassen. Bricht ein Lauf trotzdem ab, macht
+der nächste Aufruf dort weiter (`imported.json`); nur ein Rezept, das gerade angelegt wurde,
+kurz in Mealie prüfen.
+
 Portionen pro Rezept: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N`
 (Standard des Buchs, z. B. wenn ein Buch durchgehend für 2 Personen rechnet). Ohne alles bleibt,
 was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als „ohne Portionen“.
