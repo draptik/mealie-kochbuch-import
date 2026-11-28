@@ -54,8 +54,8 @@ Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-11-28) - hier weitermachen
 
-**In Mealie sind die 6 Testrezepte R002, R004, R008, R009, R020, R021 importiert** (vom Nutzer
-freigegeben, `imported.json`); Ausgangszustand vor dem Import: 158 Rezepte, 363 Tags,
+**In Mealie sind die 6 Testrezepte R002, R004, R008, R009, R020, R021 importiert** (`imported.json`;
+Rezepte noch nicht vom Nutzer geprüft); Ausgangszustand vor dem Import: 158 Rezepte, 363 Tags,
 3276 Lebensmittel, 54 Einheiten (`baseline.json`). Backup in Mealie wurde vor den ersten
 Importen angelegt.
 
