@@ -930,21 +930,21 @@ foods,Zwiebelkonfitüre,pluralName,Zwiebelkonfitüre
 foods,Zwiebelsuppe,pluralName,Zwiebelsuppe
 foods,Karotte,name,Karotten
 foods,Kartoffel,name,Kartoffeln
-foods,Röstzwiebel,name,Röstzwiebeln
+foods,Röstzwiebeln,name,Röstzwiebel
 foods,Süßkartoffel,name,Süßkartoffeln
 foods,Kirschtomate,name,Kirschtomaten
 foods,rote Chilischoten,name,rote Chilischote
 foods,rote Chilischote,pluralName,rote Chilischoten
-foods,Salatgurke,name,Salatgurken
-foods,Salatgurken,pluralName,Salatgurken
-foods,dicke Möhre,name,dicke Möhren
-foods,dicke Möhren,pluralName,dicke Möhren
+foods,Salatgurken,name,Salatgurke
+foods,Salatgurke,pluralName,Salatgurken
+foods,dicke Möhren,name,dicke Möhre
+foods,dicke Möhre,pluralName,dicke Möhren
 foods,Garnele,name,Garnelen
 foods,Kräuterseitling,name,Kräuterseitlinge
 foods,Möhren,name,Möhre
 foods,Möhre,pluralName,Möhren
-foods,Rote Beete,name,Rote Beeten
-foods,Rote Beeten,pluralName,Rote Beeten
+foods,Rote Beeten,name,Rote Beete
+foods,Rote Beete,pluralName,Rote Beeten
 foods,Wassermelone,name,Wassermelonen
 foods,Basilikumblätter,name,Basilikumblatt
 foods,Basilikumblatt,pluralName,Basilikumblätter
@@ -1015,15 +1015,15 @@ foods,mittelgroße Kartoffel,pluralName,mittelgroße Kartoffeln
 foods,mittlere ovale Auberginen,name,mittlere ovale Aubergine
 foods,mittlere ovale Aubergine,pluralName,mittlere ovale Auberginen
 foods,Muschel,name,Muscheln
-foods,Pellkartoffel,name,Pellkartoffeln
-foods,Pellkartoffeln,pluralName,Pellkartoffeln
+foods,Pellkartoffeln,name,Pellkartoffel
+foods,Pellkartoffel,pluralName,Pellkartoffeln
 foods,Peperoncini,name,Peperoncino
 foods,Peperoncino,pluralName,Peperoncini
 foods,Rosine,name,Rosinen
 foods,Rote Linse,name,Rote Linsen
 foods,Safranfaden,name,Safranfäden
-foods,Senfsaat,name,Senfsaaten
-foods,Senfsaaten,pluralName,Senfsaaten
+foods,Senfsaaten,name,Senfsaat
+foods,Senfsaat,pluralName,Senfsaaten
 foods,Soba-Nudel,name,Soba-Nudeln
 foods,Sonnenblumenkern,name,Sonnenblumenkerne
 foods,Tilapia-Filets,name,Tilapia-Filet
@@ -1047,8 +1047,8 @@ foods,Bohnensprosse,name,Bohnensprossen
 foods,Boysenbeere,name,Boysenbeeren
 foods,Brombeere,name,Brombeeren
 foods,Cannellini-Bohne,name,Cannellini-Bohnen
-foods,Cranberry,name,Cranberrys
-foods,Cranberrys,pluralName,Cranberrys
+foods,Cranberrys,name,Cranberry
+foods,Cranberry,pluralName,Cranberrys
 foods,Eingelegte Jalapeño,name,Eingelegte Jalapeños
 foods,Erbsenspross,name,Erbsensprossen
 foods,Erdmandel,name,Erdmandeln
@@ -1100,14 +1100,14 @@ foods,Kemiri-Nuss,name,Kemiri-Nüsse
 foods,Kichererbsensprosse,name,Kichererbsensprossen
 foods,Kirsche,name,Kirschen
 foods,Knoblauchflocke,name,Knoblauchflocken
-foods,Kokosraspel,name,Kokosraspeln
+foods,Kokosraspeln,name,Kokosraspel
 foods,Kumquat,name,Kumquats
 foods,kurze Nudel,name,kurze Nudeln
 foods,Kürbiskern,name,Kürbiskerne
 foods,Linsensprosse,name,Linsensprossen
 foods,Litschi,name,Litschis
-foods,Loganbeere,name,Loganbeeren
-foods,Loganbeeren,pluralName,Loganbeeren
+foods,Loganbeeren,name,Loganbeere
+foods,Loganbeere,pluralName,Loganbeeren
 foods,Macadamianuss,name,Macadamianüsse
 foods,Mahonie,name,Mahonien
 foods,Mandelstift,name,Mandelstifte
@@ -1133,8 +1133,8 @@ foods,radiatori,pluralName,radiatori
 foods,Ramen-Nudel,name,Ramen-Nudeln
 foods,Reisnudel,name,Reisnudeln
 foods,rosa Pfefferkorn,name,rosa Pfefferkörner
-foods,Rote Bohne,name,Rote Bohnen
-foods,Rote Bohnen,pluralName,Rote Bohnen
+foods,Rote Bohnen,name,Rote Bohne
+foods,Rote Bohne,pluralName,Rote Bohnen
 foods,Saskatoon-Beere,name,Saskatoon-Beeren
 foods,Sauerkirsche,name,Sauerkirschen
 foods,Schlehe,name,Schlehen
@@ -1734,7 +1734,7 @@ foods,crisco oil,name,Crisco-Öl
 foods,Crisco-Öl,pluralName,Crisco-Öl
 foods,crispbread,name,Knäckebrot
 foods,Knäckebrot,pluralName,Knäckebrot
-foods,Röstzwiebeln,pluralName,Röstzwiebeln
+foods,Röstzwiebel,pluralName,Röstzwiebeln
 foods,croissant dough,name,Croissantteig
 foods,Croissantteig,pluralName,Croissantteig
 foods,currant jelly,name,Johannisbeergelee
@@ -1749,7 +1749,7 @@ foods,dash seasoning,name,Dash-Gewürz
 foods,Dash-Gewürz,pluralName,Dash-Gewürz
 foods,decaf coffee,name,Entkoffeinierter Kaffee
 foods,Entkoffeinierter Kaffee,pluralName,Entkoffeinierter Kaffee
-foods,Kokosraspeln,pluralName,Kokosraspeln
+foods,Kokosraspel,pluralName,Kokosraspeln
 foods,dessert wine,name,Dessertwein
 foods,Dessertwein,pluralName,Dessertwein
 foods,devil's food cake mix,name,Backmischung für Devil's-Food-Kuchen
