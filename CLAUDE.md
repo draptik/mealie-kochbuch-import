@@ -162,7 +162,7 @@ Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter
    fehlende Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite
    filterbar; OpenAI-Guthaben prüfen. Das Buch-Album enthält die Testfotos: `fetch`/`analyze`
    übernehmen deren Vorschaubilder/Analysen aus anderen Album-Ordnern (`from_other_album`).
-   Ganzes Buch: `--portionen 2`.
+   Ganzes Buch: Album `Kochbuch Schneller Teller` (395 Fotos), `--portionen 2`.
 
 ### Offen / später
 
