@@ -52,11 +52,12 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (2026-11-27, Ende der Session) - hier weitermachen
+## Stand (2026-11-28) - hier weitermachen
 
-**Mealie ist im Ausgangszustand** (158 Rezepte, 363 Tags, 3276 Lebensmittel, 54 Einheiten), aus
-dem Album `Kochbuch-Test` ist nichts importiert (`data/kochbuch-test/imported.json` leer,
-`baseline.json` vom letzten Lauf). Backup in Mealie wurde vor den ersten Importen angelegt.
+**In Mealie sind die 6 Testrezepte R002, R004, R008, R009, R020, R021 importiert** (vom Nutzer
+freigegeben, `imported.json`); Ausgangszustand vor dem Import: 158 Rezepte, 363 Tags,
+3276 Lebensmittel, 54 Einheiten (`baseline.json`). Backup in Mealie wurde vor den ersten
+Importen angelegt.
 
 ### Was fertig ist
 
@@ -94,26 +95,31 @@ dem Album `Kochbuch-Test` ist nichts importiert (`data/kochbuch-test/imported.js
   Mealie vergibt bei jedem PATCH neue Schritt-IDs und `dateUpdated` - nicht vermeidbar, vom
   Vergleich ausgenommen. Mehrfach echt getestet, zuletzt mit 6 Rezepten.
 
-### Letzter Testlauf (R002, R004, R008, R009, R020, R021; danach zurückgerollt)
+### Zutaten-Regeln (seit 2026-11-28, alle im echten Lauf bestätigt)
 
-16 neue Lebensmittel (vorher 52), 1 neue Einheit („Blätter“). Noch offen daraus:
+- Zweite Zutat im Parser-Hinweis („Salz“ + „Pfeffer“, „und getrockneter Majoran“) -> eigene
+  Zeile, wenn jeder Teil ein vorhandenes Lebensmittel ist und keine Zahl/kein „oder“ vorkommt.
+- „oder …“-Alternativen, die der Parser verschluckt, kommen in den Hinweis; Spannen („1–2“):
+  kleinere Zahl als Menge, Spanne in den Hinweis; „Stück“ statt Mealies „Stückchen“.
+- Beiwörter nicht doppelt (Wortstamm-Vergleich); Zubereitung (gerieben, gehackt, gewürfelt,
+  geschält) ist Beiwort, „getrocknet“ bewusst **nicht** (Nutzer: getrocknete Tomaten sind etwas
+  anderes). „optional“/„nach Geschmack“/„nach Belieben“ -> Hinweis.
+- `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen neuer Namen zu
+  vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.). Lieber hier als Aliase in Mealie
+  (Mealie bleibt unverändert, Rollback unberührt).
+- Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere
+  Name gewinnt. Bereinigen nur auf Wunsch des Nutzers.
+- Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel
+  liefern - Liste nach jedem Import ansehen, ggf. `food_aliases.csv` ergänzen.
 
-1. „Salz, Pfeffer“ kommt vom Parser oft als Lebensmittel „Salz“ + Hinweis „Pfeffer“ (R009, R020).
-   Geplante Regel: Hinweis ist selbst ein vorhandenes Lebensmittel und keine Menge -> eigene Zeile.
-2. „1 TL Kümmelsaat und getrockneter Majoran“ -> Majoran landet im Hinweis (offen, ggf. wie 1.).
-3. Lesefehler der Mealie-KI („gepäkelte“ statt „gepökelte“) - nicht beeinflussbar.
-4. „Dijon-Senf“ wurde noch als Dublette angelegt; Fix (Nachschlagen ohne Bindestriche) ist
-   eingebaut, aber noch nicht im echten Lauf bestätigt.
+Freigegeben neu angelegt: Lollo bianco, Sandwichtoast, Rührkuchen, Himbeer-Baisers,
+Salatblätter, Cornichons, Kalbsschnitzel, Kochschinken, Zunge; Einheiten Blätter, Stück.
 
 ### Nächste Schritte
 
-1. Regel aus Punkt 1 (und ggf. 2) umsetzen, Test in `tests/test_importer.py`.
-2. R010 und R014 sind verwackelt (Prüfseite orange) -> Nutzer fotografiert neu; bis dahin in
-   `data/kochbuch-test/recipes.csv` `status=skip` setzen.
-3. Testlauf mit denselben 6 Rezepten, Liste neuer Lebensmittel dem Nutzer zur Freigabe zeigen
-   (Gedächtnis: erst Testrezept mit vorhandenem Rezept vergleichen, dann Rest).
-4. Nach Freigabe: übrige Rezepte importieren
-   (`mise run kochbuch -- import "Kochbuch-Test" --portionen 2`), danach jedes Rezept prüfen.
+1. R010 und R014 sind verwackelt (`status=skip` in `recipes.csv`) -> Nutzer fotografiert neu.
+2. Übrige Rezepte importieren (`mise run kochbuch -- import "Kochbuch-Test" --portionen 2`),
+   neue Lebensmittel zeigen, danach jedes Rezept prüfen.
 
 ### Offen / später
 
