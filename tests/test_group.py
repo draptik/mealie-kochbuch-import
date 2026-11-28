@@ -307,3 +307,23 @@ def test_burst_shots_count_once():
     assert [r.title for r in result.recipes].count("Linsensuppe") == 1
     assert result.duplicates["P002"] == "P003" and result.duplicates["P004"] == "P005"
     assert not result.unassigned_photos or all(u["page"] != "P002" for u in result.unassigned_photos)
+
+
+def test_crop_is_reused_until_inputs_change(tmp_path, monkeypatch):
+    from PIL import Image
+
+    source = tmp_path / "page.jpg"
+    Image.new("RGB", (160, 120), (200, 180, 160)).save(source)
+    calls = []
+    real = crop.fitted_box
+    monkeypatch.setattr(crop, "fitted_box", lambda *a: calls.append(1) or real(*a))
+    dish = {"x0": 0.2, "y0": 0.2, "x1": 0.8, "y1": 0.8}
+    target = tmp_path / "crops" / "a.jpg"
+    crop.crop_dish(source, dish, target)
+    crop.crop_dish(source, dish, target)
+    assert len(calls) == 1  # zweiter Aufruf aus dem Cache
+    crop.crop_dish(source, {**dish, "x1": 0.7}, target)
+    assert len(calls) == 2  # anderer Gerichtsrahmen: neu
+    Image.new("RGB", (160, 120), (90, 90, 90)).save(source)
+    crop.crop_dish(source, {**dish, "x1": 0.7}, target)
+    assert len(calls) == 3  # anderes Seitenfoto: neu

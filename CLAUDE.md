@@ -90,6 +90,8 @@ zerlegen: Plan -> Prüfseite -> `--apply` mit Freigabe, idempotent).
   oben/unten kürzen als Hochformat, das Mealie selbst mittig zuschnitte). Post-its nur außerhalb
   des Gerichts und innerhalb der Fotokante. Weißabgleich am Papier + leicht tieferer Schwarzpunkt.
   Prüfen: Kontaktbogen mit eingezeichneten Kanten, Randstreifen mit verstärktem Kontrast.
+  Zuschnitte werden gemerkt (`crops/*.key`: Seitenfoto, Rahmen, Code von `crop.py`); die
+  Kantensuche kostet ca. 4 s pro Foto, ein erneutes `group` dauert so 1 s statt 15 min.
 - Post-its des Nutzers: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
   Initialen/Namen -> Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
 - `import` (`importer.py`, `mealie.py`): `recipes.csv` als Eingabe (Korrekturen gewinnen,

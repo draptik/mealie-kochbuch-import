@@ -16,6 +16,8 @@
    Kontrastspreizung.
 """
 
+import hashlib
+import json
 from pathlib import Path
 
 import cv2
@@ -283,11 +285,26 @@ def enhance(image: Image.Image, page: np.ndarray) -> Image.Image:
     return Image.fromarray(rgb.astype(np.uint8))
 
 
+def _cache_key(source: Path, dish: dict, photo: dict | None) -> str:
+    """Ändert sich, wenn sich Seitenfoto, Rahmen des Bildmodells oder dieser Code ändern."""
+    digest = hashlib.sha256(Path(__file__).read_bytes())
+    digest.update(source.read_bytes())
+    digest.update(json.dumps([dish, photo], sort_keys=True).encode())
+    return digest.hexdigest()
+
+
 def crop_dish(source: Path, dish: dict, target: Path, photo: dict | None = None) -> Path:
+    """Zuschnitt nach target; ein vorhandener Zuschnitt mit gleichem Schlüssel (target.key)
+    wird wiederverwendet - die Kantensuche kostet einige Sekunden pro Foto."""
+    key_file = target.with_suffix(".key")
+    key = _cache_key(source, dish, photo)
+    if target.exists() and key_file.exists() and key_file.read_text() == key:
+        return target
     with Image.open(source) as image:
         image = ImageOps.exif_transpose(image).convert("RGB")
         page = np.asarray(image)
         cropped = enhance(image.crop(fitted_box(page, dish, photo)), page)
         target.parent.mkdir(parents=True, exist_ok=True)
         cropped.save(target, "JPEG", quality=QUALITY)
+    key_file.write_text(key)
     return target
