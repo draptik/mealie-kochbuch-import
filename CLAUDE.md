@@ -119,6 +119,15 @@ Rollback stellt ihn exakt her. Backup in Mealie wurde vor den ersten Importen an
 - Allgemeine Abschnittstitel der Mealie-KI („Zutaten“, „Zubereitung“) werden entfernt, Mealie
   zeigt sie ohnehin als Überschrift; echte Abschnitte („Teig“) bleiben. Worcestersauce Dresdner
   Art -> Worcestershire-Sauce + Hinweis ist vom Nutzer bestätigt.
+- Gemeinsames Beiwort bei aufgeteilten Zeilen in Grundform („Minze/Basilikum – kleinblättrig“),
+  Nutzerentscheidung. Erklärung in Klammern, die schon im Namen steckt, ist keine zweite Zutat.
+- **Pluralnamen in Mealie** (Stammdaten): Mealie zeigt bei Menge > 1 den Pluralnamen; viele
+  vorhandene sind falsch (englisch, Stoffnamen im Plural). `fix-names` (`names.py`,
+  `name_fixes.csv`) korrigiert nur freigegebene Einträge, sichert vorher, `--undo` stellt exakt
+  wieder her (echt getestet). Nutzerentscheidung 2026-11-28: nur die ~15 aus den neuen Rezepten,
+  nicht alle 1955 (vorerst). Einheiten nur im Plural aufgeteilt (Zweig/Zweige, Scheibe/Scheiben,
+  Blatt/Blätter, Kugel, Kapsel, Korn). Noch ohne Plural (nicht freigegeben): Flasche, Knolle,
+  Paket, Glas, Messerspitze; Müll-Einheiten wie „kleine“, „g slices“, „tablespoon“, „tl“.
 - Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere
   Name gewinnt. Bereinigen nur auf Wunsch des Nutzers.
 - Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel

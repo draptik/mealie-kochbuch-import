@@ -94,6 +94,23 @@ Nicht wiederherstellbar sind nur Mealies eigene Buchhaltung bei ergänzten Rezep
 Zeitpunkt „zuletzt geändert“ und die internen IDs der Zubereitungsschritte (Mealie vergibt sie
 bei jedem Speichern neu, Text und Reihenfolge bleiben gleich).
 
+### Namen in Mealie korrigieren
+
+Mealie zeigt bei Mengen über 1 den Pluralnamen eines Lebensmittels bzw. einer Einheit. Viele
+vorhandene Einträge haben falsche („orange juices“, „Sonnenblumenöle“) oder nur Pluralnamen
+(„1 Zweige“). Freigegebene Korrekturen stehen in `src/kochbuch_import/name_fixes.csv`
+(`kind,name,field,value`, eine Zeile pro Feld; zum Aufteilen einer Einheit erst `name`
+umbenennen, dann `pluralName` des neuen Namens setzen):
+
+```sh
+mise run kochbuch -- fix-names --dry-run   # zeigen, was sich ändert
+mise run kochbuch -- fix-names             # ändern, alte Werte in data/name-fixes-backup.json
+mise run kochbuch -- fix-names --undo      # alte Werte exakt wiederherstellen
+```
+
+Das ist unabhängig vom Rollback eines Albums: Die Namen sind Stammdaten, der Rollback vergleicht
+Zutaten nur über die IDs von Lebensmittel und Einheit.
+
 ## Kosten (gpt-6-luna)
 
 - Analyse: eine Anfrage pro Foto mit hoher Bilddetailstufe, ca. 0,1-0,2 Cent.
