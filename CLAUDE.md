@@ -104,7 +104,8 @@ Importen angelegt.
 - Beiwörter nicht doppelt (Wortstamm-Vergleich); Zubereitung (gerieben, gehackt, gewürfelt,
   geschält) ist Beiwort, „getrocknet“ bewusst **nicht** (Nutzer: getrocknete Tomaten und süßer Senf
   sind eigene Lebensmittel, nie auf das Grundlebensmittel abbilden). „optional“/„nach Geschmack“/„nach Belieben“ -> Hinweis.
-- `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen neuer Namen zu
+- `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen (name = food: eigenes
+  Lebensmittel, z. B. süßer Senf) bzw. neuer Namen zu
   vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.). Lieber hier als Aliase in Mealie
   (Mealie bleibt unverändert, Rollback unberührt).
 - Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere

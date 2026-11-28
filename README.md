@@ -61,8 +61,9 @@ Am Ende listet der Import die neu angelegten Lebensmittel und Einheiten - die ku
 bevor das ganze Buch importiert wird. Soll ein neues Lebensmittel stattdessen auf ein vorhandenes
 zeigen, eine Zeile in `src/kochbuch_import/food_aliases.csv` ergänzen (`name,food,note`, z. B.
 `getrocknetes Bohnenkraut,Bohnenkraut,getrocknetes` -> Lebensmittel Bohnenkraut, Hinweis
-„getrocknetes“). Sorten, die ein eigenes Produkt sind (getrocknete Tomaten, süßer Senf), gehören
-nicht hinein).
+„getrocknetes“). Sorten, die ein eigenes Produkt sind, stehen mit gleichem Namen in beiden Spalten
+(`süßer Senf,süßer Senf,`): Dann wird daraus nie Senf + Hinweis „süßer“, egal wie der Parser
+die Zeile zerlegt.
 
 Jedes Rezept bekommt die Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), eine Notiz
 „Quelle“ mit Seitenzahl, die Post-it-Notizen und das zugeschnittene Foto als Bild. Was schon

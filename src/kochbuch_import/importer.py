@@ -267,6 +267,21 @@ def load_food_aliases(path: Path = FOOD_ALIASES_FILE) -> dict[str, tuple[str, st
         return {row["name"].strip().casefold(): (row["food"].strip(), row["note"].strip()) for row in csv.DictReader(f)}
 
 
+def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[dict | None, str]:
+    """ "süßer Senf" steht in food_aliases.csv als eigenes Lebensmittel (name = food): auch wenn der
+    Parser Senf + Hinweis "süßer" liefert, wird es "süßer Senf" und der Hinweis verliert das Beiwort."""
+    if not food:
+        return food, note
+    text, current = line.casefold(), food["name"].strip().casefold()
+    for key, (target, _) in aliases.items():
+        own = key == target.casefold()
+        if own and current != key and current in key and re.search(r"(?<!\w)" + re.escape(key) + r"(?!\w)", text):
+            key_stems = {_stem(w) for w in key.split()}
+            rest = [w for w in re.split(r"(?<=,)\s*|\s+", note) if w and _stem(w.rstrip(",")) not in key_stems]
+            return {"id": None, "name": target}, " ".join(rest).strip(" ,")
+    return food, note
+
+
 RANGE = re.compile(r"^\s*([\d½¼¾⅓⅔⅛.,/]+\s*[–-]\s*[\d½¼¾⅓⅔⅛.,/]+)(?=\s|$)")
 
 
@@ -363,6 +378,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         new = next(parsed)["ingredient"]
         note = _with_range(_with_alternative((new.get("note") or "").strip(), line), line)
         food, unit = _food(new, line), _unit(new.get("unit"), line)
+        food, note = _own_food(food, note, line, aliases)
         extra = _note_foods(note, mealie) if food else None
         if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
             note = ""

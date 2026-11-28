@@ -583,7 +583,7 @@ def test_aliases_ranges_and_piece_unit():
 def test_food_aliases_file_is_valid():
     aliases = importer.load_food_aliases()
     assert aliases["getrocknetes Bohnenkraut".casefold()] == ("Bohnenkraut", "getrocknetes")
-    assert "süßer Senf".casefold() not in aliases  # Nutzer: eigenes Lebensmittel
+    assert aliases["süßer Senf".casefold()] == ("süßer Senf", "")  # Nutzer: eigenes Lebensmittel
     assert all(food for food, _ in aliases.values())
 
 
@@ -596,3 +596,16 @@ def test_whole_line_in_note_is_split_into_food_and_hint():
     (horseradish,) = importer.structured_ingredients(mealie, [{"note": line}])
     assert horseradish["food"]["id"] == "food-Meerrettich"
     assert horseradish["note"] == "frisch geriebene, optional, nach Geschmack"
+
+
+def test_own_food_is_not_mapped_to_base_food():
+    mealie = FakeMealie(existing_foods=("Senf",))
+    parsed = {
+        "süßer Senf": {"quantity": 0, "unit": None, "food": {"id": "food-Senf", "name": "Senf"}, "note": "süßer"},
+        "1 EL Senf": {"quantity": 1, "unit": None, "food": {"id": "food-Senf", "name": "Senf"}},
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    sweet, plain = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (sweet["food"]["name"], sweet["note"]) == ("süßer Senf", "")
+    assert plain["food"]["id"] == "food-Senf"
+    assert [f["name"] for f in mealie.created_foods] == ["süßer Senf"]
