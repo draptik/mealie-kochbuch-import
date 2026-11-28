@@ -11,36 +11,77 @@ sichert vorher die komplette Zutatenliste des Rezepts (reparse-log.json).
 
 import copy
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
 from .importer import structured_ingredients
 from .mealie import Mealie
 
+FRACTIONS = {"¹/₂": "½", "¹/₄": "¼", "³/₄": "¾", "¹/₃": "⅓", "²/₃": "⅔", "1/2": "½", "1/4": "¼", "3/4": "¾"}
+DOUBLE_UNITS = re.compile(
+    r"\b(Esslöffel|Teelöffel|Bund|Flasche|Scheiben?|Zweige?|Dosen?)\s+(EL|TL|Bündel|Flasche|Scheiben?|Zweige?|Dosen?)\b\.?"
+)
+JUICE_OF = re.compile(
+    r"^(Saft|Abrieb|Abrieb und Saft|Schale|Saft und Abrieb) von (?:einer |einem )?(.+)$", re.IGNORECASE
+)
 
-class _NoCreate:
-    """Mealie-Hülle für den Probelauf: neue Lebensmittel/Einheiten nur vormerken."""
 
-    def __init__(self, mealie: Mealie):
-        self._mealie = mealie
+def clean_line(line: str) -> str:
+    """Typische Schäden alter Zeilen vor dem Zerlegen beheben ("1 Esslöffel EL Butter",
+    "¹/₂", "Zwiebel (n)", "Saft von 1/2 Zitrone" -> "½ Zitrone (Saft)")."""
+    for old, new in FRACTIONS.items():
+        line = line.replace(old, new)
+    line = DOUBLE_UNITS.sub(lambda m: m.group(1), line)
+    line = re.sub(r"\b(EL|TL)\s+(EL|TL)\b", r"\1", line)
+    line = re.sub(r"\s*\((n|s|en|e)\)", "", line)  # Pluralmarkierung
+    found = JUICE_OF.match(line.strip())
+    if found:
+        line = f"{found.group(2)} ({found.group(1)})"
+    return re.sub(r"\s+", " ", line).strip()
+
+
+class _Guarded:
+    """Mealie-Hülle: kaputte Einträge gelten als unbekannt (sonst verknüpft der Parser wieder
+    "Salz und Pfeffer"); im Probelauf werden neue Einträge nur vorgemerkt."""
+
+    def __init__(self, mealie: Mealie, bad: set[str], create: bool):
+        self._mealie, self._bad, self._create = mealie, bad, create
         self.would_create: list[tuple[str, str]] = []
 
     def __getattr__(self, name):
         return getattr(self._mealie, name)
 
+    def _ok(self, item: dict | None) -> dict | None:
+        return None if item and item.get("id") in self._bad else item
+
+    def parse_ingredients(self, lines: list[str]) -> list[dict]:
+        parsed = self._mealie.parse_ingredients(lines)
+        for entry in parsed:
+            for key in ("food", "unit"):
+                item = entry["ingredient"].get(key)
+                if item and item.get("id") in self._bad:
+                    entry["ingredient"][key] = {"id": None, "name": item.get("name")}
+        return parsed
+
+    def find_organizer(self, kind: str, name: str) -> dict | None:
+        return self._ok(self._mealie.find_organizer(kind, name))
+
     def organizer(self, kind: str, item: dict | None, line: str = "") -> dict | None:
-        if not item or item.get("id") or not (item.get("name") or "").strip():
+        if not item or (item.get("id") and item["id"] not in self._bad) or not (item.get("name") or "").strip():
             return item
         name = item["name"].strip()
-        existing = self._mealie.find_organizer(kind, name)
+        existing = self.find_organizer(kind, name)
         if existing:
             return existing
         if kind == "foods" and self._mealie.noun_forms:
             singular, plural = self._mealie.noun_forms(name, line)
-            existing = self._mealie.find_organizer(kind, singular) or self._mealie.find_organizer(kind, plural)
+            existing = self.find_organizer(kind, singular) or self.find_organizer(kind, plural)
             if existing:
                 return existing
             name = singular
+        if self._create:
+            return self._mealie.organizer(kind, {"id": None, "name": name}, line)
         self.would_create.append((kind, name))
         return {"id": None, "name": name}
 
@@ -57,7 +98,7 @@ def _show(ingredient: dict) -> str:
 
 def plan(mealie: Mealie, bad_foods: set[str], bad_units: set[str]) -> list[dict]:
     """Betroffene Zeilen mit Vorher/Nachher, ohne in Mealie zu schreiben."""
-    dry = _NoCreate(mealie)
+    dry = _Guarded(mealie, bad_foods | bad_units, create=False)
     result = []
     for summary in mealie.all_recipes():
         recipe = mealie.recipe(summary["slug"])
@@ -69,9 +110,15 @@ def plan(mealie: Mealie, bad_foods: set[str], bad_units: set[str]) -> list[dict]
             line = (ingredient.get("originalText") or ingredient.get("display") or "").strip()
             if not line:
                 continue
-            entry = {"note": line, "title": ingredient.get("title"), "referenceId": ingredient.get("referenceId")}
+            entry = {
+                "note": clean_line(line),
+                "title": ingredient.get("title"),
+                "referenceId": ingredient.get("referenceId"),
+            }
             before_created = len(dry.would_create)
             new = structured_ingredients(dry, [entry])
+            for row in new:
+                row["originalText"] = line  # Originalzeile bleibt erhalten
             result.append(
                 {
                     "recipe": summary["slug"],
@@ -84,11 +131,19 @@ def plan(mealie: Mealie, bad_foods: set[str], bad_units: set[str]) -> list[dict]
                     "new_items": dry.would_create[before_created:],
                 }
             )
+            change = result[-1]
+            # nicht vorausgewählt: neue Einträge, keine echte Änderung, verbliebene Klammer im Namen
+            change["sure"] = (
+                not change["new_items"]
+                and change["after"] != [change["before"]]
+                and not any("(" in ((row.get("food") or {}).get("name") or "") for row in new)
+            )
     return result
 
 
-def apply(mealie: Mealie, approved: list[dict], log_file: Path) -> list[str]:
+def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = frozenset()) -> list[str]:
     """Freigegebene Zeilen schreiben; pro Rezept vorher die komplette Zutatenliste sichern."""
+    mealie = _Guarded(mealie, set(bad), create=True)
     log = json.loads(log_file.read_text()) if log_file.exists() else {"recipes": []}
     by_recipe: dict[str, list[dict]] = {}
     for change in approved:
@@ -135,7 +190,7 @@ def write_review(changes: list[dict], target: Path) -> None:
         new = "".join(f"<div>{html.escape(a)}</div>" for a in c["after"])
         created = ", ".join(f"{n} (neu)" for _, n in c["new_items"])
         rows.append(
-            f"<tr><td><input type=checkbox checked data-key='{key}'></td>"
+            f"<tr><td><input type=checkbox {'checked' if c.get('sure', True) else ''} data-key='{key}'></td>"
             f"<td><small>{html.escape(c['recipe_name'] or c['recipe'])}</small><br>{html.escape(c['line'])}</td>"
             f"<td>{html.escape(c['before'])}</td><td>{new}<small>{html.escape(created)}</small></td></tr>"
         )

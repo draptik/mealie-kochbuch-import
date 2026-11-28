@@ -398,6 +398,8 @@ def _without_unit(note: str, unit: dict | None) -> str:
         word = (unit or {}).get(key) or ""
         if len(word) > 2:
             note = re.sub(r"(?<!\w)(eine?n?\s+)?" + re.escape(word) + r"(?!\w)", "", note, flags=re.IGNORECASE)
+        elif word:  # "TL", "EL": nur als ganzes Wort in genau dieser Schreibweise ("1 Teelöffel TL Zucker")
+            note = re.sub(r"(?<!\w)" + re.escape(word) + r"\.?(?!\w)", "", note)
     return re.sub(r"\s*,\s*(,\s*)+", ", ", note).strip(" ,")
 
 

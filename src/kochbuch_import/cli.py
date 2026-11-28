@@ -340,7 +340,10 @@ def cmd_reparse(settings: Settings, args) -> None:
         keys = {k.strip() for k in Path(args.apply).read_text().splitlines() if k.strip()}
         changes = [c for c in json.loads(plan_file.read_text()) if f"{c['recipe']}#{c['index']}" in keys]
         print(f"{len(changes)} freigegebene Zeilen")
-        print("\n".join(reparse.apply(mealie, changes, folder / "reparse-log.json")))
+        proposals = json.loads((folder / "proposals.json").read_text())["foods"]
+        bad = {p["id"] for p in proposals if p["category"] == "problem"}
+        bad |= {u["id"] for u in mealie.organizers("units") if u["name"] in JUNK_UNITS}
+        print("\n".join(reparse.apply(mealie, changes, folder / "reparse-log.json", bad)))
         for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
             if items:
                 print(f"Neu angelegte {label} ({len(items)}): {', '.join(i['name'] for i in items)}")

@@ -20,12 +20,12 @@ def _mealie():
         ],
     }
     parsed = {
-        "1 EL EL Butter": {
+        "1 EL Butter": {
             "quantity": 1,
             "unit": {"id": "unit-el", "name": "Esslöffel"},
             "food": {"id": "food-Butter", "name": "Butter"},
         },
-        "Salz und Pfeffer": {"quantity": 0, "unit": None, "food": {"id": None, "name": "Salz und Pfeffer"}},
+        "Salz und Pfeffer": {"quantity": 0, "unit": None, "food": {"id": "bad2", "name": "Salz und Pfeffer"}},
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
     mealie.all_recipes = lambda: [{"slug": "alt"}]
@@ -49,3 +49,12 @@ def test_plan_does_not_write_and_apply_writes_exactly(tmp_path):
     assert (rows[0]["food"]["id"], rows[0]["referenceId"]) == ("food-Butter", "r1")
     assert rows[2]["food"]["id"] == "bad2"  # nicht freigegeben: bleibt
     assert json.loads((tmp_path / "log.json").read_text())["recipes"][0]["before"][0]["food"]["id"] == "bad1"
+
+
+def test_clean_line():
+    assert reparse.clean_line("1 Esslöffel EL Butter") == "1 Esslöffel Butter"
+    assert reparse.clean_line("¹/₂ Scheibe Toast") == "½ Scheibe Toast"
+    assert reparse.clean_line("1 Gemüsezwiebel (n)") == "1 Gemüsezwiebel"
+    assert reparse.clean_line("Saft von 1/2 Zitrone") == "½ Zitrone (Saft)"
+    assert reparse.clean_line("Abrieb von 1 Bio-Orange") == "1 Bio-Orange (Abrieb)"
+    assert reparse.clean_line("½ Flasche Flasche Rotwein") == "½ Flasche Rotwein"

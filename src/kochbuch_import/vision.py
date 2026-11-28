@@ -184,8 +184,8 @@ line it came from. The app shows the "singular" when the quantity is 1 or less a
 for any larger quantity - also after a unit ("1 EL ...", "250 g ...", "4 Scheiben ..."). Choose
 both forms so that such lines read naturally in German. Decide by the kind of food and the line:
 
-A. Counted without a unit in the line ("2 Zwiebeln", "1 Lachsfiletschnitte", "3 Ananasringe",
-   "12 Minzeblätter"): regular singular and plural.
+A. Counted without a unit in the line, or with "Stück" ("2 Zwiebeln", "1 Lachsfiletschnitte",
+   "3 Ananasringe", "12 Minzeblätter", "1 Stück Wirsingkopf"): regular singular and plural.
 B. Countable things given with a unit or weight ("250 g Zwetschgen", "1 EL Pinienkerne",
    "1 Schälchen Blaubeeren", "½ Glas eingelegte Pflaumen"), and small pieces always used as a
    bunch (berries, flakes, noodles, seeds, nuts): plural for both.
