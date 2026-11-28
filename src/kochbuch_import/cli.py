@@ -8,7 +8,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import crop, group, importer, merge, names, reparse, review, stammdaten
+from . import audit, crop, group, importer, merge, names, reparse, review, stammdaten
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -256,6 +256,19 @@ def cmd_import(settings: Settings, args) -> None:
     fixed = names.apply(mealie, settings.data_dir / "name-fixes-backup.json", dry_run=False)
     if fixed:
         print("Namen korrigiert (name_fixes.csv):\n  " + "\n  ".join(fixed))
+    _audit(settings, mealie, folder)
+
+
+def _audit(settings: Settings, mealie: Mealie, folder: Path, only: set[str] | None = None) -> None:
+    result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder, only)
+    print("\n".join(audit.summary(result)))
+    print(f"Prüfseite: {(folder / 'zutaten.html').resolve()}")
+
+
+def cmd_audit(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
+    _audit(settings, Mealie(settings.mealie_url, settings.mealie_api_key), folder, only)
 
 
 def cmd_rollback(settings: Settings, args) -> None:
@@ -389,6 +402,9 @@ def main() -> None:
         type=float,
         help="Standard des Buchs für Rezepte ohne eigene Angabe (Seite bzw. Spalte servings in recipes.csv)",
     )
+    p = sub.add_parser("audit", help="Zutaten importierter Rezepte prüfen, Prüfseite zutaten.html schreiben")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p = sub.add_parser("rollback", help="importierte Rezepte dieses Albums wieder aus Mealie löschen")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gelöscht würde")
@@ -413,6 +429,7 @@ def main() -> None:
         "run": cmd_run,
         "import": cmd_import,
         "rollback": cmd_rollback,
+        "audit": cmd_audit,
         "fix-names": cmd_fix_names,
         "review-names": cmd_review_names,
         "merge": cmd_merge,

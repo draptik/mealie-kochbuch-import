@@ -1,0 +1,183 @@
+"""Zutaten-Prüfung importierter Rezepte: findet Zeilen, die der Parser oder die Reparaturen
+vermutlich falsch zerlegt haben, und schreibt eine filterbare Prüfseite (zutaten.html)."""
+
+import html
+import json
+import re
+from pathlib import Path
+
+from .mealie import Mealie
+from .names import same_spelling
+from .reparse import MIN_COVERAGE, coverage, show
+
+ALTERNATIVE = re.compile(r"\b(oder|wahlweise|alternativ)\b", re.IGNORECASE)
+RANGE = re.compile(r"\d\s*[–-]\s*\d")
+STARTS_WITH_NUMBER = re.compile(r"^\s*(\d|[½¼¾⅓⅔])")
+
+# Art des Fundes -> Erklärung auf der Prüfseite
+PROBLEMS = {
+    "kein Lebensmittel": "Zeile ohne verknüpftes Lebensmittel",
+    "Text verloren": "Wörter der Originalzeile fehlen im Ergebnis",
+    "Alternative fehlt": "„oder …“ steht weder im Hinweis noch als eigene Zeile",
+    "Spanne fehlt": "„1–2“ in der Zeile, aber keine Spanne im Hinweis",
+    "Menge fehlt": "Zeile beginnt mit einer Zahl, die Zutat hat keine Menge",
+    "Einheit im Hinweis": "Einheit steht zusätzlich im Hinweis",
+    "mehrere im Namen": "Lebensmittel-Name enthält „und“ oder ein Komma",
+    "Plural zweifelhaft": "Pluralname ist keine Form des Namens (englisch? anderes Wort?)",
+}
+
+
+def _unit_in_note(row: dict) -> bool:
+    """Einheit als eigenes Wort im Hinweis, aber nicht direkt nach einer Zahl ("à 80 g" ist richtig)."""
+    unit = (row.get("unit") or {}).get("name") or ""
+    note = row.get("note") or ""
+    if len(unit) <= 2 or not note:
+        return False
+    return bool(re.search(rf"(?<![\d½¼¾] )(?<![\d½¼¾])\b{re.escape(unit)}\b", note, re.IGNORECASE))
+
+
+def line_problems(line: str, rows: list[dict]) -> list[str]:
+    """Funde für eine Originalzeile und die daraus entstandenen Zutaten (eine oder mehrere)."""
+    problems = []
+    notes = " ".join(row.get("note") or "" for row in rows)
+    foods = [row.get("food") or {} for row in rows]
+    if any(not food.get("name") for food in foods):
+        problems.append("kein Lebensmittel")
+    if coverage(line, [show(row) for row in rows]) < MIN_COVERAGE:
+        problems.append("Text verloren")
+    if ALTERNATIVE.search(line) and not ALTERNATIVE.search(notes) and len(rows) == 1:
+        problems.append("Alternative fehlt")
+    if RANGE.search(line) and not RANGE.search(notes):
+        problems.append("Spanne fehlt")
+    if STARTS_WITH_NUMBER.match(line) and not any(row.get("quantity") for row in rows):
+        problems.append("Menge fehlt")
+    if any(_unit_in_note(row) for row in rows):
+        problems.append("Einheit im Hinweis")
+    if any(re.search(r"\bund\b|,", food.get("name") or "") for food in foods):
+        problems.append("mehrere im Namen")
+    if any(food.get("pluralName") and not same_spelling(food["name"], food["pluralName"]) for food in foods):
+        problems.append("Plural zweifelhaft")
+    return problems
+
+
+def recipe_findings(recipe: dict) -> list[dict]:
+    """Funde eines Rezepts, je Originalzeile einer; Zwischenüberschriften zählen nicht."""
+    lines: dict[str, list[dict]] = {}
+    for row in recipe.get("recipeIngredient") or []:
+        line = (row.get("originalText") or "").strip()
+        if line:
+            lines.setdefault(line, []).append(row)
+    findings = []
+    for line, rows in lines.items():
+        problems = line_problems(line, rows)
+        if problems:
+            findings.append({"line": line, "rows": [show(row) for row in rows], "problems": problems})
+    return findings
+
+
+def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: set[str] | None = None) -> dict:
+    """Prüft alle neu angelegten Rezepte des Albums (Dubletten nicht: deren Zutaten sind
+    unverändert), schreibt audit.json + zutaten.html und gibt die Funde zurück."""
+    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+    result = {"recipes": [], "new_foods": [f["name"] for f in state.get("created_foods", [])]}
+    for recipe_id, slug in sorted(state.get("recipes", {}).items()):
+        if only and recipe_id not in only:
+            continue
+        recipe = mealie.recipe(slug)
+        result["recipes"].append(
+            {
+                "id": recipe_id,
+                "slug": slug,
+                "name": recipe.get("name", slug),
+                "lines": len(recipe.get("recipeIngredient") or []),
+                "findings": recipe_findings(recipe),
+            }
+        )
+    (out_dir / "audit.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
+    write_page(result, base_url, out_dir / "zutaten.html")
+    return result
+
+
+def summary(result: dict) -> list[str]:
+    counts: dict[str, int] = {}
+    for recipe in result["recipes"]:
+        for finding in recipe["findings"]:
+            for problem in finding["problems"]:
+                counts[problem] = counts.get(problem, 0) + 1
+    flagged = sum(1 for r in result["recipes"] if r["findings"])
+    out = [f"Zutaten-Prüfung: {flagged} von {len(result['recipes'])} Rezepten mit Funden"]
+    out += [f"  {problem}: {n}" for problem, n in sorted(counts.items(), key=lambda x: -x[1])]
+    return out
+
+
+STYLE = """
+:root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --warn:#b25000; --line:#d2d2d7; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --warn:#ff9f0a; --line:#3a3a3c; }
+}
+body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; margin:0 auto;
+       padding:16px; max-width:1100px; }
+h1 { font-size:1.5rem; } .muted { color:var(--muted); }
+.filters { position:sticky; top:0; background:var(--bg); padding:8px 0; display:flex; gap:6px;
+           flex-wrap:wrap; border-bottom:1px solid var(--line); }
+.filters label { background:var(--card); border-radius:14px; padding:3px 10px; cursor:pointer; }
+.card { background:var(--card); border-radius:10px; padding:10px 12px; margin:10px 0; }
+.card h2 { font-size:1.05rem; margin:0 0 6px; } .card h2 a { color:inherit; }
+table { border-collapse:collapse; width:100%; }
+td { border-top:1px solid var(--line); padding:4px 6px; vertical-align:top; }
+td.p { color:var(--warn); white-space:nowrap; }
+@media (max-width:640px) { td.p { white-space:normal; } }
+"""
+
+SCRIPT = """
+function update() {
+  const on = new Set([...document.querySelectorAll('.filters input:checked')].map(i => i.value));
+  document.querySelectorAll('tr[data-p]').forEach(tr => {
+    tr.hidden = !tr.dataset.p.split('|').some(p => on.has(p));
+  });
+  document.querySelectorAll('.card').forEach(c => {
+    c.hidden = !c.querySelector('tr[data-p]:not([hidden])');
+  });
+}
+document.querySelectorAll('.filters input').forEach(i => i.addEventListener('change', update));
+"""
+
+
+def write_page(result: dict, base_url: str, target: Path) -> None:
+    esc = html.escape
+    counts: dict[str, int] = {}
+    cards = []
+    for recipe in result["recipes"]:
+        if not recipe["findings"]:
+            continue
+        rows = []
+        for finding in recipe["findings"]:
+            for problem in finding["problems"]:
+                counts[problem] = counts.get(problem, 0) + 1
+            rows.append(
+                f'<tr data-p="{esc("|".join(finding["problems"]))}"><td>{esc(finding["line"])}</td>'
+                f"<td>{'<br>'.join(esc(r) for r in finding['rows'])}</td>"
+                f'<td class="p">{"<br>".join(esc(p) for p in finding["problems"])}</td></tr>'
+            )
+        url = f"{base_url}/g/home/r/{recipe['slug']}"
+        cards.append(
+            f'<div class="card"><h2><span class="muted">{esc(recipe["id"])}</span> '
+            f'<a href="{esc(url)}" target="_blank">{esc(recipe["name"])}</a></h2>'
+            f"<table>{''.join(rows)}</table></div>"
+        )
+    filters = "".join(
+        f'<label title="{esc(PROBLEMS.get(p, ""))}"><input type="checkbox" value="{esc(p)}" checked> '
+        f"{esc(p)} ({n})</label>"
+        for p, n in sorted(counts.items(), key=lambda x: -x[1])
+    )
+    new_foods = ", ".join(esc(n) for n in result["new_foods"]) or "keine"
+    flagged = len(cards)
+    target.write_text(
+        f'<!doctype html><html lang="de"><head><meta charset="utf-8">'
+        f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f"<title>Zutaten-Prüfung</title><style>{STYLE}</style></head><body>"
+        f"<h1>Zutaten-Prüfung</h1><p class=muted>{flagged} von {len(result['recipes'])} Rezepten mit "
+        f"Funden. Spalten: Originalzeile, Ergebnis in Mealie, Fund.</p>"
+        f"<p><b>Neu angelegte Lebensmittel:</b> {new_foods}</p>"
+        f'<div class="filters">{filters}</div>{"".join(cards)}<script>{SCRIPT}</script></body></html>'
+    )

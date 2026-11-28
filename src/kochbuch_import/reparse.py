@@ -12,6 +12,7 @@ sichert vorher die komplette Zutatenliste des Rezepts (reparse-log.json).
 import copy
 import json
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -47,12 +48,23 @@ FILLER = {"oder", "und", "von", "der", "die", "das", "dem", "den", "ein", "eine"
 
 def coverage(line: str, after: list[str]) -> float:
     """Anteil der Wörter der Zeile, die im Ergebnis vorkommen (Endungen und Einheiten-Kürzel
-    zählen großzügig: "Zweige" passt zu "Zweig", "EL" zu "Esslöffel")."""
-    words = [w.casefold() for w in re.findall(r"[A-Za-zÄÖÜäöüß]{3,}", line) if w.casefold() not in FILLER]
+    zählen großzügig: "Zweige" passt zu "Zweig", "Salbeiblätter" zu "Salbeiblatt", "Basmatireis"
+    zu "Basmati-Reis")."""
+    words = [_plain(w) for w in re.findall(r"[^\W\d_]{3,}", line) if w.casefold() not in FILLER]
     if not words:
         return 1.0
-    text = " ".join(after).casefold()
-    return sum(1 for w in words if w[:-2] in text or w in text) / len(words)
+    text = _plain(" ".join(after))
+
+    def found(word: str) -> bool:
+        return word[: -3 if len(word) >= 6 else -2] in text
+
+    return sum(1 for w in words if found(w)) / len(words)
+
+
+def _plain(text: str) -> str:
+    """Kleinbuchstaben ohne Umlautpunkte/Akzente und ohne Bindestriche."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold().replace("-", ""))
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 class _Guarded:
@@ -100,7 +112,7 @@ class _Guarded:
         return {"id": None, "name": name}
 
 
-def _show(ingredient: dict) -> str:
+def show(ingredient: dict) -> str:
     """Kurzform einer Zutat: Menge Einheit Lebensmittel - Hinweis."""
     quantity = ingredient.get("quantity") or 0
     unit = (ingredient.get("unit") or {}).get("name") or ""
@@ -139,8 +151,8 @@ def plan(mealie: Mealie, bad_foods: set[str], bad_units: set[str]) -> list[dict]
                     "recipe_name": recipe.get("name"),
                     "index": index,
                     "line": line,
-                    "before": _show(ingredient),
-                    "after": [_show(row) for row in new],
+                    "before": show(ingredient),
+                    "after": [show(row) for row in new],
                     "rows": new,
                     "new_items": dry.would_create[before_created:],
                 }

@@ -1,0 +1,76 @@
+"""Offline-Test der Zutaten-Prüfung."""
+
+import json
+
+from kochbuch_import import audit
+
+
+def _row(line, food=None, quantity=0, unit=None, note="", plural=None):
+    return {
+        "originalText": line,
+        "quantity": quantity,
+        "unit": {"name": unit} if unit else None,
+        "food": {"name": food, "pluralName": plural} if food else None,
+        "note": note,
+    }
+
+
+def test_clean_lines_have_no_findings():
+    assert audit.line_problems("2 EL Olivenöl", [_row("2 EL Olivenöl", "Olivenöl", 2, "Esslöffel")]) == []
+    line = "Salz und Pfeffer"
+    assert audit.line_problems(line, [_row(line, "Salz"), _row(line, "Pfeffer")]) == []
+    line = "1–2 Knoblauchzehen"
+    rows = [_row(line, "Knoblauchzehe", 1, note="1–2", plural="Knoblauchzehen")]
+    assert audit.line_problems(line, rows) == []
+    line = "2 Kugeln Mozzarella à 125 g"
+    assert audit.line_problems(line, [_row(line, "Mozzarella", 2, "Kugel", note="à 125 g")]) == []
+    line = "100 g Butter oder Margarine"
+    assert audit.line_problems(line, [_row(line, "Butter", 100, "g", note="oder Margarine")]) == []
+
+
+def test_findings():
+    line = "1–2 Zwiebeln"
+    assert "Spanne fehlt" in audit.line_problems(line, [_row(line, "Zwiebel", 1)])
+    line = "200 g Butter oder Margarine"
+    assert "Alternative fehlt" in audit.line_problems(line, [_row(line, "Butter", 200, "g")])
+    line = "3 Eier"
+    assert "Menge fehlt" in audit.line_problems(line, [_row(line, "Ei")])
+    line = "2 Rollen Blätterteig"
+    assert "Text verloren" in audit.line_problems(line, [_row(line, "Blätterteig", 2, "Knolle")])
+    line = "1 Zweig Thymian"
+    assert "Einheit im Hinweis" in audit.line_problems(line, [_row(line, "Thymian", 1, "Zweig", note="Zweig")])
+    line = "Salz und Pfeffer"
+    assert "mehrere im Namen" in audit.line_problems(line, [_row(line, "Salz und Pfeffer")])
+    line = "2 Orangensäfte"
+    assert "Plural zweifelhaft" in audit.line_problems(line, [_row(line, "Orangensaft", 2, plural="orange juices")])
+    assert "kein Lebensmittel" in audit.line_problems("etwas Deko", [_row("etwas Deko")])
+
+
+class _Mealie:
+    def __init__(self, recipes):
+        self.recipes = recipes
+
+    def recipe(self, slug):
+        return self.recipes[slug]
+
+
+def test_run_writes_page_and_skips_merged(tmp_path):
+    state = {
+        "recipes": {"R001": "suppe", "R002": "kuchen"},
+        "merged": {"R003": {"slug": "alt"}},
+        "created_foods": [{"id": "x", "name": "Zunge"}],
+    }
+    (tmp_path / "imported.json").write_text(json.dumps(state))
+    mealie = _Mealie(
+        {
+            "suppe": {"name": "Suppe", "recipeIngredient": [_row("1–2 Zwiebeln", "Zwiebel", 1)]},
+            "kuchen": {"name": "Kuchen", "recipeIngredient": [{"title": "Teig", "note": ""}]},
+        }
+    )
+    result = audit.run(mealie, "http://mealie", tmp_path / "imported.json", tmp_path)
+    assert [r["id"] for r in result["recipes"]] == ["R001", "R002"]
+    assert result["recipes"][0]["findings"][0]["problems"] == ["Spanne fehlt"]
+    assert result["recipes"][1]["findings"] == []
+    assert audit.summary(result)[0] == "Zutaten-Prüfung: 1 von 2 Rezepten mit Funden"
+    page = (tmp_path / "zutaten.html").read_text()
+    assert "http://mealie/g/home/r/suppe" in page and "Zunge" in page and "kuchen" not in page

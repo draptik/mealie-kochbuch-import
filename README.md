@@ -94,6 +94,21 @@ Nicht wiederherstellbar sind nur Mealies eigene Buchhaltung bei ergänzten Rezep
 Zeitpunkt „zuletzt geändert“ und die internen IDs der Zubereitungsschritte (Mealie vergibt sie
 bei jedem Speichern neu, Text und Reihenfolge bleiben gleich).
 
+### Zutaten prüfen
+
+Läuft nach jedem Import automatisch, einzeln mit:
+
+```sh
+mise run kochbuch -- audit "Kochbuch Schneller Teller"            # alle neu angelegten Rezepte
+mise run kochbuch -- audit "Kochbuch Schneller Teller" --only R013
+```
+
+Vergleicht jede Originalzeile mit dem, was in Mealie daraus wurde: kein Lebensmittel, Text
+verloren, Alternative oder Spanne fehlt, Menge fehlt, Einheit doppelt im Hinweis, mehrere
+Zutaten in einem Namen, zweifelhafter Pluralname. Ergebnis: `data/<album>/zutaten.html`
+(nach Fund filterbar, mit Links zu Mealie, dazu die neu angelegten Lebensmittel) und
+`audit.json`. Nur lesend.
+
 ### Namen in Mealie korrigieren
 
 Mealie zeigt bei Mengen über 1 den Pluralnamen eines Lebensmittels bzw. einer Einheit. Viele

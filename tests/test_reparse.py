@@ -69,3 +69,7 @@ def test_coverage_flags_lost_text():
     assert reparse.coverage(line, ["Polenta – als Beilage wahlweise"]) < reparse.MIN_COVERAGE
     assert reparse.coverage("3 Thymian Zweige", ["3 Zweig Thymian"]) >= reparse.MIN_COVERAGE
     assert reparse.coverage("Salz und Pfeffer", ["Salz", "Pfeffer"]) == 1.0
+    assert reparse.coverage("8 Salbeiblätter", ["8 Salbeiblatt"]) == 1.0
+    assert reparse.coverage("250 g Basmatireis", ["250 Gramm Basmati-Reis"]) == 1.0
+    assert reparse.coverage("4 Croutons", ["4 Croûton"]) == 1.0
+    assert reparse.coverage("1 EL Sojasoße", ["1 Esslöffel Sojasprosse"]) < reparse.MIN_COVERAGE
