@@ -8,7 +8,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import crop, group, importer, names, review, stammdaten
+from . import crop, group, importer, merge, names, review, stammdaten
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -316,6 +316,18 @@ def cmd_fix_names(settings: Settings, args) -> None:
         print(f"Alte Werte gesichert in {backup} - zurücknehmen mit: fix-names --undo")
 
 
+def cmd_merge(settings: Settings, args) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    log_file = settings.data_dir / "stammdaten" / "merge-log.json"
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    print("\n".join(merge.run(mealie, log_file, args.dry_run)) or "Nichts zusammenzuführen")
+    if args.dry_run:
+        print("(Probelauf, nichts geändert)")
+        return
+    problems = merge.verify(mealie, log_file)
+    print("\n".join(problems) if problems else f"Geprüft: alle Zeilen beim Ziel. Notiert in {log_file}")
+
+
 def cmd_run(settings: Settings, args) -> None:
     cmd_fetch(settings, args)
     cmd_analyze(settings, args)
@@ -355,6 +367,8 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was geändert würde")
     p.add_argument("--undo", action="store_true", help="gesicherte alte Werte wiederherstellen")
     p.add_argument("--add", help="freigegebene Zeilen (CSV von der Stammdaten-Prüfseite) erst übernehmen")
+    p = sub.add_parser("merge", help="freigegebene Dubletten zusammenführen (merges.csv, vorher Backup!)")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was zusammengeführt würde")
     sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")
     args = parser.parse_args()
     settings = load_settings()
@@ -368,5 +382,6 @@ def main() -> None:
         "rollback": cmd_rollback,
         "fix-names": cmd_fix_names,
         "review-names": cmd_review_names,
+        "merge": cmd_merge,
     }
     commands[args.command](settings, args)

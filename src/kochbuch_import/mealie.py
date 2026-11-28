@@ -116,6 +116,13 @@ class Mealie:
         response.raise_for_status()
         return response.json()
 
+    def merge_organizer(self, kind: str, from_id: str, to_id: str) -> None:
+        """Mealies Zusammenführen: Rezepte von from auf to umhängen, from löschen."""
+        key = {"foods": ("fromFood", "toFood"), "units": ("fromUnit", "toUnit")}[kind]
+        response = self._http.put(f"/{kind}/merge", json={key[0]: from_id, key[1]: to_id})
+        response.raise_for_status()
+        self._organizers.pop(kind, None)
+
     def update_organizer(self, kind: str, item_id: str, fields: dict) -> dict:
         """Einzelne Felder eines Lebensmittels/einer Einheit ändern (Mealie will den ganzen Eintrag)."""
         item = self.organizer_by_id(kind, item_id)
