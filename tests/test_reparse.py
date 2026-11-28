@@ -1,0 +1,51 @@
+"""Offline-Test: alte Zeilen planen (ohne Anlegen) und genau das Freigegebene schreiben."""
+
+import copy
+import json
+
+from test_importer import FakeMealie
+
+from kochbuch_import import reparse
+
+
+def _mealie():
+    mealie = FakeMealie(existing_foods=("Butter", "Salz", "Pfeffer"))
+    mealie.noun_forms = None
+    mealie.recipes["alt"] = {
+        "name": "Altes Rezept",
+        "ingredients": [
+            {"food": {"id": "bad1", "name": "EL Butter"}, "originalText": "1 EL EL Butter", "referenceId": "r1"},
+            {"food": {"id": "food-Salz", "name": "Salz"}, "originalText": "Salz"},
+            {"food": {"id": "bad2", "name": "Salz und Pfeffer"}, "originalText": "Salz und Pfeffer"},
+        ],
+    }
+    parsed = {
+        "1 EL EL Butter": {
+            "quantity": 1,
+            "unit": {"id": "unit-el", "name": "Esslöffel"},
+            "food": {"id": "food-Butter", "name": "Butter"},
+        },
+        "Salz und Pfeffer": {"quantity": 0, "unit": None, "food": {"id": None, "name": "Salz und Pfeffer"}},
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    mealie.all_recipes = lambda: [{"slug": "alt"}]
+    mealie.recipe = lambda slug: copy.deepcopy(
+        {"name": mealie.recipes[slug]["name"], "recipeIngredient": mealie.recipes[slug]["ingredients"]}
+    )
+    return mealie
+
+
+def test_plan_does_not_write_and_apply_writes_exactly(tmp_path):
+    mealie = _mealie()
+    changes = reparse.plan(mealie, {"bad1", "bad2"}, set())
+    assert [c["index"] for c in changes] == [0, 2]
+    assert changes[0]["after"] == ["1 Esslöffel Butter"]
+    assert changes[1]["after"] == ["Salz", "Pfeffer"]
+    assert mealie.recipes["alt"]["ingredients"][0]["food"]["id"] == "bad1"  # Plan schreibt nichts
+    changes = json.loads(json.dumps(changes))  # wie aus reparse-plan.json gelesen
+    out = reparse.apply(mealie, changes[:1], tmp_path / "log.json")
+    assert out == ["alt: 1 Zeilen neu"]
+    rows = mealie.recipes["alt"]["ingredients"]
+    assert (rows[0]["food"]["id"], rows[0]["referenceId"]) == ("food-Butter", "r1")
+    assert rows[2]["food"]["id"] == "bad2"  # nicht freigegeben: bleibt
+    assert json.loads((tmp_path / "log.json").read_text())["recipes"][0]["before"][0]["food"]["id"] == "bad1"

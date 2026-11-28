@@ -8,7 +8,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import crop, group, importer, merge, names, review, stammdaten
+from . import crop, group, importer, merge, names, reparse, review, stammdaten
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -328,6 +328,34 @@ def cmd_merge(settings: Settings, args) -> None:
     print("\n".join(problems) if problems else f"Geprüft: alle Zeilen beim Ziel. Notiert in {log_file}")
 
 
+JUNK_UNITS = {"kleine", "g slices", "einige Blättchen", "einige Halme"}
+
+
+def cmd_reparse(settings: Settings, args) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
+    folder = settings.data_dir / "stammdaten"
+    plan_file = folder / "reparse-plan.json"
+    if args.apply:
+        keys = {k.strip() for k in Path(args.apply).read_text().splitlines() if k.strip()}
+        changes = [c for c in json.loads(plan_file.read_text()) if f"{c['recipe']}#{c['index']}" in keys]
+        print(f"{len(changes)} freigegebene Zeilen")
+        print("\n".join(reparse.apply(mealie, changes, folder / "reparse-log.json")))
+        for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
+            if items:
+                print(f"Neu angelegte {label} ({len(items)}): {', '.join(i['name'] for i in items)}")
+        return
+    proposals = json.loads((folder / "proposals.json").read_text())["foods"]
+    bad_foods = {p["id"] for p in proposals if p["category"] == "problem"}
+    bad_units = {u["id"] for u in mealie.organizers("units") if u["name"] in JUNK_UNITS}
+    changes = reparse.plan(mealie, bad_foods, bad_units)
+    plan_file.write_text(json.dumps(changes, indent=1, ensure_ascii=False))
+    reparse.write_review(changes, folder / "reparse-review.html")
+    created = sorted({n for c in changes for _, n in c["new_items"]})
+    print(f"{len(changes)} Zeilen in {len({c['recipe'] for c in changes})} Rezepten; neu anzulegen: {len(created)}")
+    print(f"Prüfseite: {folder / 'reparse-review.html'}")
+
+
 def cmd_run(settings: Settings, args) -> None:
     cmd_fetch(settings, args)
     cmd_analyze(settings, args)
@@ -369,6 +397,8 @@ def main() -> None:
     p.add_argument("--add", help="freigegebene Zeilen (CSV von der Stammdaten-Prüfseite) erst übernehmen")
     p = sub.add_parser("merge", help="freigegebene Dubletten zusammenführen (merges.csv, vorher Backup!)")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was zusammengeführt würde")
+    p = sub.add_parser("reparse", help="alte Rezeptzeilen mit kaputtem Lebensmittel neu zerlegen (erst Plan)")
+    p.add_argument("--apply", help="freigegebene Zeilen (Datei von der Prüfseite) schreiben")
     sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")
     args = parser.parse_args()
     settings = load_settings()
@@ -383,5 +413,6 @@ def main() -> None:
         "fix-names": cmd_fix_names,
         "review-names": cmd_review_names,
         "merge": cmd_merge,
+        "reparse": cmd_reparse,
     }
     commands[args.command](settings, args)
