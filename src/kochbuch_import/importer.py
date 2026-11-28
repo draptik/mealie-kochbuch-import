@@ -210,13 +210,14 @@ def merge_note(descriptors: str, note: str) -> str:
     return f"{new}, {note}" if new and note else new or note
 
 
-ALTERNATIVE = re.compile(r"\(?\boder\b[^)]*\)?", re.IGNORECASE)
+ALTERNATIVE_WORDS = r"\b(oder|wahlweise|alternativ)\b"
+ALTERNATIVE = re.compile(r"\(?" + ALTERNATIVE_WORDS + r"[^)]*\)?", re.IGNORECASE)
 
 
 def _with_alternative(note: str, line: str) -> str:
     """ "4 EL Rinderbrühe (oder Gemüsebrühe)": der Parser verschluckt die Alternative oft - wieder anhängen."""
     found = ALTERNATIVE.search(line)
-    if not found or "oder" in note.casefold():
+    if not found or re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
         return note
     alternative = found.group().strip("() ,")
     return f"{note}, {alternative}" if note else alternative
@@ -308,7 +309,7 @@ def _note_foods(note: str, mealie: Mealie) -> list[tuple[dict, str]] | None:
     Der Parser hängt eine zweite Zutat gern als Hinweis an. Nur wenn jeder Teil ein vorhandenes
     Lebensmittel ist und keine Menge vorkommt, sonst None (der Hinweis bleibt dann, wie er ist).
     """
-    if not note or re.search(r"\d", note) or re.search(r"\boder\b", note, re.IGNORECASE):
+    if not note or re.search(r"\d", note) or re.search(ALTERNATIVE_WORDS, note, re.IGNORECASE):
         return None  # Menge im Hinweis oder nur eine Alternative ("oder Gemüsebrühe"): keine zweite Zutat
     found = []
     for part in (p.strip() for p in re.split(r",|\bund\b|&", note)):
@@ -353,6 +354,15 @@ def _food_text(line: str, ingredient: dict) -> str:
     if words and words[0].casefold().rstrip(".") in unit_words:
         words.pop(0)
     return " ".join(words).strip(" ,;„“\"'")
+
+
+def _without_unit(note: str, unit: dict | None) -> str:
+    """ "eine Handvoll" nicht im Hinweis wiederholen, wenn Handvoll schon die Einheit ist."""
+    for key in ("name", "pluralName", "abbreviation"):
+        word = (unit or {}).get(key) or ""
+        if len(word) > 2:
+            note = re.sub(r"(?<!\w)(eine?n?\s+)?" + re.escape(word) + r"(?!\w)", "", note, flags=re.IGNORECASE)
+    return re.sub(r"\s*,\s*(,\s*)+", ", ", note).strip(" ,")
 
 
 def _unit_in_line(unit: dict, line: str) -> bool:
@@ -431,6 +441,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 _only_first_keeps_reference(result, len(parts))
                 continue
             food = existing_food(mealie, name) or {"id": None, "name": name}
+        note = _without_unit(note, unit)
         result.append(
             _ingredient(
                 old,

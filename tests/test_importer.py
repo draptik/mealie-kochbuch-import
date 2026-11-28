@@ -684,3 +684,25 @@ def test_compound_word_taken_for_existing_unit_is_the_food():
     mint, lettuce = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (mint["food"]["id"], mint["unit"], mint["quantity"], mint["note"]) == ("food-Minze", None, 12, "kleine")
     assert lettuce["unit"] == blaetter  # echte Einheit bleibt
+
+
+def test_optional_alternative_and_unit_not_repeated():
+    mealie = FakeMealie(existing_foods=("Orangenlikör", "Beeren"))
+    handvoll = {"id": "unit-hv", "name": "Handvoll"}
+    parsed = {
+        "1 EL Orangenlikör (wahlweise Orangensaft)": {
+            "quantity": 1,
+            "unit": {"id": "unit-el", "name": "Esslöffel"},
+            "food": {"id": "food-Orangenlikör", "name": "Orangenlikör"},
+        },
+        "eine Handvoll Beeren nach Marktlage": {
+            "quantity": 1,
+            "unit": handvoll,
+            "food": {"id": "food-Beeren", "name": "Beeren"},
+            "note": "eine Handvoll, nach Marktlage",
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    liqueur, berries = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert liqueur["note"] == "wahlweise Orangensaft"
+    assert (berries["unit"], berries["note"]) == (handvoll, "nach Marktlage")
