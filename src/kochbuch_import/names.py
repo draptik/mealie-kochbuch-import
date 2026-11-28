@@ -14,6 +14,7 @@ from pathlib import Path
 from .mealie import Mealie
 
 FIXES_FILE = Path(__file__).with_name("name_fixes.csv")
+FORMS_FILE = Path(__file__).with_name("noun_forms.csv")  # vom Nutzer korrigierte Formen, vor dem Modell
 
 
 def load_fixes(path: Path = FIXES_FILE) -> list[dict]:
@@ -86,11 +87,17 @@ class NounForms:
     """Singular/Plural neuer Lebensmittel vom Sprachmodell, gemerkt in einer Datei: ein erneuter
     Import (nach Rollback) bekommt dieselben Namen und kostet nichts."""
 
-    def __init__(self, ask, cache_file: Path):
+    def __init__(self, ask, cache_file: Path, overrides_file: Path = FORMS_FILE):
         self._ask, self._file = ask, cache_file  # ask([(name, line)]) -> {"items": [{input, singular, plural}]}
         self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+        with overrides_file.open(newline="", encoding="utf-8") as f:
+            self._overrides = {
+                r["name"].strip(): (r["singular"].strip(), r["plural"].strip()) for r in csv.DictReader(f)
+            }
 
     def __call__(self, name: str, line: str = "") -> tuple[str, str]:
+        if name in self._overrides:
+            return self._overrides[name]
         if name not in self._cache:
             forms = None
             for _ in range(2):  # einmal nachfragen, wenn das Modell die Schreibweise ändert

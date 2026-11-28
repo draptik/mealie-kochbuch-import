@@ -236,7 +236,7 @@ UMLAUT = str.maketrans("äöüÄÖÜ", "aouAOU")
 def existing_food(mealie: Mealie, name: str) -> dict | None:
     """Vorhandenes Lebensmittel zu einem Namen, notfalls über Singular oder Plural ("Bratwürste" ->
     Bratwurst, "Minigurke" -> Minigurken)."""
-    candidates = [name, name + "n", name + "en"]
+    candidates = [name, name + "e", name + "n", name + "en"]  # "Pinienkern" findet "Pinienkerne"
     for ending in ("en", "n", "e", "s"):
         if name.endswith(ending) and len(name) - len(ending) >= 3:
             stem = name[: -len(ending)]

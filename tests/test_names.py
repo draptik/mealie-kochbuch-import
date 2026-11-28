@@ -115,3 +115,14 @@ def test_spelling_change_is_rejected(tmp_path):
         ("Wiener Boden", "Wiener Böden", True),
     ]:
         assert names.same_spelling(name, form) is same, (name, form)
+
+
+def test_overrides_win_over_model(tmp_path):
+    overrides = tmp_path / "forms.csv"
+    overrides.write_text("name,singular,plural\neingelegte Pflaumen,eingelegte Pflaumen,eingelegte Pflaumen\n")
+
+    def ask(batch):
+        raise AssertionError("Modell darf nicht gefragt werden")
+
+    forms = names.NounForms(ask, tmp_path / "cache.json", overrides)
+    assert forms("eingelegte Pflaumen") == ("eingelegte Pflaumen", "eingelegte Pflaumen")

@@ -185,10 +185,14 @@ for any other quantity - also after a unit ("1 EL ...", "400 g ...", "4 Scheiben
 both forms so that every such line reads naturally in German.
 
 Three kinds of foods:
-1. Counted one by one (onions, eggs, pineapple rings, leaves, shrimps, plums, meringues):
+1. Large enough to be counted one by one (onions, eggs, apples, pineapple rings, leaves,
+   shrimps, fresh plums, meringues):
    regular singular and plural ("1 Minzeblatt" / "12 Minzeblätter").
-2. Small pieces always used as a bunch (berries, flakes, noodles, seeds, nuts, peas, crumbs):
-   plural for both ("1 Handvoll Beeren", "1 EL Kokosflocken", "250 g Bandnudeln").
+2. Small pieces always used as a bunch (berries, flakes, noodles, seeds, nuts, peas, crumbs),
+   and countable foods that come in a spoon, jar, can, box or handful (plums from a jar, pine
+   nuts, blueberries): plural for both ("1 Handvoll Beeren", "1 EL Pinienkerne",
+   "1 Schälchen Blaubeeren", "½ Glas eingelegte Pflaumen"). Remember: with a quantity of 1 or
+   less the app shows the singular, even after a unit.
 3. Mass, liquids, or things weighed or sliced (oil, juice, sauce, jam, flour, sugar, meat, ham,
    tongue, fish by weight, cheese, bread, toast, cake, Zwieback): singular for both
    ("400 g Zunge", "4 Scheiben Sandwichtoast", "12 Mini-Zwieback").
