@@ -1,11 +1,17 @@
-"""Rezeptfoto aus dem Seitenfoto zuschneiden.
+"""Rezeptfoto aus dem Seitenfoto zuschneiden und aufhellen.
 
-1. Grenzen des gedruckten Fotos lokal finden: vom Gericht aus Zeile für Zeile nach außen bis zum
-   ersten dauerhaften Sprung - heller (weißes Papier) oder gelber (Post-it). Pro Seite zählt die
-   innerste Grenze, damit trotz schräg fotografierter, gewölbter Seiten kein Papier im Bild ist.
-   Findet sich keine Kante, gilt der Rahmen des Bildmodells (photo_bbox), sonst der Bildrand.
-2. Rahmen ums Gericht (vom Bildmodell) plus Rand, möglichst 4:3, innerhalb dieser Grenzen.
-   Das Gericht selbst wird nie angeschnitten.
+1. Kanten des gedruckten Fotos lokal finden: Zeile für Zeile (bzw. Spalte für Spalte) über die
+   ganze Höhe (Breite) des Fotos nach außen bis zum ersten dauerhaften Sprung - heller (weißes
+   Papier) oder gelber (Post-it). Durch die Treffer wird pro Seite robust eine leicht gekrümmte
+   Linie gelegt (Ausreißer wie Tellerränder fallen weg), denn die Seiten sind schräg fotografiert
+   und gewölbt. Findet sich keine Kante, gilt der Rahmen des Bildmodells (photo_bbox), sonst der
+   Bildrand.
+2. Rahmen ums Gericht (vom Bildmodell) plus Rand, möglichst 4:3. Der Zuschnitt bleibt über seine
+   ganze Länge innerhalb der Kanten. Eine gefundene Kante schlägt den Gerichtsrahmen des
+   Bildmodells (der oft etwas zu groß ist), außer sie würde mehr als MAX_CUT davon abschneiden -
+   dann ist sie vermutlich ein Fehltreffer im Bild.
+3. Weißabgleich am Papier (Raumlicht ist gelblich, das Papier ist weiß) und leichte
+   Kontrastspreizung.
 """
 
 from pathlib import Path
@@ -19,12 +25,24 @@ ASPECT = 4 / 3  # Breite/Höhe; Mealie zeigt Rezeptbilder im Querformat
 QUALITY = 90
 
 STEP_L = 6  # Papier ist mindestens so viel heller als der Fotohintergrund (Lab-L)
-PAPER_TOL = 12  # nach dem Sprung höchstens so viel dunkler als das Papier (sonst: Essen -> Hintergrund)
+FLAT = 3.0  # Streuung (Lab-L), bis zu der eine Fläche als gleichmäßig gilt (Hintergrund, Papier)
+SHARP = 0.6  # Anteil des Sprungs, der innerhalb von 5 Pixeln passieren muss (gedruckte Kante)
 STEP_B = 10  # Post-it: mindestens so viel gelber (Lab-b)
 PLATEAU = 12  # so viele Pixel muss der neue Wert halten (kein Krümel, keine Kante im Essen)
 STRIDE = 6  # jede wievielte Zeile/Spalte geprüft wird
-MIN_HITS = 0.3  # Anteil der Zeilen, die eine Kante finden müssen, sonst gilt die Seite als offen
+START_INSIDE = 0.1  # Suche beginnt so weit (Anteil der Gerichtsgröße) innerhalb des Gerichtsrahmens
+MIN_INLIERS = 0.25  # Anteil der geprüften Zeilen, die auf der Kantenlinie liegen müssen
+MIN_SPREAD = 0.5  # die Treffer müssen sich über mindestens diesen Anteil der Kantenlänge verteilen
+MAX_SAG = 12  # Pixel Wölbung, die eine Kante höchstens haben darf (gewölbte Seite, kein Tellerrand)
+FIT_TOL = 6  # Pixel Abstand zur Linie, der noch als Treffer zählt
+MAX_CUT = 0.15  # so viel des Gerichtsrahmens darf eine Kante höchstens abschneiden
 INSET = 4  # Pixel Sicherheitsabstand zur gefundenen Kante
+SIDES = ("left", "top", "right", "bottom")
+
+PAPER_WHITE = 240  # Zielhelligkeit des Papiers nach dem Weißabgleich
+MAX_GAIN = 1.7  # gemessen: Papier unter Raumlicht braucht im Blaukanal bis ~1,5
+BLACK_POINT = 0.5  # Perzentil, das nach dem Weißabgleich (abgeschwächt) auf Schwarz gesetzt wird
+MAX_BLACK = 40
 
 
 def _pixels(box: dict, width: int, height: int) -> tuple[float, float, float, float]:
@@ -33,61 +51,157 @@ def _pixels(box: dict, width: int, height: int) -> tuple[float, float, float, fl
     return x0, y0, x1, y1
 
 
-def _first_step(prof_l: np.ndarray, prof_b: np.ndarray, paper: float) -> int | None:
-    """Index des ersten dauerhaften Sprungs auf Papier (heller, fast papierweiß) oder Post-it (gelber)."""
-    for i in range(4, len(prof_l) - PLATEAU):
-        before, after = slice(max(0, i - 8), i), slice(i + 2, i + PLATEAU)
-        after_l = np.median(prof_l[after])
-        if after_l - np.median(prof_l[before]) >= STEP_L and after_l >= paper - PAPER_TOL:
-            return i
-        if np.median(prof_b[after]) - np.median(prof_b[before]) >= STEP_B:
-            return i
+def _first_step(prof_l: np.ndarray, prof_b: np.ndarray) -> tuple[int, str] | None:
+    """Erster dauerhafter Sprung auf Papier (heller) oder Post-it (gelber): (Index, "paper"|"note").
+
+    Papier: scharfer Sprung nach oben, davor und danach eine gleichmäßige Fläche (Fotohintergrund,
+    Papier). Am Buchfalz liegt das Papier im Schatten und ist kaum heller als der Fotohintergrund -
+    deshalb zählt die scharfe gedruckte Kante, nicht wie hell es danach wird. Der Übergang vom Essen
+    zum Hintergrund fällt durch, weil das Essen keine gleichmäßige Fläche ist. Post-it: deutlich
+    gelber und danach gleichmäßig (Eigelb im Essen ist es nicht).
+    """
+    for i in range(8, len(prof_l) - PLATEAU):
+        before, after = prof_l[i - 8 : i], prof_l[i + 2 : i + PLATEAU]
+        step = np.median(after) - np.median(before)
+        sharp = prof_l[min(i + 3, len(prof_l) - 1)] - prof_l[i - 2] >= SHARP * step
+        yellower = np.median(prof_b[i + 2 : i + PLATEAU]) - np.median(prof_b[i - 8 : i]) >= STEP_B
+        if yellower and after.std() <= FLAT:
+            return i, "note"  # vor Papier prüfen: ein Post-it ist meist auch heller
+        if step >= STEP_L and sharp and before.std() <= FLAT and after.std() <= FLAT:
+            return i, "paper"
     return None
 
 
-def photo_bounds(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> tuple[int, int, int, int]:
-    """Pixelgrenzen (links, oben, rechts, unten) des gedruckten Fotos rund ums Gericht."""
+def _ransac(along: np.ndarray, pos: np.ndarray, min_count: int, min_spread: float) -> np.ndarray | None:
+    """Treffer auf der besten Geraden (deterministisch), die genug Treffer weit genug verteilt hat."""
+    rng = np.random.default_rng(0)
+    best = None
+    for _ in range(300):
+        i, j = rng.choice(len(along), 2, replace=False)
+        if along[i] == along[j]:
+            continue
+        slope = (pos[j] - pos[i]) / (along[j] - along[i])
+        inliers = np.abs(pos - (pos[i] + slope * (along - along[i]))) <= FIT_TOL
+        if inliers.sum() < min_count or np.ptp(along[inliers]) < min_spread:
+            continue
+        if best is None or inliers.sum() > best.sum():
+            best = inliers
+    return best
+
+
+def _fit(points: list[tuple[float, float]], scanned: range) -> np.poly1d | None:
+    """Robuste Fotokante (Lage abhängig von der Position entlang der Kante) oder None.
+
+    Gerade per RANSAC, dann leicht gekrümmt über die Treffer nachgeführt. Eine Fotokante ist fast
+    gerade und zieht sich übers ganze Foto - ein Tellerrand ist ein Bogen und nur kurz flach, er
+    fällt an MIN_SPREAD oder MAX_SAG durch.
+    """
+    tried = len(scanned)
+    min_count = max(6, int(MIN_INLIERS * tried))
+    if len(points) < min_count:
+        return None
+    pts = np.array(points, dtype=float)
+    along, pos = pts[:, 0], pts[:, 1]
+    length = scanned[-1] - scanned[0] if tried > 1 else 0
+    best = _ransac(along, pos, min_count, MIN_SPREAD * length)
+    if best is None:
+        return None
+    line = np.poly1d(np.polyfit(along[best], pos[best], 1))
+    curved = np.poly1d(np.polyfit(along[best], pos[best], 2))
+    a, b = along[best].min(), along[best].max()
+    sag = np.abs(curved(np.linspace(a, b, 20)) - line(np.linspace(a, b, 20))).max()
+    return curved if sag <= MAX_SAG else line
+
+
+def _note_segment(points: list[tuple[float, float]]) -> tuple[np.poly1d, float, float] | None:
+    """Unterkante (bzw. Seitenkante) eines Post-its: Gerade nur über den Bereich, wo es klebt."""
+    if len(points) < 4:
+        return None
+    pts = np.array(points, dtype=float)
+    best = _ransac(pts[:, 0], pts[:, 1], 4, 0)
+    if best is None:
+        return None
+    line = np.poly1d(np.polyfit(pts[best, 0], pts[best, 1], 1))
+    return line, float(pts[best, 0].min() - STRIDE), float(pts[best, 0].max() + STRIDE)
+
+
+Segment = tuple[np.poly1d, float, float]  # Linie, gültig von bis (entlang der Kante)
+
+
+def photo_edges(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> dict[str, list[Segment]]:
+    """Kanten des gedruckten Fotos und von Post-its darauf: left/right als x(y), top/bottom als
+    y(x), in Pixeln. Pro Seite höchstens eine Fotokante (überall gültig) und ein Post-it-Stück."""
     height, width = rgb.shape[:2]
     lab = cv2.GaussianBlur(cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB), (5, 5), 0).astype(np.float32)
     lum, yellow = lab[:, :, 0], lab[:, :, 2]
-    x0, y0, x1, y1 = (int(v) for v in _pixels(dish, width, height))
+    x0, y0, x1, y1 = _pixels(dish, width, height)
+    fx0, fy0, fx1, fy1 = _pixels(photo, width, height) if photo else (0, 0, width, height)
+    dx, dy = START_INSIDE * (x1 - x0), START_INSIDE * (y1 - y0)
+    starts = {"left": int(x0 + dx), "right": int(x1 - dx), "top": int(y0 + dy), "bottom": int(y1 - dy)}
+    # entlang der Kante: über das ganze Foto (Modellrahmen), mindestens aber über das Gericht
+    rows = range(int(max(0, min(fy0, y0))), int(min(height, max(fy1, y1))), STRIDE)
+    cols = range(int(max(0, min(fx0, x0))), int(min(width, max(fx1, x1))), STRIDE)
+
+    def scan(name: str) -> list[Segment]:
+        start, found = starts[name], {"paper": [], "note": []}
+        outward = -1 if name in ("left", "top") else 1
+        for a in rows if name in ("left", "right") else cols:
+            line = (lum[a], yellow[a]) if name in ("left", "right") else (lum[:, a], yellow[:, a])
+            prof_l, prof_b = (p[start::-1] if outward < 0 else p[start:] for p in line)
+            hit = _first_step(prof_l, prof_b)
+            if hit:
+                found[hit[1]].append((a, start + outward * hit[0]))
+        segments = []
+        edge = _fit(found["paper"], rows if name in ("left", "right") else cols)
+        if edge is not None:
+            segments.append((edge, -np.inf, np.inf))
+        note = _note_segment(found["note"])
+        if note:
+            segments.append(note)
+        return segments
+
+    return {name: scan(name) for name in SIDES}
+
+
+def _bounds_along(edges: dict, box: tuple, fallback: tuple) -> tuple[float, float, float, float]:
+    """Innerste Lage jeder Kante über die Länge der Box (gewölbte, schräge Seiten), mit Abstand.
+    Ohne gefundene Fotokante gilt auf dieser Seite der Rahmen des Bildmodells bzw. der Bildrand."""
+    left, top, right, bottom = box
+    result = list(fallback)
+    for index, name in enumerate(SIDES):
+        if not edges[name]:
+            continue
+        lo, hi = (top, bottom) if name in ("left", "right") else (left, right)
+        inner = max if name in ("left", "top") else min
+        values = []
+        for line, start, end in edges[name]:
+            a, b = max(lo, start), min(hi, end)
+            if a <= b:
+                values.append(inner(line(np.linspace(a, b, 25))))
+        if not any(np.isinf(s) for _, s, _ in edges[name]):
+            values.append(fallback[index])  # nur ein Post-it-Stück: der Rest der Seite wie bisher
+        if values:
+            result[index] = float(inner(values)) + (INSET if name in ("left", "top") else -INSET)
+    return tuple(result)
+
+
+def photo_bounds(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> tuple[float, float, float, float]:
+    """Pixelgrenzen (links, oben, rechts, unten) des gedruckten Fotos auf Höhe des Gerichts."""
+    height, width = rgb.shape[:2]
     fallback = _pixels(photo, width, height) if photo else (0, 0, width, height)
-    paper = float(np.percentile(lum, 95))  # Papier ist das Hellste auf dem Bild (Tisch, Druck dunkler)
-
-    def side(name: str) -> float:
-        hits, tried = [], 0
-        if name in ("left", "right"):
-            for y in range(y0, y1, STRIDE):
-                tried += 1
-                if name == "left":
-                    i = _first_step(lum[y, x0::-1], yellow[y, x0::-1], paper)
-                    hits += [] if i is None else [x0 - i + INSET]
-                else:
-                    i = _first_step(lum[y, x1:], yellow[y, x1:], paper)
-                    hits += [] if i is None else [x1 + i - INSET]
-        else:
-            for x in range(x0, x1, STRIDE):
-                tried += 1
-                if name == "top":
-                    i = _first_step(lum[y0::-1, x], yellow[y0::-1, x], paper)
-                    hits += [] if i is None else [y0 - i + INSET]
-                else:
-                    i = _first_step(lum[y1:, x], yellow[y1:, x], paper)
-                    hits += [] if i is None else [y1 + i - INSET]
-        index = {"left": 0, "top": 1, "right": 2, "bottom": 3}[name]
-        if not tried or len(hits) < MIN_HITS * tried:
-            return fallback[index]
-        # innerste Grenze; das Perzentil lässt einzelne Ausreißer (Tellerrand, Krümel) weg
-        return float(np.percentile(hits, 90 if name in ("left", "top") else 10))
-
-    return (side("left"), side("top"), side("right"), side("bottom"))
+    return _bounds_along(photo_edges(rgb, dish, photo), _pixels(dish, width, height), fallback)
 
 
 def crop_box(dish: dict, width: int, height: int, bounds: tuple | None = None) -> tuple[int, int, int, int]:
     """Pixel-Box: Gericht (Anteile 0..1) mit Rand, möglichst ASPECT, innerhalb bounds (Pixel)."""
     x0, y0, x1, y1 = _pixels(dish, width, height)
     bx0, by0, bx1, by1 = bounds or (0, 0, width, height)
-    # das Gericht hat Vorrang vor den Grenzen (unplausible Grenze oder Gericht ragt hinaus)
+    bx0, by0, bx1, by1 = max(bx0, 0), max(by0, 0), min(bx1, width), min(by1, height)
+    # Kante schneidet den Gerichtsrahmen nur ein wenig an: Rahmen des Modells war zu groß, Kante gilt.
+    # Schneidet sie mehr ab, ist sie unplausibel - dann hat das Gericht Vorrang.
+    cut_x, cut_y = MAX_CUT * (x1 - x0), MAX_CUT * (y1 - y0)
+    x0, x1 = (max(x0, bx0) if bx0 - x0 <= cut_x else x0), (min(x1, bx1) if x1 - bx1 <= cut_x else x1)
+    y0, y1 = (max(y0, by0) if by0 - y0 <= cut_y else y0), (min(y1, by1) if y1 - by1 <= cut_y else y1)
     bx0, by0, bx1, by1 = min(bx0, x0), min(by0, y0), max(bx1, x1), max(by1, y1)
     w, h = (x1 - x0) * (1 + 2 * MARGIN), (y1 - y0) * (1 + 2 * MARGIN)
     if w / max(h, 1) < ASPECT:
@@ -107,11 +221,46 @@ def crop_box(dish: dict, width: int, height: int, bounds: tuple | None = None) -
     return round(left), round(top), round(left + w), round(top + h)
 
 
+def fitted_box(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> tuple[int, int, int, int]:
+    """Zuschnitt, der über seine ganze Länge innerhalb der (schrägen) Fotokanten bleibt."""
+    height, width = rgb.shape[:2]
+    edges = photo_edges(rgb, dish, photo)
+    fallback = _pixels(photo, width, height) if photo else (0, 0, width, height)
+    box = tuple(round(v) for v in _pixels(dish, width, height))
+    for _ in range(5):  # Grenzen hängen von der Box ab und umgekehrt
+        new = crop_box(dish, width, height, _bounds_along(edges, box, fallback))
+        if new == box:
+            break
+        box = new
+    # zum Schluss sicherstellen, dass die Box an keiner Stelle über eine Kante ragt
+    bx0, by0, bx1, by1 = _bounds_along(edges, box, fallback)
+    left, top, right, bottom = box
+    dish_px = _pixels(dish, width, height)
+    left = max(left, round(bx0)) if bx0 - dish_px[0] <= MAX_CUT * (dish_px[2] - dish_px[0]) else left
+    right = min(right, round(bx1)) if dish_px[2] - bx1 <= MAX_CUT * (dish_px[2] - dish_px[0]) else right
+    top = max(top, round(by0)) if by0 - dish_px[1] <= MAX_CUT * (dish_px[3] - dish_px[1]) else top
+    bottom = min(bottom, round(by1)) if dish_px[3] - by1 <= MAX_CUT * (dish_px[3] - dish_px[1]) else bottom
+    return left, top, right, bottom
+
+
+def enhance(image: Image.Image, page: np.ndarray) -> Image.Image:
+    """Weißabgleich am Papier der ganzen Seite (Raumlicht ist gelblich), dann den Schwarzpunkt
+    etwas absenken - die hellen Töne bleiben, damit weiße Teller nicht ausfressen."""
+    lum = cv2.cvtColor(page, cv2.COLOR_RGB2LAB)[:, :, 0]
+    paper = page[lum >= np.percentile(lum, 95)].reshape(-1, 3).astype(np.float32)
+    gains = np.clip(PAPER_WHITE / np.maximum(np.median(paper, axis=0), 1), 1.0, MAX_GAIN)
+    rgb = np.clip(np.asarray(image, dtype=np.float32) * gains, 0, 255)
+    # nur echte Schatten vertiefen - bei hellen, blassen Bildern (Dessert) würde es alles abdunkeln
+    black = min(float(np.percentile(rgb.mean(axis=2), BLACK_POINT)) * 0.7, MAX_BLACK)
+    rgb = np.clip((rgb - black) * 255 / (255 - black), 0, 255)
+    return Image.fromarray(rgb.astype(np.uint8))
+
+
 def crop_dish(source: Path, dish: dict, target: Path, photo: dict | None = None) -> Path:
     with Image.open(source) as image:
         image = ImageOps.exif_transpose(image).convert("RGB")
-        bounds = photo_bounds(np.asarray(image), dish, photo)
-        cropped = image.crop(crop_box(dish, *image.size, bounds))
+        page = np.asarray(image)
+        cropped = enhance(image.crop(fitted_box(page, dish, photo)), page)
         target.parent.mkdir(parents=True, exist_ok=True)
         cropped.save(target, "JPEG", quality=QUALITY)
     return target

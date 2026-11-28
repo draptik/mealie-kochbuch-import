@@ -177,7 +177,8 @@ def test_photo_bounds_stop_at_paper_and_sticky_note():
     page = np.full((600, 450, 3), (238, 236, 232), np.uint8)  # weißes Papier
     page[60:560, 50:400] = (205, 205, 205)  # graues gedrucktes Foto
     page[60:200, 120:300] = (240, 225, 120)  # Post-it oben im Foto
-    page[260:480, 120:330] = (180, 110, 60)  # Gericht
+    rng = np.random.default_rng(1)
+    page[260:480, 120:330] = rng.integers(40, 200, (220, 210, 3))  # Gericht: unruhig wie echtes Essen
     dish = {"x0": 120 / 450, "y0": 260 / 600, "x1": 330 / 450, "y1": 480 / 600}
     left, top, right, bottom = crop.photo_bounds(page, dish)
     assert 50 <= left <= 60 and 390 <= right <= 400  # Fotokante, nicht Papier
@@ -198,3 +199,55 @@ def test_illegible_text_page_is_flagged():
     soup = next(r for r in result.recipes if r.title == "Linsensuppe")
     assert soup.status == "check" and "P003 unscharf" in soup.reasons[0]
     assert all(r.status == "ok" for r in result.recipes if r.title != "Linsensuppe")
+
+
+def _book_page(rng):
+    """Seite mit schräg fotografiertem Foto: rechte Kante x = 400 - y/20, dahinter Papier im
+    Schatten des Buchfalzes (kaum heller als der Fotohintergrund), dann helles Papier."""
+    import numpy as np
+
+    page = np.full((600, 480, 3), 200, np.uint8)
+    xs = np.arange(480)[None, :]
+    edge = (400 - np.arange(600) / 20)[:, None]
+    page[(xs >= edge) & (xs < edge + 30)] = 186  # Schatten am Falz
+    page[(xs < edge) & (xs >= 40)] = 175  # gedrucktes Foto (Hintergrund)
+    page[:40], page[560:] = 200, 200
+    page[250:450, 150:360] = rng.integers(40, 200, (200, 210, 3))  # Gericht
+    return page
+
+
+def test_crop_follows_slanted_edge_into_shaded_gutter():
+    import numpy as np
+
+    page = _book_page(np.random.default_rng(2))
+    # Rahmen des Bildmodells reicht etwas übers Foto hinaus (rechts bis 380, Kante dort bei ~366-378)
+    dish = {"x0": 150 / 480, "y0": 250 / 600, "x1": 380 / 480, "y1": 450 / 600}
+    left, top, right, bottom = crop.fitted_box(page, dish)
+    assert right <= 400 - bottom / 20  # an der engsten Stelle der schrägen Kante, kein Papier im Bild
+    assert right >= 400 - bottom / 20 - 12  # aber auch nicht unnötig weit innen
+    assert left <= 150 and top <= 250 and bottom >= 450  # Gericht sonst ganz
+
+
+def test_plate_rim_is_no_photo_edge():
+    import numpy as np
+
+    page = _book_page(np.random.default_rng(3))
+    yy, xx = np.mgrid[:600, :480]
+    plate = ((xx - 250) / 150) ** 2 + ((yy - 350) / 130) ** 2 <= 1
+    page[plate & (page[:, :, 0] == 175)] = 235  # weißer Teller, heller Bogen ums Gericht
+    dish = {"x0": 150 / 480, "y0": 250 / 600, "x1": 360 / 480, "y1": 450 / 600}
+    edges = crop.photo_edges(page, dish)
+    (right, _, _), *_ = edges["right"]
+    assert abs(right(300) - (400 - 300 / 20)) <= 3  # Fotokante, nicht der Tellerrand
+
+
+def test_enhance_neutralizes_yellow_room_light():
+    import numpy as np
+    from PIL import Image
+
+    page = np.full((100, 100, 3), (200, 186, 160), np.uint8)  # Papier unter Raumlicht (gemessen)
+    page[30:70, 30:70] = (160, 149, 128)  # neutralgraues Foto unter demselben Licht
+    out = np.asarray(crop.enhance(Image.fromarray(page[30:70, 30:70]), page)).astype(int)
+    red, green, blue = out[20, 20]
+    assert max(red, green, blue) - min(red, green, blue) <= 6  # wieder neutralgrau
+    assert out.mean() > 160  # heller als vorher
