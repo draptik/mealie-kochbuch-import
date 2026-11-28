@@ -115,6 +115,7 @@ STYLE = """
 @media (prefers-color-scheme: dark) {
   :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --warn:#ff9f0a; --line:#3a3a3c; }
 }
+[hidden] { display:none !important; }
 body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; margin:0 auto;
        padding:16px; max-width:1100px; }
 h1 { font-size:1.5rem; } .muted { color:var(--muted); }
