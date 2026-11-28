@@ -251,3 +251,14 @@ def test_enhance_neutralizes_yellow_room_light():
     red, green, blue = out[20, 20]
     assert max(red, green, blue) - min(red, green, blue) <= 6  # wieder neutralgrau
     assert out.mean() > 160  # heller als vorher
+
+
+def test_yellow_sauce_and_wooden_table_are_no_sticky_notes():
+    import numpy as np
+
+    page = _book_page(np.random.default_rng(4))
+    page[300:400, 300:350] = (225, 200, 90)  # glatte gelbe Soße im Gericht, heller Teller davor
+    page[:, 440:] = (190, 150, 90)  # gelblicher Holztisch hinter dem Papier
+    dish = {"x0": 150 / 480, "y0": 250 / 600, "x1": 360 / 480, "y1": 450 / 600}
+    edges = crop.photo_edges(page, dish)
+    assert len(edges["right"]) == 1  # nur die Fotokante, kein Post-it-Stück

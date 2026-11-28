@@ -35,6 +35,8 @@ MIN_INLIERS = 0.25  # Anteil der geprüften Zeilen, die auf der Kantenlinie lieg
 MIN_SPREAD = 0.5  # die Treffer müssen sich über mindestens diesen Anteil der Kantenlänge verteilen
 MAX_SAG = 12  # Pixel Wölbung, die eine Kante höchstens haben darf (gewölbte Seite, kein Tellerrand)
 FIT_TOL = 6  # Pixel Abstand zur Linie, der noch als Treffer zählt
+NOTE_MIN_HITS = 5  # so viele Zeilen/Spalten muss ein Post-it mindestens abdecken
+NOTE_MAX_SLOPE = 0.15  # Post-it-Kante: höchstens so schräg (Pixel quer pro Pixel entlang)
 MAX_CUT = 0.15  # so viel des Gerichtsrahmens darf eine Kante höchstens abschneiden
 INSET = 4  # Pixel Sicherheitsabstand zur gefundenen Kante
 SIDES = ("left", "top", "right", "bottom")
@@ -58,14 +60,14 @@ def _first_step(prof_l: np.ndarray, prof_b: np.ndarray) -> tuple[int, str] | Non
     Papier). Am Buchfalz liegt das Papier im Schatten und ist kaum heller als der Fotohintergrund -
     deshalb zählt die scharfe gedruckte Kante, nicht wie hell es danach wird. Der Übergang vom Essen
     zum Hintergrund fällt durch, weil das Essen keine gleichmäßige Fläche ist. Post-it: deutlich
-    gelber und danach gleichmäßig (Eigelb im Essen ist es nicht).
+    gelber und heller, davor und danach gleichmäßig.
     """
     for i in range(8, len(prof_l) - PLATEAU):
         before, after = prof_l[i - 8 : i], prof_l[i + 2 : i + PLATEAU]
         step = np.median(after) - np.median(before)
         sharp = prof_l[min(i + 3, len(prof_l) - 1)] - prof_l[i - 2] >= SHARP * step
         yellower = np.median(prof_b[i + 2 : i + PLATEAU]) - np.median(prof_b[i - 8 : i]) >= STEP_B
-        if yellower and after.std() <= FLAT:
+        if yellower and step > 0 and before.std() <= FLAT and after.std() <= FLAT:
             return i, "note"  # vor Papier prüfen: ein Post-it ist meist auch heller
         if step >= STEP_L and sharp and before.std() <= FLAT and after.std() <= FLAT:
             return i, "paper"
@@ -113,19 +115,27 @@ def _fit(points: list[tuple[float, float]], scanned: range) -> np.poly1d | None:
     return curved if sag <= MAX_SAG else line
 
 
-def _note_segment(points: list[tuple[float, float]]) -> tuple[np.poly1d, float, float] | None:
-    """Unterkante (bzw. Seitenkante) eines Post-its: Gerade nur über den Bereich, wo es klebt."""
-    if len(points) < 4:
+Segment = tuple[np.poly1d, float, float]  # Linie, gültig von bis (entlang der Kante)
+
+
+def _note_segment(points: list[tuple[float, float]], edge: np.poly1d | None, outward: int) -> Segment | None:
+    """Unterkante (bzw. Seitenkante) eines Post-its: Gerade nur über den Bereich, wo es klebt.
+
+    Ein Post-it klebt auf dem Foto: Treffer jenseits der Fotokante (gelblicher Holztisch hinter dem
+    Papier) zählen nicht. Die Kante ist annähernd gerade ausgerichtet, nicht quer durchs Bild.
+    """
+    if edge is not None:
+        points = [(a, p) for a, p in points if (edge(a) - p) * outward > FIT_TOL]
+    if len(points) < NOTE_MIN_HITS:
         return None
     pts = np.array(points, dtype=float)
-    best = _ransac(pts[:, 0], pts[:, 1], 4, 0)
+    best = _ransac(pts[:, 0], pts[:, 1], NOTE_MIN_HITS, 0)
     if best is None:
         return None
     line = np.poly1d(np.polyfit(pts[best, 0], pts[best, 1], 1))
+    if abs(line.coeffs[0]) > NOTE_MAX_SLOPE:
+        return None
     return line, float(pts[best, 0].min() - STRIDE), float(pts[best, 0].max() + STRIDE)
-
-
-Segment = tuple[np.poly1d, float, float]  # Linie, gültig von bis (entlang der Kante)
 
 
 def photo_edges(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> dict[str, list[Segment]]:
@@ -155,7 +165,10 @@ def photo_edges(rgb: np.ndarray, dish: dict, photo: dict | None = None) -> dict[
         edge = _fit(found["paper"], rows if name in ("left", "right") else cols)
         if edge is not None:
             segments.append((edge, -np.inf, np.inf))
-        note = _note_segment(found["note"])
+        # Post-it liegt neben dem Gericht, nicht darauf (gelbe Soße, Käse sind keine Post-its)
+        dish_edge = {"left": x0, "top": y0, "right": x1, "bottom": y1}[name]
+        notes = [(a, p) for a, p in found["note"] if (p - dish_edge) * outward > 0]
+        note = _note_segment(notes, edge, outward)
         if note:
             segments.append(note)
         return segments
