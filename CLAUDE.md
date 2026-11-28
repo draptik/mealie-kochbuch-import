@@ -136,6 +136,18 @@ Rollback; Sicherung in `data/name-fixes-backup.json`).
   nicht alle 1955 (vorerst). Einheiten nur im Plural aufgeteilt (Zweig/Zweige, Scheibe/Scheiben,
   Blatt/Blätter, Kugel, Kapsel, Korn). Noch ohne Plural (nicht freigegeben): Flasche, Knolle,
   Paket, Glas, Messerspitze; Müll-Einheiten wie „kleine“, „g slices“, „tablespoon“, „tl“.
+- **Neue Lebensmittel mit Singular/Plural** (`names.NounForms`, Sprachmodell mit Rezeptzeile,
+  Cache `data/noun-forms.json`): Mealie zeigt Singular nur bei Menge 1, sonst Plural - auch nach
+  Einheiten. Drei Arten: einzeln gezählt (Minzeblatt/Minzeblätter), Kleinteiliges immer Plural
+  (Beeren, Kokosnussflocken, Bandnudeln), Masse/gewogen/geschnitten immer Singular (Zunge,
+  Sandwichtoast, Mini-Zwieback). Antwort mit geänderter Schreibweise wird verworfen
+  (`same_spelling`). Gezählte Blätter sind eigene Lebensmittel (Minzeblatt, Salatblatt), nicht
+  Minze (Nutzer).
+- Einheit, die im Lebensmittel steckt, fällt weg („1 Knoblauchzehe“ statt „1 Zehe
+  Knoblauchzehe“, „2 Salatblätter“); zerlegt der Parser ein Wort in Einheit + Lebensmittel
+  („Lorbeer“ + „Blatt“), gilt das ganze Wort. Aufzählungen ohne „je“: Menge nur an der ersten
+  Zutat. `food_aliases.csv` gilt auch, wenn der Parser schon verknüpft hat (Chiliflocke ->
+  Chiliflocken). Spannen auch mit „ca.“ und im Hinweis („à 80–100 g“).
 - Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere
   Name gewinnt. Bereinigen nur auf Wunsch des Nutzers.
 - Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel
