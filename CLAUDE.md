@@ -137,12 +137,14 @@ Rollback; Sicherung in `data/name-fixes-backup.json`).
   Blatt/Blätter, Kugel, Kapsel, Korn). Noch ohne Plural (nicht freigegeben): Flasche, Knolle,
   Paket, Glas, Messerspitze; Müll-Einheiten wie „kleine“, „g slices“, „tablespoon“, „tl“.
 - **Neue Lebensmittel mit Singular/Plural** (`names.NounForms`, Sprachmodell mit Rezeptzeile,
-  Cache `data/noun-forms.json`): Mealie zeigt Singular nur bei Menge 1, sonst Plural - auch nach
-  Einheiten. Drei Arten: einzeln gezählt (Minzeblatt/Minzeblätter), Kleinteiliges immer Plural
-  (Beeren, Kokosnussflocken, Bandnudeln), Masse/gewogen/geschnitten immer Singular (Zunge,
-  Sandwichtoast, Mini-Zwieback). Antwort mit geänderter Schreibweise wird verworfen
-  (`same_spelling`). Gezählte Blätter sind eigene Lebensmittel (Minzeblatt, Salatblatt), nicht
-  Minze (Nutzer).
+  Cache `data/noun-forms.json`, Vorrang hat `noun_forms.csv` mit Nutzerkorrekturen): Mealie zeigt
+  den Singular bei Menge ≤ 1, sonst den Plural - auch nach Einheiten. Die Zeile entscheidet:
+  ohne Einheit gezählt -> normal (Minzeblatt/Minzeblätter); zählbar mit Einheit/Gewicht oder
+  Kleinteiliges -> beidemal Plural (Zwetschgen, Pinienkerne, Beeren); Masse/Geschnittenes ->
+  beidemal Singular (Zunge, Sandwichtoast). Geänderte Schreibweise wird verworfen
+  (`same_spelling`). Gezählte Blätter sind eigene Lebensmittel (Minzeblatt, Salatblatt).
+  Vorhandene Lebensmittel mit Einheit: Name selbst in Pluralform (Pinienkerne, Blaubeeren) per
+  `name_fixes.csv`; der Import wendet `name_fixes.csv` am Ende jedes Laufs automatisch an.
 - Einheit, die im Lebensmittel steckt, fällt weg („1 Knoblauchzehe“ statt „1 Zehe
   Knoblauchzehe“, „2 Salatblätter“); zerlegt der Parser ein Wort in Einheit + Lebensmittel
   („Lorbeer“ + „Blatt“), gilt das ganze Wort. Aufzählungen ohne „je“: Menge nur an der ersten
