@@ -252,6 +252,10 @@ def cmd_import(settings: Settings, args) -> None:
     for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
         if items:
             print(f"Neu angelegte {label} ({len(items)}): {', '.join(i['name'] for i in items)}")
+    # freigegebene Namenskorrekturen auch auf neu angelegte Einträge (z. B. Einheit "Blätter" -> Blatt)
+    fixed = names.apply(mealie, settings.data_dir / "name-fixes-backup.json", dry_run=False)
+    if fixed:
+        print("Namen korrigiert (name_fixes.csv):\n  " + "\n  ".join(fixed))
 
 
 def cmd_rollback(settings: Settings, args) -> None:
