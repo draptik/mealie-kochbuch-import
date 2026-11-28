@@ -1,7 +1,14 @@
 # mealie-kochbuch-import
 
-Massenimport abfotografierter Kochbücher aus Immich nach Mealie. Warum und wie:
-`docs/strategie.md`. Bedienung: `README.md`.
+Massenimport abfotografierter Kochbücher aus Immich nach Mealie. Kurzüberblick: `README.md`.
+
+Doku (bei Bedarf gezielt lesen, Inhalt steht jeweils nur an einer Stelle):
+- `docs/strategie.md` - warum so, Phasen, Ergebnis Phase 2b, offene Punkte
+- `docs/ablauf.md` - Bedienung und was jeder Schritt tut (group, Zuschnitt, import, audit,
+  rollback, Kosten)
+- `docs/zutaten-regeln.md` - Zutaten-Zerlegung, Singular/Plural, Nutzerentscheidungen
+- `docs/stammdaten.md` - `food_aliases.csv`, `name_fixes.csv`, fix-names, merge, reparse
+- `docs/api-fakten.md` - geprüftes Verhalten von Immich, Mealie, OpenAI
 
 ## Sprache
 
@@ -54,157 +61,35 @@ Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-11-28) - hier weitermachen
 
-**Plan** (Details: `docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf `Kochbuch-Test`
-abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 2b Stammdaten (Lebensmittel,
-Einheiten, Plural) aufräumen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
-in Batches importieren -> Phase 4 weitere Bücher. **Phase 2b ist erledigt (28.11.2026),
-wir bereiten Phase 3 vor.** Ergebnis von 2b: `docs/strategie.md`; Mealie danach 158 Rezepte,
-3083 Lebensmittel, 45 Einheiten.
+**Plan** (`docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf -> Phase 2 Rückbau ->
+Phase 2b Stammdaten aufräumen -> **Phase 3 erstes ganzes Buch (läuft)** -> Phase 4 weitere
+Bücher. Phasen 1, 2, 2b sind erledigt (28.11.2026).
 
-Phase 1 (Testlauf `Kochbuch-Test`) vom Nutzer abgenommen am 28.11.2026, Phase 2 erledigt:
-`rollback --force`, Mealie exakt im Ausgangszustand (158 Rezepte, 363 Tags, 3276 Lebensmittel,
-54 Einheiten). Die `fix-names`-Korrekturen sind geblieben (Nutzerentscheidung), Sicherung in
-`data/name-fixes-backup.json`.
+Phase 3: Album `Kochbuch Schneller Teller` (421 Fotos inkl. Nachaufnahmen), Ordner
+`data/kochbuch-schneller-teller/`, `--portionen 2`, Tag `Buch: Kochbuch Schneller Teller`.
+`recipes.csv` steht: 190 Rezepte (R126 `skip`, Dublette von R191), 7 Dubletten bestehender
+Mealie-Rezepte (werden nur ergänzt), 5 Fotos von Hand zugeordnet (R034, R036, R070, R167,
+R189). Import in Batches von 25 (`--limit 25`); nach jedem Batch `zutaten.html` und neue
+Lebensmittel mit dem Nutzer durchgehen, Funde an der Ursache beheben (Test dazu).
 
-Phase-2b-Werkzeuge (bleiben für spätere Bücher): `review-names` (`stammdaten.py`, Vorschläge
-des Sprachmodells, Prüfseite `data/stammdaten/review.html`, Freigabe-CSV -> `fix-names --add`),
-`merge` (`merges.csv`, Mealies merge-Endpunkte, Protokoll vorher), `reparse` (alte Zeilen neu
-zerlegen: Plan -> Prüfseite -> `--apply` mit Freigabe, idempotent).
+### Arbeitsweise mit dem Nutzer
 
-### Was fertig ist
-
-- Pipeline: `albums` / `fetch` / `analyze` / `group` / `import` / `rollback`, alles über
-  `mise run kochbuch -- ...`. Pilot `Kochbuch-Test` (44 Fotos, S. 28-73): 22 Rezepte, alle Fotos
-  richtig zugeordnet. Bisher ca. 5-10 Cent OpenAI für Analysen + Testimporte.
-- `analyze` (Bildmodell, `vision.py`): Seitentyp, Seitenzahl, Titel, Zutaten, handschriftliche
-  Notizen, Rahmen von Gericht und gedrucktem Foto, gedruckte Portionen (`servings`),
-  Lesbarkeit (`text_legible`). Analysen ohne aktuelle Felder werden automatisch neu erstellt.
-- `group`: Rezepte + Foto-Zuordnung, erschlossene Seitenzahlen der Bildseiten (nur echte Lücken
-  werden gemeldet, hier S. 34-35), Notizen nachgelesen und nach Art getrennt
-  (Bewertung/Zutaten/Zubereitung/Notiz), Zuschnitt nach `crops/`, unscharfe Textseiten ->
-  Rezept orange markiert.
-- Zuschnitt (`crop.py`, seit 2026-11-28): Fotokante über die ganze Fotohöhe verfolgt (scharfe
-  gedruckte Kante, auch vor verschattetem Papier am Falz), robuste, fast gerade Linie pro Seite,
-  Zuschnitt bleibt über seine ganze Länge innerhalb. Kante schlägt den (oft zu großen)
-  Gerichtsrahmen des Modells bis MAX_CUT 15 %. **Immer 4:3** (Nutzerentscheidung: lieber Gericht
-  oben/unten kürzen als Hochformat, das Mealie selbst mittig zuschnitte). Post-its nur außerhalb
-  des Gerichts und innerhalb der Fotokante. Weißabgleich am Papier + leicht tieferer Schwarzpunkt.
-  Prüfen: Kontaktbogen mit eingezeichneten Kanten, Randstreifen mit verstärktem Kontrast.
-  Zuschnitte werden gemerkt (`crops/*.key`: Seitenfoto, Rahmen, Code von `crop.py`); die
-  Kantensuche kostet ca. 4 s pro Foto, ein erneutes `group` dauert so 1 s statt 15 min.
-- Post-its des Nutzers: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
-  Initialen/Namen -> Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
-- `import` (`importer.py`, `mealie.py`): `recipes.csv` als Eingabe (Korrekturen gewinnen,
-  `status=skip` lässt aus). KI-Import aus den Textseiten (`createNewOrganizers=false`), Zuschnitt
-  als Bild, Tags `Buch: <album>` + `ungeprüft` + Bewertung, Notizen „Quelle“ + Post-its,
-  Portionen `recipes.csv` > gedruckt > `--portionen` (Kochbuch-Test: 2), keine Zeitangaben.
-  Abkürzungen im Titel korrigiert („Blt“ -> „BLT“). Am Ende listet der Import neu angelegte
-  Lebensmittel/Einheiten zur Freigabe.
-- Zutaten: Mealies Parser (`openai`), danach eigene Reparaturen in `structured_ingredients`:
-  unscharfe Treffer verworfen (`_names_food`), Beiwörter abgetrennt (`split_descriptors`:
-  „superfrische Eier“ -> Eier + Hinweis; „getrocknete Tomaten“ bleibt), „etwas Öl“ -> Öl,
-  Einheit statt Lebensmittel („1 Lorbeerblatt“), Einheit im Namen („Scheibe ... Kochschinken“),
-  „Salz, Pfeffer“ aufgeteilt, Plural -> vorhandener Singular, Nachschlagen ohne Bindestriche
-  („Dijon-Senf“ = „Dijonsenf“). Lebensmittel/Einheiten werden einmal komplett geladen (Suche
-  liefert nur die ersten Treffer).
-- Dubletten (z. B. Effilee-Webimporte R006, R012): nur Buch-Tag, Bewertung und Notizen ergänzt,
-  Bild/Zutaten/Text bleiben, kein `ungeprüft`.
-- **Rollback muss immer exakt den Zustand vor dem Import herstellen**, auch bei Dubletten
-  (Nutzeranforderung). `baseline.json` (IDs aller Rezepte/Tags/Lebensmittel/Einheiten vor dem
-  ersten Import), Schnappschuss jedes ergänzten Rezepts *vor* der Änderung, Vollvergleich danach
-  (`importer.comparable`), angelegte Tags/Lebensmittel/Einheiten nur gelöscht, wenn unbenutzt.
-  Mealie vergibt bei jedem PATCH neue Schritt-IDs und `dateUpdated` - nicht vermeidbar, vom
-  Vergleich ausgenommen. Mehrfach echt getestet, zuletzt mit 6 Rezepten.
-
-### Zutaten-Regeln (seit 2026-11-28, alle im echten Lauf bestätigt)
-
-- Zweite Zutat im Parser-Hinweis („Salz“ + „Pfeffer“, „und getrockneter Majoran“) -> eigene
-  Zeile, wenn jeder Teil ein vorhandenes Lebensmittel ist und keine Zahl/kein „oder“ vorkommt.
-- „oder …“-Alternativen, die der Parser verschluckt, kommen in den Hinweis; Spannen („1–2“):
-  kleinere Zahl als Menge, Spanne in den Hinweis; „Stück“ statt Mealies „Stückchen“.
-- Beiwörter nicht doppelt (Wortstamm-Vergleich); Zubereitung (gerieben, gehackt, gewürfelt,
-  geschält) ist Beiwort, „getrocknet“ bewusst **nicht** (Nutzer: getrocknete Tomaten und süßer Senf
-  sind eigene Lebensmittel, nie auf das Grundlebensmittel abbilden). „optional“/„nach
-  Geschmack“/„nach Belieben“ -> Hinweis.
-- `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen neuer Namen zu
-  vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.); name = food heißt eigenes
-  Lebensmittel (süßer Senf), auch wenn der Parser Senf + „süßer“ liefert. Lieber hier als
-  Aliase in Mealie (Mealie bleibt unverändert, Rollback unberührt).
-- Allgemeine Abschnittstitel der Mealie-KI („Zutaten“, „Zubereitung“) werden entfernt, Mealie
-  zeigt sie ohnehin als Überschrift; echte Abschnitte („Teig“) bleiben. Worcestersauce Dresdner
-  Art -> Worcestershire-Sauce + Hinweis ist vom Nutzer bestätigt.
-- Gemeinsames Beiwort bei aufgeteilten Zeilen in Grundform („Minze/Basilikum – kleinblättrig“),
-  Nutzerentscheidung. Erklärung in Klammern, die schon im Namen steckt, ist keine zweite Zutat.
-- **Pluralnamen in Mealie** (Stammdaten): Mealie zeigt bei Menge > 1 den Pluralnamen; viele
-  vorhandene sind falsch (englisch, Stoffnamen im Plural). `fix-names` (`names.py`,
-  `name_fixes.csv`) korrigiert nur freigegebene Einträge, sichert vorher, `--undo` stellt exakt
-  wieder her (echt getestet). Nutzerentscheidung 2026-11-28: nur die ~15 aus den neuen Rezepten,
-  nicht alle 1955 (vorerst). Einheiten nur im Plural aufgeteilt (Zweig/Zweige, Scheibe/Scheiben,
-  Blatt/Blätter, Kugel, Kapsel, Korn). Noch ohne Plural (nicht freigegeben): Flasche, Knolle,
-  Paket, Glas, Messerspitze; Müll-Einheiten wie „kleine“, „g slices“, „tablespoon“, „tl“.
-- **Neue Lebensmittel mit Singular/Plural** (`names.NounForms`, Sprachmodell mit Rezeptzeile,
-  Cache `data/noun-forms.json`, Vorrang hat `noun_forms.csv` mit Nutzerkorrekturen): Mealie zeigt
-  den Singular bei Menge ≤ 1, sonst den Plural - auch nach Einheiten. Die Zeile entscheidet:
-  ohne Einheit gezählt -> normal (Minzeblatt/Minzeblätter); zählbar mit Einheit/Gewicht oder
-  Kleinteiliges -> beidemal Plural (Zwetschgen, Pinienkerne, Beeren); Masse/Geschnittenes ->
-  beidemal Singular (Zunge, Sandwichtoast). Geänderte Schreibweise wird verworfen
-  (`same_spelling`). Gezählte Blätter sind eigene Lebensmittel (Minzeblatt, Salatblatt).
-  Vorhandene Lebensmittel mit Einheit: Name selbst in Pluralform (Pinienkerne, Blaubeeren) per
-  `name_fixes.csv`; der Import wendet `name_fixes.csv` am Ende jedes Laufs automatisch an.
-- Einheit, die im Lebensmittel steckt, fällt weg („1 Knoblauchzehe“ statt „1 Zehe
-  Knoblauchzehe“, „2 Salatblätter“); zerlegt der Parser ein Wort in Einheit + Lebensmittel
-  („Lorbeer“ + „Blatt“), gilt das ganze Wort. Aufzählungen ohne „je“: Menge nur an der ersten
-  Zutat. `food_aliases.csv` gilt auch, wenn der Parser schon verknüpft hat (Chiliflocke ->
-  Chiliflocken). Spannen auch mit „ca.“ und im Hinweis („à 80–100 g“).
-- Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere
-  Name gewinnt. Bereinigen nur auf Wunsch des Nutzers.
-- Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel
-  liefern - Liste nach jedem Import ansehen, ggf. `food_aliases.csv` ergänzen.
-
-Vom Nutzer freigegeben, neu angelegt (30): Ananasringe, Bandnudeln, Beeren, Cornichons,
-Erdbeermarmelade, Estragonessig, Himbeer-Baisers, Ingwermarmelade, Kalbsschnitzel, Kochschinken,
-Kokosnussflocken, Lachsfiletschnitte, Lollo bianco, Mini-Zwieback, Ouzo, Pflaumensaft,
-Rhabarber-Erdbeer-Marmelade, Rührkuchen, Salatblätter, Sandwichtoast, Wiener Boden, Zunge,
-Zwetschgen, eingelegte Pflaumen, getrocknete Tomaten, luftgetrockneter Schinken, rote
-Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter, Stück, Schälchen.
-
-### Nächste Schritte
-
-1. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (bisher Skript: fehlendes
-   Lebensmittel, verlorene Alternative, Einheit im Hinweis, mehrere Zutaten im Namen, fehlende
-   Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite filterbar;
-   OpenAI-Guthaben prüfen.
-2. Phase 3: Album `Kochbuch Schneller Teller` (395 Fotos, enthält die Testfotos: `fetch`/`analyze`
-   übernehmen deren Vorschaubilder/Analysen, `from_other_album`), `--portionen 2`, Import in
-   Batches von ca. 25 Rezepten.
+- Destruktive Schritte in Mealie nur nach Freigabeliste und mit Backup (Nutzer macht
+  Backup der Mealie-Instanz); vorher genau ansagen, was passiert, und sich daran halten.
+- Teilmengen eines Laufs heißen „Batch“, „Portionen“ nur für Rezept-Portionen.
+- Bei längeren Jobs die geschätzte Endzeit als Uhrzeit nennen.
+- OpenAI-Guthaben kann nur der Nutzer sehen: vor großen Läufen nachfragen.
 
 ### Offen / später
 
-- Perspektivkorrektur schräg fotografierter Fotos (R004 wirkt leicht oval); ein Versuch mit
-  geraden Kanten scheiterte an gewölbten Seiten.
+- Perspektivkorrektur schräg fotografierter Fotos (R004 im Testlauf wirkt leicht oval); ein
+  Versuch mit geraden Kanten scheiterte an gewölbten Seiten.
 - Zuschnitt aus Originalen statt Vorschaubildern (bräuchte Immich-Recht `asset.download`).
-- Einheiten in Mealie doppelt („EL“/„Esslöffel“, „TL“/„Teelöffel“); der Parser nimmt die
-  langen. Zusammenführen nur auf ausdrücklichen Wunsch des Nutzers.
+- Kantensuche im Zuschnitt beschleunigen (ca. 785.000 `median`-Aufrufe pro Foto); lohnt erst bei
+  vielen Büchern.
 - Infokästen aus dem Buch kommen als Notiz ohne Überschrift (ggf. „Aus dem Buch“).
 - Dubletten auf der Prüfseite als „schon in Mealie“ anzeigen (bisher nur im `--dry-run`).
-
-## Geprüfte API-Fakten
-
-- Immich v3.4.2 (Homelab): Album-Assets über `POST /api/search/metadata` mit
-  `filter.albumIds.any`, `filter.type.eq: IMAGE` (das alte `type` auf oberster Ebene ergibt
-  zusammen mit filter/orderBy 400) und Cursor-Paginierung (`AlbumResponseDto` hat in v3 keine Asset-Liste;
-  `albumIds` auf oberster Ebene ist veraltet). Vorschau:
-  `GET /api/assets/{id}/thumbnail?size=preview`. Key-Rechte: `album.read`, `asset.read`,
-  `asset.view`. Header `x-api-key`.
-- Mealie v3.31.0 (Homelab): `POST /api/recipes/create/ai` nimmt mehrere Bilder
-  (`/create/image` ist veraltet). Den Bildzuschnitt gibt es nur im KI-Import-Dialog (erstes Bild =
-  Titelbild); das Bild eines bestehenden Rezepts lässt sich nur per Upload/URL ersetzen.
-- Mealie-Import (geprüft): `create/ai` ist multipart (`images[]`, `content` als Hinweistext,
-  `createNewOrganizers`, Default false) und gibt den Slug als String zurück. Die KI vergibt
-  vorhandene Tags/Kategorien (z. B. `Vegan`, `Dessert`), legt aber keine Lebensmittel/Einheiten
-  an - Zutaten sind reiner Text. Infokästen aus dem Buch landen als Notiz ohne Titel. Bild:
-  `PUT /api/recipes/{slug}/image` (multipart `image` + `extension`). Leere Tags:
-  `GET /api/organizers/tags/empty`. Rezept-URL: `/g/home/r/<slug>`.
-- OpenAI: Modell `gpt-6-luna` ($0.10/$0.50 pro 1 Mio. Tokens), Projekt `mealie`, $5 Prepaid,
-  Auto-Recharge aus. Ein UI-Import mit zwei Bildern kostete ca. 8 Anfragen / 25k Tokens / ~$0.01.
-- Mealies KI-Funktionen brauchen einen in Mealie eingerichteten OpenAI-Zugang (Teil der Mealie-Installation).
+- Stammdaten: 79 kaputte Lebensmittel stecken noch in nicht freigegebenen alten Zeilen; 33
+  englische/ungewöhnliche Einträge geblieben.
+- Pluralnamen: vor Phase 2b galt „nur die ~15 aus den neuen Rezepten“; mit Phase 2b sind alle
+  vom Nutzer freigegebenen Korrekturen (~2800 Zeilen in `name_fixes.csv`) angewendet.

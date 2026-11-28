@@ -1,0 +1,42 @@
+# Geprüfte API-Fakten
+
+Im echten Betrieb (Homelab) geprüft; bei neuen Versionen nachprüfen.
+
+## Immich v3.4.2
+
+- Album-Assets über `POST /api/search/metadata` mit `filter.albumIds.any`,
+  `filter.type.eq: IMAGE` (das alte `type` auf oberster Ebene ergibt zusammen mit
+  filter/orderBy 400) und Cursor-Paginierung. `AlbumResponseDto` hat in v3 keine Asset-Liste;
+  `albumIds` auf oberster Ebene ist veraltet.
+- Vorschau: `GET /api/assets/{id}/thumbnail?size=preview`.
+- Key-Rechte: `album.read`, `asset.read`, `asset.view` (nur lesen: Fotos zu Alben hinzufügen
+  kann das Tool nicht). Header `x-api-key`.
+
+## Mealie v3.31.0
+
+- `POST /api/recipes/create/ai` nimmt mehrere Bilder (`/create/image` ist veraltet). Multipart
+  (`images[]`, `content` als Hinweistext, `createNewOrganizers`, Default false), gibt den Slug
+  als String zurück. Die KI vergibt vorhandene Tags/Kategorien (z. B. `Vegan`, `Dessert`), legt
+  aber keine Lebensmittel/Einheiten an - Zutaten sind reiner Text. Infokästen aus dem Buch landen
+  als Notiz ohne Titel.
+- Den Bildzuschnitt gibt es nur im KI-Import-Dialog (erstes Bild = Titelbild); das Bild eines
+  bestehenden Rezepts lässt sich nur per Upload/URL ersetzen: `PUT /api/recipes/{slug}/image`
+  (multipart `image` + `extension`).
+- Jeder PATCH vergibt neue Schritt-IDs und `dateUpdated` (deshalb vom Rollback-Vergleich
+  ausgenommen).
+- Lebensmittel/Einheiten haben `name`, `pluralName`, `abbreviation`, `useAbbreviation`,
+  `aliases`. `PUT /api/{foods|units}/{id}` braucht das ganze Objekt.
+  Zusammenführen: `PUT /api/units/merge` (`fromUnit`, `toUnit`), `PUT /api/foods/merge`
+  (`fromFood`, `toFood`).
+- `GET /api/recipes?perPage=-1` liefert alle Rezepte. Leere Tags:
+  `GET /api/organizers/tags/empty`. Rezept-URL: `/g/home/r/<slug>`.
+
+## OpenAI
+
+- Modell `gpt-6-luna` ($0.10/$0.50 pro 1 Mio. Tokens), Projekt `mealie`, $5 Prepaid,
+  Auto-Recharge aus. Ein UI-Import mit zwei Bildern kostete ca. 8 Anfragen / 25k Tokens / ~$0.01.
+- Guthaben sieht nur der Nutzer (platform.openai.com), vor großen Läufen nachfragen.
+
+## Einrichtung
+
+Mealies KI-Funktionen brauchen einen in Mealie eingerichteten OpenAI-Zugang (Teil der Mealie-Installation).

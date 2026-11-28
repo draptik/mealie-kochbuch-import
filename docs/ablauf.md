@@ -1,0 +1,158 @@
+# Ablauf: ein Buch importieren
+
+Alles läuft über mise-Tasks (`mise tasks` zeigt alle); mise gibt dabei jeden ausgeführten
+Befehl mit aus. Argumente für das Tool stehen hinter `--`. Beispiel-Album: `Kochbuch: Pilot`.
+
+## 1. Fotos laden und analysieren
+
+```sh
+mise run kochbuch -- albums                       # Albumnamen prüfen
+mise run kochbuch -- fetch "Kochbuch: Pilot"      # Vorschaubilder nach data/<album>/previews
+mise run kochbuch -- analyze "Kochbuch: Pilot" --limit 10   # erst ein paar Seiten testen
+mise run kochbuch -- analyze "Kochbuch: Pilot"    # Rest (bereits analysierte werden übersprungen)
+```
+
+`analyze` (Bildmodell, `vision.py`) liest pro Foto: Seitentyp, Seitenzahl, Titel, Zutaten,
+handschriftliche Notizen, Rahmen von Gericht und gedrucktem Foto, gedruckte Portionen
+(`servings`), Lesbarkeit (`text_legible`). Analysen ohne aktuelle Felder werden automatisch neu
+erstellt. Fotos, die schon in einem anderen Album analysiert wurden (z. B. ein Testlauf), werden
+kostenlos übernommen (`from_other_album`). Läuft mit 4 Anfragen parallel, ca. 55 Fotos/min.
+
+## 2. Zuordnen und prüfen
+
+```sh
+mise run kochbuch -- group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html
+```
+
+`group` bildet die Rezepte und ordnet die Gerichtsfotos zu (gedruckte Seitenzahl, Titel auf der
+Bildseite, Bildmodell-Abgleich Foto ↔ Zutaten, zeitliche Nähe), erschließt die Seitenzahlen der
+Bildseiten und meldet nur echte Lücken. Außerdem:
+
+- Neu fotografierte Seiten (gleiche Seitenzahl, bei unlesbarer Seitenzahl gleicher Titel)
+  ersetzen die alte Aufnahme an ihrem Platz; Doppelauslösungen (gleicher Typ in derselben
+  Sekunde) zählen einmal.
+- Notizen werden nachgelesen und nach Art getrennt (Bewertung/Zutaten/Zubereitung/Notiz).
+  Post-its: Bewertung nur Smiley oder Grumpy, bei zwei Meinungen je ein Gesicht mit
+  Initialen/Namen -> Tag `lecker` / `nicht unser Geschmack` / `umstritten`.
+- Unscharfe Textseiten -> Rezept orange markiert, Seite neu fotografieren und ins selbe Album.
+- Zuschnitt des Gerichts nach `crops/` (siehe unten).
+
+`review.html` im Browser öffnen (filterbar: nur zu prüfen, ohne Foto, mit Notizen, Suche; Klick
+auf ein Bild zeigt es groß). Orange umrandete Rezepte prüfen (unsichere Foto-Zuordnung, mehrere
+Rezepte auf einer Seite, unscharfe Textseite), Korrekturen in `data/<album>/recipes.csv`:
+
+- `photo_page`: Foto ändern (Labels wie `P017` aus der Prüfseite)
+- `verdict`: Bewertungs-Tag (`lecker`, `nicht unser Geschmack`, `umstritten` oder leer)
+- `notes`: Notizen als `Art (Person): Text`, mehrere mit ` | ` getrennt
+- `servings`: Portionen - vorbelegt, wenn sie auf der Seite stehen („Für 4 Personen“); leer =
+  Standard des Buchs (`--portionen` beim Import)
+- `status`: `skip` lässt das Rezept beim Import aus
+
+Existiert `recipes.csv` schon, schreibt `group` den neuen Vorschlag nach
+`recipes.suggested.csv`; Korrekturen von Hand gehen so nicht verloren.
+
+### Zuschnitt (`crop.py`)
+
+Fotokante über die ganze Fotohöhe verfolgt (scharfe gedruckte Kante, auch vor verschattetem
+Papier am Falz), robuste, fast gerade Linie pro Seite; der Zuschnitt bleibt über seine ganze
+Länge innerhalb. Die Kante schlägt den (oft zu großen) Gerichtsrahmen des Modells bis MAX_CUT
+15 %. **Immer 4:3** (Nutzerentscheidung: lieber Gericht oben/unten kürzen als Hochformat, das
+Mealie selbst mittig zuschnitte). Post-its nur außerhalb des Gerichts und innerhalb der
+Fotokante. Weißabgleich am Papier + leicht tieferer Schwarzpunkt.
+
+Zuschnitte werden gemerkt (`crops/*.key`: Seitenfoto, Rahmen, Code von `crop.py`). Die
+Kantensuche kostet ca. 4 s pro Foto (erstes `group` eines Buchs ca. 15 min), ein erneutes
+`group` dauert 1 s.
+
+## 3. Importieren
+
+Mealie-Token in `.env` (siehe `.env.example`).
+
+```sh
+mise run kochbuch -- import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde (inkl. Portionen)
+mise run kochbuch -- import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
+mise run kochbuch -- import "Kochbuch: Pilot" --limit 25      # ein Batch; erneut aufrufen für den nächsten
+mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
+```
+
+Was der Import macht (`importer.py`, `mealie.py`):
+
+- KI-Import in Mealie aus den Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild,
+  keine Zeitangaben. Abkürzungen im Titel korrigiert („Blt“ -> „BLT“).
+- Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), Notiz „Quelle“ mit Seitenzahl, die
+  Post-it-Notizen.
+- Portionen: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N` (Standard des
+  Buchs). Ohne alles bleibt, was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als
+  „ohne Portionen“.
+- Zutaten: Mealies Parser plus eigene Reparaturen, siehe [zutaten-regeln.md](zutaten-regeln.md).
+- Dubletten (Rezept gibt es schon in Mealie, z. B. von einer Webseite): nur Buch-Tag, Bewertung
+  und Notizen ergänzt; Bild, Zutaten, Text bleiben, kein `ungeprüft`.
+- Am Ende: neu angelegte Lebensmittel/Einheiten auflisten, freigegebene Namenskorrekturen
+  anwenden (`name_fixes.csv`, siehe [stammdaten.md](stammdaten.md)) und die Zutaten prüfen
+  (unten). Neue Lebensmittel ansehen; soll eins auf ein vorhandenes zeigen, `food_aliases.csv`
+  ergänzen.
+
+Was schon importiert ist, steht in `data/<album>/imported.json`.
+
+**Batches und lange Läufe:** Große Bücher in Batches von ca. 25 Rezepten importieren. Lange
+Läufe brechen nicht ab, wenn das Claude-Kontingent während des Laufs voll wird: Der Import ist
+ein eigener Prozess und spricht nur mit Mealie und OpenAI, Claude antwortet dann nur nicht, bis
+das Kontingent erneuert ist. Das Terminal mit Claude Code dabei offen lassen. Bricht ein Lauf
+trotzdem ab, macht der nächste Aufruf dort weiter (`imported.json`); nur ein Rezept, das gerade
+angelegt wurde, kurz in Mealie prüfen.
+
+## 4. Zutaten prüfen
+
+Läuft nach jedem Import automatisch, einzeln mit:
+
+```sh
+mise run kochbuch -- audit "Kochbuch: Pilot"            # alle neu angelegten Rezepte
+mise run kochbuch -- audit "Kochbuch: Pilot" --only R013
+```
+
+Vergleicht jede Originalzeile mit dem, was in Mealie daraus wurde: kein Lebensmittel, Text
+verloren, Alternative oder Spanne fehlt, Menge fehlt, Einheit doppelt im Hinweis, mehrere
+Zutaten in einem Namen, zweifelhafter Pluralname. Ergebnis: `data/<album>/zutaten.html`
+(nach Fund filterbar, mit Links zu Mealie, dazu die neu angelegten Lebensmittel) und
+`audit.json`. Nur lesend.
+
+## Rückgängig machen
+
+Vorher am besten ein Backup in Mealie (Admin → Backups).
+
+```sh
+mise run kochbuch -- rollback "Kochbuch: Pilot" --dry-run    # zeigt, was gelöscht würde
+mise run kochbuch -- rollback "Kochbuch: Pilot" --only R001
+mise run kochbuch -- rollback "Kochbuch: Pilot"              # alle Rezepte dieses Albums
+```
+
+Ziel ist immer **exakt** der Zustand vor dem ersten Import des Albums (Nutzeranforderung):
+
+- Neu angelegte Rezepte werden gelöscht - aber nur, solange sie den Tag `ungeprüft` tragen
+  (wer ein Rezept geprüft und den Tag entfernt hat, behält es; `--force` löscht trotzdem).
+- Dubletten wurden nur um Buch-Tag, Bewertung und Notizen ergänzt. Der Import speichert vorher
+  einen Schnappschuss; der Rollback setzt Tags und Notizen darauf zurück und vergleicht danach
+  alle Felder (`importer.comparable`). Wurden Tags/Notizen seit dem Import von Hand geändert,
+  bleibt das Rezept unangetastet (`--force` setzt trotzdem zurück).
+- Vom Import angelegte Tags, Lebensmittel und Einheiten werden entfernt, sobald sie nichts mehr
+  verwendet; was es vorher schon gab, bleibt.
+- Zum Schluss vergleicht der Rollback alle Rezepte, Tags, Lebensmittel und Einheiten mit dem
+  Stand vor dem ersten Import (`baseline.json`) und meldet jede Abweichung.
+
+Nicht wiederherstellbar ist nur Mealies eigene Buchhaltung bei ergänzten Rezepten: der
+Zeitpunkt „zuletzt geändert“ und die internen IDs der Zubereitungsschritte (Mealie vergibt sie
+bei jedem Speichern neu, Text und Reihenfolge bleiben gleich). Namenskorrekturen in den
+Stammdaten sind unabhängig vom Rollback (der vergleicht Zutaten nur über die IDs).
+
+## Kosten (gpt-6-luna)
+
+- Analyse: eine Anfrage pro Foto mit hoher Bilddetailstufe, ca. 0,06 Cent (Buch mit 400 Fotos:
+  ca. 0,25 $).
+- Foto-Zuordnung und Notizen: deutlich weniger (Buch: ca. 2-3 Cent).
+- Import: ca. 1 Cent pro Rezept.
+- Ergebnisse werden in `data/` zwischengespeichert; Wiederholungen kosten nichts.
+
+## Daten
+
+`data/` ist in `.gitignore` - Buchseiten und Analysen bleiben lokal. An OpenAI gehen nur die
+Vorschaubilder (Immich-Preview, ohne EXIF/GPS).
