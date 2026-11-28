@@ -1,7 +1,8 @@
 # Strategie: Kochbücher aus Fotos nach Mealie importieren
 
-Stand: 26.11.2026. Ziel: ganze, bereits abfotografierte Kochbücher mit möglichst wenig
-Handarbeit als Rezepte in Mealie haben - inklusive Rezeptbild.
+Stand: 28.11.2026. Ziel: ganze, bereits abfotografierte Kochbücher mit möglichst wenig
+Handarbeit als Rezepte in Mealie haben - inklusive Rezeptbild. Erst ein Buch (ca. 400 Seiten),
+danach weitere.
 
 ## Ausgangslage
 
@@ -96,12 +97,55 @@ Zuordnung komplett; das Rezeptbild wird beim Import aus der Doppelseite ausgesch
 
 ## Vorgehen
 
-1. Pilotbuch: nur Analyse und Prüfseite, kein Import. Kennzahlen: Wie zuverlässig werden
-   Seitenzahlen und Seitentypen erkannt? Wie viele Bildseiten werden automatisch richtig
-   zugeordnet?
-2. Je nach Ergebnis Heuristik nachschärfen (z. B. festes Layout pro Buch berücksichtigen).
-3. Import-Schritt bauen (Mealie-API, Tags, Zuschnitt), am Pilotbuch testen.
-4. Restliche Bücher.
+### Phase 1: Testlauf `Kochbuch-Test` (läuft)
+
+Ausschnitt des ersten Buchs (46 Fotos, S. 28-73, 22 Rezepte), komplett importiert. Zweck: das
+Verfahren abnehmen, nicht die Rezepte behalten.
+
+- Der Nutzer prüft jedes Rezept in Mealie. Jeder Fund wird an der Ursache behoben (Code, Test,
+  ggf. `food_aliases.csv` / `name_fixes.csv`), betroffene Rezepte werden neu importiert.
+- Abgenommen, wenn der Nutzer alle 22 Rezepte ohne weitere Funde durchgesehen hat.
+
+### Phase 2: Testlauf zurückbauen
+
+- `rollback "Kochbuch-Test" --force` (`--force`, weil geprüfte Rezepte das Tag `ungeprüft`
+  nicht mehr tragen), danach meldet der Rollback den exakten Ausgangszustand (`baseline.json`).
+- Bleibt: Code, `food_aliases.csv`, `name_fixes.csv` und die Freigabeliste neuer Lebensmittel
+  (der echte Import legt sie wieder an, ohne erneute Freigabe).
+- Offen (Nutzer entscheidet): Bleiben die mit `fix-names` korrigierten Pluralnamen in Mealie
+  (Empfehlung: ja, sie sind unabhängig vom Testlauf richtig) oder auch `fix-names --undo`?
+
+### Phase 3: erstes ganzes Buch (ca. 400 Seiten)
+
+Vorbereitung, weil die Menge die Handprüfung jedes Details nicht mehr zulässt:
+
+- Zutaten-Prüfung als Befehl ins Tool (bisher Skript): fehlendes Lebensmittel, verlorene
+  Alternative, Einheit im Hinweis, mehrere Zutaten in einem Namen, fehlende Spanne,
+  zweifelhafte Pluralnamen. Läuft nach jedem Import automatisch.
+- Prüfseite für ca. 150-200 Rezepte: nach „zu prüfen“ filterbar, Zuschnitte groß ansehbar.
+- Kosten vorab: Analyse ca. 400 Fotos ≈ 0,3-0,8 $, Import ≈ 2 $; Guthaben ($5 prepaid, harte
+  Grenze) vorher prüfen.
+
+Ablauf:
+
+1. Album in Immich mit allen Fotos des Buchs (klären: enthält es die Fotos von
+   `Kochbuch-Test`? Dann werden deren Analysen wiederverwendet, sie kosten nichts).
+2. `fetch` / `analyze` / `group`, Prüfseite: Seitenzahlen, Lücken, Foto-Zuordnung, unscharfe
+   Seiten. Unscharfe Seiten neu fotografieren (Neuaufnahme ersetzt die alte an ihrem Platz).
+3. `recipes.csv` korrigieren, Probelauf (`import --dry-run`: Dubletten, Portionen).
+4. Import in Portionen von ca. 25 Rezepten (`--limit`): nach jeder Portion Zutaten-Prüfung und
+   Liste neuer Lebensmittel; Nutzer gibt frei bzw. ergänzt `food_aliases.csv` (Synonyme,
+   eigene Sorten) und `name_fixes.csv`, betroffene Rezepte neu. Der Import ist fortsetzbar
+   (`imported.json`), Abbrüche kosten nichts doppelt.
+5. Nutzer prüft die Rezepte stichprobenartig und entfernt `ungeprüft`; der Rollback bleibt bis
+   dahin exakt möglich.
+
+### Phase 4: weitere Bücher
+
+Pro Buch ein Album und ein eigener Ordner unter `data/`, gleicher Ablauf wie Phase 3. Tabellen
+(`food_aliases.csv`, `name_fixes.csv`) wachsen mit und gelten für alle Bücher. Buchspezifisch
+nur `--portionen` (Standard des Buchs) und ggf. Layout-Eigenheiten. Für Bücher, die noch nicht
+fotografiert sind: Doppelseiten fotografieren (siehe oben).
 
 ## Offene Punkte
 

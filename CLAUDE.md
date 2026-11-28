@@ -54,10 +54,17 @@ Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-11-28) - hier weitermachen
 
+**Plan** (Details: `docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf `Kochbuch-Test`
+abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
+in Portionen importieren -> Phase 4 weitere Bücher. **Wir sind in Phase 1**: Die Rezepte in
+Mealie sind Testdaten, nicht das Endergebnis.
+
 **Album `Kochbuch-Test` ist komplett in Mealie** (2026-11-28): 20 Rezepte neu, 2 Dubletten
 ergänzt (R006, R012), alle mit Tag `ungeprüft`. Mealie danach: 178 Rezepte, 366 Tags,
 3306 Lebensmittel, 57 Einheiten; Ausgangszustand davor 158/363/3276/54 (`baseline.json`),
 Rollback stellt ihn exakt her. Backup in Mealie wurde vor den ersten Importen angelegt.
+`fix-names` hat 16 Pluralnamen und 6 Einheiten korrigiert (Stammdaten, unabhängig vom
+Rollback; Sicherung in `data/name-fixes-backup.json`).
 
 ### Was fertig ist
 
@@ -142,13 +149,14 @@ Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter
 
 ### Nächste Schritte
 
-1. Nutzer prüft jedes Rezept in Mealie und entfernt dabei `ungeprüft`. Gefundene Fehler hier
-   beheben (Test dazu), betroffene Rezepte mit `rollback --only` / `import --only` neu.
-2. Danach das erste echte Buch: Album anlegen, `fetch` / `analyze` / `group`, Prüfseite,
-   `recipes.csv` korrigieren, Import. Nach jedem Import die Liste neuer Lebensmittel zeigen.
-   Prüfhilfe für Zutaten: Skript, das alle Zeilen auf fehlendes Lebensmittel, verlorene
-   Alternative, Einheit im Hinweis, mehrere Zutaten im Namen und fehlende Spanne absucht
-   (bisher nur im Scratchpad - bei Bedarf als Befehl ins Tool übernehmen).
+1. Phase 1: Nutzer prüft die 22 Testrezepte weiter; Funde an der Ursache beheben (Test dazu),
+   betroffene Rezepte mit `rollback --only` / `import --only` neu.
+2. Phase 2 nach Abnahme: `rollback "Kochbuch-Test" --force`. Vorher Nutzer fragen, ob die
+   `fix-names`-Korrekturen bleiben (Empfehlung: ja).
+3. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (heute Skript im Scratchpad:
+   fehlendes Lebensmittel, verlorene Alternative, Einheit im Hinweis, mehrere Zutaten im Namen,
+   fehlende Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite
+   filterbar; OpenAI-Guthaben prüfen. Klären, ob das Buch-Album die Testfotos enthält.
 
 ### Offen / später
 
