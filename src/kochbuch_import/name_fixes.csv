@@ -1,0 +1,29 @@
+kind,name,field,value
+foods,Ananassaft,pluralName,Ananassaft
+foods,Orangensaft,pluralName,Orangensaft
+foods,Espresso,pluralName,Espresso
+foods,Senf,pluralName,Senf
+foods,Worcestershire-Sauce,pluralName,Worcestershire-Sauce
+foods,Gin,pluralName,Gin
+foods,Sonnenblumenöl,pluralName,Sonnenblumenöl
+foods,Ingwersirup,pluralName,Ingwersirup
+foods,Meerrettich,pluralName,Meerrettich
+foods,Orangenlikör,pluralName,Orangenlikör
+foods,Brauner Zucker,pluralName,Brauner Zucker
+foods,griechischer Joghurt,pluralName,griechischer Joghurt
+foods,bulgarischer Joghurt,pluralName,bulgarischer Joghurt
+foods,Bratwurst,pluralName,Bratwürste
+foods,Oktopus,pluralName,Oktopus
+foods,Friséesalat,pluralName,Friséesalat
+units,Zweige,name,Zweig
+units,Zweig,pluralName,Zweige
+units,Scheiben,name,Scheibe
+units,Scheibe,pluralName,Scheiben
+units,Blätter,name,Blatt
+units,Blatt,pluralName,Blätter
+units,Kugeln,name,Kugel
+units,Kugel,pluralName,Kugeln
+units,Kapseln,name,Kapsel
+units,Kapsel,pluralName,Kapseln
+units,Körner,name,Korn
+units,Korn,pluralName,Körner

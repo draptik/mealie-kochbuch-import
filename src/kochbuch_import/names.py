@@ -1,0 +1,71 @@
+"""Namen und Pluralnamen vorhandener Lebensmittel/Einheiten in Mealie korrigieren.
+
+Mealie zeigt bei Mengen über 1 den Pluralnamen - viele vorhandene Einträge haben falsche
+(„orange juices“, „Sonnenblumenöle“) oder nur Pluralnamen („1 Zweige“). Die vom Nutzer
+freigegebenen Korrekturen stehen in name_fixes.csv (eine Zeile pro Feld, in Reihenfolge: erst
+umbenennen, dann den Plural des neuen Namens setzen). Vorher wird jeder alte Wert gesichert;
+undo() stellt genau diese Werte wieder her, sofern niemand sie inzwischen geändert hat.
+"""
+
+import csv
+import json
+from pathlib import Path
+
+from .mealie import Mealie
+
+FIXES_FILE = Path(__file__).with_name("name_fixes.csv")
+
+
+def load_fixes(path: Path = FIXES_FILE) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return [{k: v.strip() for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+def _find(items: list[dict], name: str) -> dict | None:
+    return next((i for i in items if (i.get("name") or "").strip().casefold() == name.casefold()), None)
+
+
+def apply(mealie: Mealie, backup_file: Path, dry_run: bool, fixes: list[dict] | None = None) -> list[str]:
+    """Korrekturen anwenden; bereits korrekte Werte bleiben unangetastet (mehrfach ausführbar)."""
+    backup = json.loads(backup_file.read_text()) if backup_file.exists() else {"changes": []}
+    log, items = [], {kind: mealie.organizers(kind) for kind in ("foods", "units")}
+    for fix in fixes if fixes is not None else load_fixes():
+        item = _find(items[fix["kind"]], fix["name"])
+        if item is None and fix["field"] == "name" and _find(items[fix["kind"]], fix["value"]):
+            continue  # schon umbenannt
+        if item is None:
+            log.append(f"{fix['kind']} '{fix['name']}' nicht gefunden - übersprungen")
+            continue
+        before = item.get(fix["field"])
+        if before == fix["value"]:
+            continue
+        log.append(f"{fix['kind']} '{fix['name']}': {fix['field']} {before!r} -> {fix['value']!r}")
+        if dry_run:
+            item[fix["field"]] = fix["value"]  # Folgezeilen (Plural nach Umbenennung) finden den neuen Namen
+            continue
+        change = {"kind": fix["kind"], "id": item["id"], "field": fix["field"], "before": before, "after": fix["value"]}
+        backup["changes"].append(change)
+        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        item.update(mealie.update_organizer(fix["kind"], item["id"], {fix["field"]: fix["value"]}))
+    return log
+
+
+def undo(mealie: Mealie, backup_file: Path, dry_run: bool) -> list[str]:
+    """Alle gesicherten Änderungen in umgekehrter Reihenfolge zurücknehmen."""
+    if not backup_file.exists():
+        return ["Nichts zurückzunehmen"]
+    backup = json.loads(backup_file.read_text())
+    log, remaining = [], []
+    for change in reversed(backup["changes"]):
+        current = mealie.organizer_by_id(change["kind"], change["id"])
+        if current is None or current.get(change["field"]) != change["after"]:
+            log.append(f"{change['kind']} {change['id']}: {change['field']} inzwischen geändert - bleibt")
+            remaining.insert(0, change)
+            continue
+        log.append(f"{change['kind']} '{current['name']}': {change['field']} -> {change['before']!r}")
+        if not dry_run:
+            mealie.update_organizer(change["kind"], change["id"], {change["field"]: change["before"]})
+    if not dry_run:
+        backup["changes"] = remaining
+        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))
+    return log

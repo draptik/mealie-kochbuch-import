@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run | import  - siehe README.md."""
+"""kochbuch albums | fetch | analyze | group | run | import | rollback | fix-names  - siehe README.md."""
 
 import argparse
 import hashlib
@@ -7,7 +7,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import crop, group, importer, review
+from . import crop, group, importer, names, review
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -237,6 +237,18 @@ def cmd_rollback(settings: Settings, args) -> None:
         print("(Probelauf, nichts gelöscht)")
 
 
+def cmd_fix_names(settings: Settings, args) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    backup = settings.data_dir / "name-fixes-backup.json"
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    log = (names.undo if args.undo else names.apply)(mealie, backup, args.dry_run)
+    print("\n".join(log) or "Alles schon korrekt")
+    if args.dry_run:
+        print("(Probelauf, nichts geändert)")
+    elif not args.undo:
+        print(f"Alte Werte gesichert in {backup} - zurücknehmen mit: fix-names --undo")
+
+
 def cmd_run(settings: Settings, args) -> None:
     cmd_fetch(settings, args)
     cmd_analyze(settings, args)
@@ -272,6 +284,9 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gelöscht würde")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne Tag 'ungeprüft') löschen")
+    p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was geändert würde")
+    p.add_argument("--undo", action="store_true", help="gesicherte alte Werte wiederherstellen")
     args = parser.parse_args()
     settings = load_settings()
     commands = {
@@ -282,5 +297,6 @@ def main() -> None:
         "run": cmd_run,
         "import": cmd_import,
         "rollback": cmd_rollback,
+        "fix-names": cmd_fix_names,
     }
     commands[args.command](settings, args)

@@ -203,6 +203,13 @@ def _stem(word: str) -> str:
     return re.sub(r"(e|er|es|en|em)$", "", word.casefold().strip(".,;:()"))
 
 
+def _base_form(word: str) -> str:
+    """Ungebeugtes Adjektiv ("kleinblättrige" -> "kleinblättrig"); passt zu jedem Geschlecht."""
+    if word.isalpha() and word.islower() and len(word) > 4:
+        return re.sub(r"(em|en|er|es|e)$", "", word)
+    return word
+
+
 def merge_note(descriptors: str, note: str) -> str:
     """Beiwörter vor den Hinweis setzen, außer sie stehen schon darin ("echter" + "echt; ca. 125 g")."""
     present = {_stem(w) for w in note.split()}
@@ -434,6 +441,8 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 name, note = alias[0], merge_note(alias[1], note)
             each = re.search(r"\bje\b", line, re.IGNORECASE) is not None  # "je 2 Zweige Minze und Basilikum"
             parts = _split_list(name, mealie) if each or not new.get("quantity") else None
+            if parts and descriptors:  # gemeinsames Beiwort ungebeugt: "Minze/Basilikum – kleinblättrig"
+                note = note.replace(descriptors, " ".join(_base_form(w) for w in descriptors.split()), 1)
             if parts:  # "Salz, Pfeffer" -> je eine Zeile; mit "je" bekommt jede Zeile die Menge
                 quantity, part_unit = (new.get("quantity") or 0, mealie.organizer("units", unit)) if each else (0, None)
                 note = re.sub(r"(^|,\s*)je\b\s*,?\s*", r"\1", note).strip(" ,")
@@ -512,10 +521,17 @@ VOLATILE = ("dateUpdated", "updatedAt", "update_at")  # ändert Mealie bei jedem
 
 def comparable(recipe: dict) -> dict:
     """Rezept ohne das, was Mealie bei jedem Speichern neu setzt: Änderungszeitpunkt und die
-    internen IDs der Zubereitungsschritte (Text und Reihenfolge der Schritte bleiben im Vergleich)."""
+    internen IDs der Zubereitungsschritte (Text und Reihenfolge der Schritte bleiben im Vergleich).
+    Display-Texte, die Mealie aus Lebensmittel-/Einheitsnamen ableitet, fallen ebenfalls weg."""
     result = {k: v for k, v in copy.deepcopy(recipe).items() if k not in VOLATILE}
     for step in result.get("recipeInstructions") or []:
         step.pop("id", None)
+    # Lebensmittel/Einheit nur per ID: ihre Namen sind Stammdaten (fix-names), keine Rezeptänderung
+    for ingredient in result.get("recipeIngredient") or []:
+        ingredient.pop("display", None)
+        for key in ("food", "unit"):
+            if ingredient.get(key):
+                ingredient[key] = {"id": ingredient[key].get("id")}
     return result
 
 

@@ -96,6 +96,27 @@ class Mealie:
             self._organizers[kind] = index
         return self._organizers[kind]
 
+    def organizers(self, kind: str) -> list[dict]:
+        """Alle Lebensmittel bzw. Einheiten (kind: foods|units), frisch geladen."""
+        response = self._http.get(f"/{kind}", params={"perPage": -1})
+        response.raise_for_status()
+        return response.json()["items"]
+
+    def organizer_by_id(self, kind: str, item_id: str) -> dict | None:
+        response = self._http.get(f"/{kind}/{item_id}")
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        return response.json()
+
+    def update_organizer(self, kind: str, item_id: str, fields: dict) -> dict:
+        """Einzelne Felder eines Lebensmittels/einer Einheit ändern (Mealie will den ganzen Eintrag)."""
+        item = self.organizer_by_id(kind, item_id)
+        response = self._http.put(f"/{kind}/{item_id}", json={**item, **fields})
+        response.raise_for_status()
+        self._organizers.pop(kind, None)  # Nachschlage-Index neu aufbauen
+        return response.json()
+
     def find_organizer(self, kind: str, name: str) -> dict | None:
         """Vorhandenes Lebensmittel/vorhandene Einheit mit genau diesem Namen, Plural oder Alias."""
         index = self._index(kind)

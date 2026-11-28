@@ -409,6 +409,19 @@ def test_comparable_ignores_only_mealie_bookkeeping():
     assert importer.comparable(a) != importer.comparable(c)
 
 
+def test_comparable_ignores_renamed_food_and_unit():
+    def recipe(unit_name, unit_id="u1"):
+        unit = {"id": unit_id, "name": unit_name}
+        return {
+            "recipeIngredient": [
+                {"unit": unit, "food": {"id": "f1", "name": "Minze"}, "display": f"1 {unit_name} Minze"}
+            ]
+        }
+
+    assert importer.comparable(recipe("Zweige")) == importer.comparable(recipe("Zweig"))  # fix-names
+    assert importer.comparable(recipe("Zweige")) != importer.comparable(recipe("Zweige", "u2"))  # andere Einheit
+
+
 def test_split_descriptors():
     assert importer.split_descriptors("superfrische Eier") == ("Eier", "superfrische")
     assert importer.split_descriptors("kalte Gemüsebrühe") == ("Gemüsebrühe", "kalte")
@@ -662,9 +675,10 @@ def test_each_splits_with_quantity_and_plural_lookup():
         "food-Minze",
         2,
         zweige,
-        "kleinblättrige",
+        "kleinblättrig",
     )
     assert (basil["food"]["id"], basil["quantity"], basil["unit"]) == ("food-Basilikum", 2, zweige)
+    assert basil["note"] == "kleinblättrig"  # ungebeugt, passt zu die Minze und der Basilikum
     assert cucumber["food"]["id"] == "food-Minigurken"
     assert mixed["food"]["name"] == "Minze und Basilikum"  # ohne "je" ist die Menge nicht teilbar
 

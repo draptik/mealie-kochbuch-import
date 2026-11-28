@@ -1,0 +1,62 @@
+"""Offline-Test für fix-names: Korrektur, Sicherung, Rücknahme (Fake-Mealie, keine API-Aufrufe)."""
+
+import copy
+
+from kochbuch_import import names
+
+
+class FakeMealie:
+    def __init__(self):
+        self.items = {
+            "foods": [{"id": "f1", "name": "Orangensaft", "pluralName": "orange juices"}],
+            "units": [{"id": "u1", "name": "Zweige", "pluralName": None}],
+        }
+
+    def organizers(self, kind):
+        return copy.deepcopy(self.items[kind])
+
+    def organizer_by_id(self, kind, item_id):
+        return copy.deepcopy(next((i for i in self.items[kind] if i["id"] == item_id), None))
+
+    def update_organizer(self, kind, item_id, fields):
+        item = next(i for i in self.items[kind] if i["id"] == item_id)
+        item.update(fields)
+        return copy.deepcopy(item)
+
+
+FIXES = [
+    {"kind": "foods", "name": "Orangensaft", "field": "pluralName", "value": "Orangensaft"},
+    {"kind": "units", "name": "Zweige", "field": "name", "value": "Zweig"},
+    {"kind": "units", "name": "Zweig", "field": "pluralName", "value": "Zweige"},  # nach der Umbenennung
+]
+
+
+def test_apply_and_undo_restore_exactly(tmp_path):
+    mealie, backup = FakeMealie(), tmp_path / "backup.json"
+    original = copy.deepcopy(mealie.items)
+    log = names.apply(mealie, backup, dry_run=False, fixes=FIXES)
+    assert len(log) == 3
+    assert mealie.items["units"][0] == {"id": "u1", "name": "Zweig", "pluralName": "Zweige"}
+    assert names.apply(mealie, backup, dry_run=False, fixes=FIXES) == []  # schon korrekt: nichts doppelt
+    names.undo(mealie, backup, dry_run=False)
+    assert mealie.items == original
+
+
+def test_dry_run_changes_nothing(tmp_path):
+    mealie, backup = FakeMealie(), tmp_path / "backup.json"
+    original = copy.deepcopy(mealie.items)
+    assert len(names.apply(mealie, backup, dry_run=True, fixes=FIXES)) == 3  # Folgezeile findet "Zweig"
+    assert mealie.items == original and not backup.exists()
+
+
+def test_undo_keeps_values_changed_since(tmp_path):
+    mealie, backup = FakeMealie(), tmp_path / "backup.json"
+    names.apply(mealie, backup, dry_run=False, fixes=FIXES[:1])
+    mealie.items["foods"][0]["pluralName"] = "von Hand geändert"
+    log = names.undo(mealie, backup, dry_run=False)
+    assert mealie.items["foods"][0]["pluralName"] == "von Hand geändert" and "inzwischen geändert" in log[0]
+
+
+def test_fixes_file_is_valid():
+    fixes = names.load_fixes()
+    assert all(f["kind"] in ("foods", "units") and f["field"] in ("name", "pluralName") and f["value"] for f in fixes)
