@@ -3,9 +3,11 @@
 import copy
 import json
 
+import httpx
 import pytest
 
 from kochbuch_import import importer
+from kochbuch_import.mealie import Mealie
 
 
 def test_parse_notes():
@@ -500,3 +502,38 @@ def test_second_food_in_note_gets_own_row():
     assert mill["note"] == "aus der Mühle"  # kein Lebensmittel -> Hinweis bleibt
     assert sugar["note"] == "2 EL Salz"  # Menge im Hinweis -> nicht aufteilen
     assert mealie.created_foods == []
+
+
+def test_descriptor_not_repeated_and_alternative_kept():
+    mealie = FakeMealie(existing_foods=("Kochschinken", "Rinderbrühe"))
+    scheiben, el = {"id": "unit-sch", "name": "Scheiben"}, {"id": "unit-el", "name": "Esslöffel"}
+    parsed = {
+        "1 Scheibe echter Kochschinken (ca. 125 g)": {
+            "quantity": 1,
+            "unit": scheiben,
+            "food": {"id": None, "name": "echter Kochschinken"},
+            "note": "echt; ca. 125 g",
+        },
+        "4 EL Rinderbrühe (oder Gemüsebrühe)": {
+            "quantity": 4,
+            "unit": el,
+            "food": {"id": "food-Rinderbrühe", "name": "Rinderbrühe"},
+            "note": None,
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    ham, broth = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (ham["food"]["id"], ham["note"]) == ("food-Kochschinken", "echt; ca. 125 g")
+    assert broth["note"] == "oder Gemüsebrühe"
+    assert importer.merge_note("superfrische", "superfrische, M") == "superfrische, M"
+    assert importer.merge_note("lange", "") == "lange"
+
+
+def test_food_index_prefers_clean_name():
+    foods = [{"id": "padded", "name": " Butter"}, {"id": "clean", "name": "Butter", "pluralName": "Butter"}]
+    mealie = Mealie("http://mealie.invalid", "key")
+    mealie._http = httpx.Client(
+        base_url="http://mealie.invalid/api",
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"items": foods})),
+    )
+    assert mealie.find_organizer("foods", "Butter")["id"] == "clean"

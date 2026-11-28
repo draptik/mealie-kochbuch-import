@@ -187,6 +187,29 @@ def split_descriptors(name: str) -> tuple[str, str]:
     return " ".join(words), " ".join(prefix)
 
 
+def _stem(word: str) -> str:
+    return re.sub(r"(e|er|es|en|em)$", "", word.casefold().strip(".,;:()"))
+
+
+def merge_note(descriptors: str, note: str) -> str:
+    """Beiwörter vor den Hinweis setzen, außer sie stehen schon darin ("echter" + "echt; ca. 125 g")."""
+    present = {_stem(w) for w in note.split()}
+    new = " ".join(w for w in descriptors.split() if _stem(w) not in present)
+    return f"{new}, {note}" if new and note else new or note
+
+
+ALTERNATIVE = re.compile(r"\(?\boder\b[^)]*\)?", re.IGNORECASE)
+
+
+def _with_alternative(note: str, line: str) -> str:
+    """ "4 EL Rinderbrühe (oder Gemüsebrühe)": der Parser verschluckt die Alternative oft - wieder anhängen."""
+    found = ALTERNATIVE.search(line)
+    if not found or "oder" in note.casefold():
+        return note
+    alternative = found.group().strip("() ,")
+    return f"{note}, {alternative}" if note else alternative
+
+
 UMLAUT = str.maketrans("äöüÄÖÜ", "aouAOU")
 
 
@@ -300,7 +323,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             result.append(old)
             continue
         new = next(parsed)["ingredient"]
-        food, note, unit = _food(new, line), (new.get("note") or "").strip(), new.get("unit")
+        food, note, unit = _food(new, line), _with_alternative((new.get("note") or "").strip(), line), new.get("unit")
         extra = _note_foods(note, mealie) if food else None
         if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
             note = ""
@@ -310,8 +333,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             food, unit = {"id": None, "name": unit["name"]}, None
         if food and not food.get("id"):
             name, descriptors = split_descriptors(_drop_unit_word(food["name"], unit))
-            if descriptors:
-                note = f"{descriptors}, {note}" if note else descriptors
+            note = merge_note(descriptors, note)
             parts = None if new.get("quantity") else _split_list(name, mealie)
             if parts:  # "Salz, Pfeffer" -> je eine Zeile
                 result += [_ingredient(old, line, 0, None, part, note) for part in parts]

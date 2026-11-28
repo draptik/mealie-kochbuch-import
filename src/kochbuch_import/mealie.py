@@ -86,7 +86,9 @@ class Mealie:
             response = self._http.get(f"/{kind}", params={"perPage": -1})
             response.raise_for_status()
             index: dict[str, dict] = {}
-            for item in response.json()["items"]:
+            items = response.json()["items"]
+            # Namen mit Leerzeichen am Rand (" Butter") gibt es in Mealie doppelt - der saubere gewinnt
+            for item in sorted(items, key=lambda i: (i.get("name") or "") != (i.get("name") or "").strip()):
                 names = [item.get("name"), item.get("pluralName")] + [a.get("name") for a in item.get("aliases") or []]
                 for name in filter(None, names):
                     index.setdefault(name.strip().casefold(), item)
