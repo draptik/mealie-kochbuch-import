@@ -934,7 +934,12 @@ def test_batch2_alternatives_explanations_adjectives_and_parts():
 def test_approved_new_unit_is_created_from_food_name():
     mealie = FakeMealie(existing_foods=("Schnittlauch",))
     parsed = {
-        "einige Halme Schnittlauch": {"quantity": 0, "unit": None, "food": {"id": None, "name": "Halme Schnittlauch"}}
+        "einige Halme Schnittlauch": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": "Halme Schnittlauch"},
+            "note": "einige",  # so liefert es Mealies Parser
+        }
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
     (row,) = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
