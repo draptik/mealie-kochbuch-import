@@ -103,18 +103,20 @@ Importen angelegt.
   kleinere Zahl als Menge, Spanne in den Hinweis; „Stück“ statt Mealies „Stückchen“.
 - Beiwörter nicht doppelt (Wortstamm-Vergleich); Zubereitung (gerieben, gehackt, gewürfelt,
   geschält) ist Beiwort, „getrocknet“ bewusst **nicht** (Nutzer: getrocknete Tomaten und süßer Senf
-  sind eigene Lebensmittel, nie auf das Grundlebensmittel abbilden). „optional“/„nach Geschmack“/„nach Belieben“ -> Hinweis.
-- `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen (name = food: eigenes
-  Lebensmittel, z. B. süßer Senf) bzw. neuer Namen zu
-  vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.). Lieber hier als Aliase in Mealie
-  (Mealie bleibt unverändert, Rollback unberührt).
+  sind eigene Lebensmittel, nie auf das Grundlebensmittel abbilden). „optional“/„nach
+  Geschmack“/„nach Belieben“ -> Hinweis.
+- `src/kochbuch_import/food_aliases.csv`: vom Nutzer freigegebene Zuordnungen neuer Namen zu
+  vorhandenen Lebensmitteln (Gruyère-Käse -> Gruyère usw.); name = food heißt eigenes
+  Lebensmittel (süßer Senf), auch wenn der Parser Senf + „süßer“ liefert. Lieber hier als
+  Aliase in Mealie (Mealie bleibt unverändert, Rollback unberührt).
 - Mealie hat Lebensmittel mit Leerzeichen am Rand doppelt („ Butter“/„Butter“); der saubere
   Name gewinnt. Bereinigen nur auf Wunsch des Nutzers.
 - Der Parser (`openai`) ist nicht deterministisch: jeder Lauf kann andere neue Lebensmittel
   liefern - Liste nach jedem Import ansehen, ggf. `food_aliases.csv` ergänzen.
 
 Freigegeben neu angelegt: Lollo bianco, Sandwichtoast, Rührkuchen, Himbeer-Baisers,
-Salatblätter, Cornichons, Kalbsschnitzel, Kochschinken, Zunge; Einheiten Blätter, Stück.
+Salatblätter, Cornichons, Kalbsschnitzel, Kochschinken, Zunge, süßer Senf; Einheiten Blätter,
+Stück.
 
 ### Nächste Schritte
 
