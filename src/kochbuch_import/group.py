@@ -102,7 +102,8 @@ def _title_ratio(a: str, b: str) -> float:
 
 
 def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
-    """Gleiche Seitenzahl und gleicher Typ zweimal = Seite neu fotografiert; die letzte Aufnahme bleibt.
+    """Gleiche Seitenzahl (unlesbar: gleicher Titel) und gleicher Typ zweimal = Seite neu
+    fotografiert; die letzte Aufnahme bleibt.
 
     Sie nimmt den Platz der ersten Aufnahme ein: Eine Seite, die später (z. B. weil verwackelt)
     nachfotografiert wurde, gehört zeitlich zu ihrem Gericht und den Nachbarseiten, nicht ans Ende.
@@ -111,11 +112,32 @@ def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
     for page in pages:
         if page.number is not None and page.type != "dish_photo":
             last_shot[(page.number, page.type)] = page
+
+    def keeper_of(page: Page) -> Page | None:
+        if page.number is not None:
+            return last_shot.get((page.number, page.type))
+        # Seitenzahl auf der (unscharfen) alten Aufnahme unlesbar: gleicher Titel auf einer späteren
+        titles = page.analysis.get("recipe_titles") or []
+        if page.type == "dish_photo" or not titles:
+            return None
+        return next(
+            (
+                later
+                for later in last_shot.values()
+                if later.type == page.type
+                and later.index > page.index
+                and any(
+                    _title_ratio(t, u) >= TITLE_MATCH_RATIO for t in titles for u in later.analysis["recipe_titles"]
+                )
+            ),
+            None,
+        )
+
     duplicates = {}
     kept = []
     placed = set()
     for page in pages:
-        keeper = last_shot.get((page.number, page.type)) if page.number is not None else None
+        keeper = keeper_of(page)
         if keeper is None or keeper is page:
             if id(page) not in placed:
                 kept.append(page)

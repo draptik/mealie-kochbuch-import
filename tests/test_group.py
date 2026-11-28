@@ -277,3 +277,14 @@ def test_retaken_page_takes_the_place_of_the_blurry_one():
     assert soup.photo_page == "P002"  # Foto wie vorher, obwohl die neue Aufnahme am Ende liegt
     assert result.recipes[0].title == "Linsensuppe"  # Reihenfolge (und IDs) bleiben
     assert result.duplicates["P003"] == "P012"
+
+
+def test_retake_without_readable_page_number_matches_by_title():
+    raw = list(RAW)
+    raw[2] = {**raw[2], "printed_page_number": None, "text_legible": False}  # Seitenzahl unlesbar
+    raw.append(analysis("recipe", 45, ["Linsensuppe"], ["Linsen"], servings=4))
+    _, _, result = build(raw)
+    assert [r.title for r in result.recipes].count("Linsensuppe") == 1
+    assert result.duplicates["P003"] == "P012"
+    soup = next(r for r in result.recipes if r.title == "Linsensuppe")
+    assert soup.photo_page == "P002" and soup.status == "ok"
