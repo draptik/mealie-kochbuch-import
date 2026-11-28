@@ -46,3 +46,9 @@ def test_merge_logs_lines_and_verifies(tmp_path):
     assert merge.verify(mealie, log) == []
     assert merge.run(mealie, log, dry_run=False, merges=PLAN[:1]) == []  # schon erledigt
     assert merge.load_merges()  # Datei im Repo lesbar
+
+
+def test_leading_space_is_kept(tmp_path):
+    path = tmp_path / "m.csv"
+    path.write_text("kind,from,to\nfoods, Butter,Butter\n")
+    assert merge.load_merges(path) == [{"kind": "foods", "from": " Butter", "to": "Butter"}]

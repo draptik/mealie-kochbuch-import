@@ -18,8 +18,9 @@ KEY = {"foods": "food", "units": "unit"}
 
 
 def load_merges(path: Path = MERGES_FILE) -> list[dict]:
+    """Namen bleiben ungekürzt: " Butter" (mit Leerzeichen) ist ein anderer Eintrag als "Butter"."""
     with path.open(newline="", encoding="utf-8") as f:
-        return [{k: v.strip() for k, v in row.items()} for row in csv.DictReader(f)]
+        return [{**row, "kind": row["kind"].strip()} for row in csv.DictReader(f)]
 
 
 def _exact(items: list[dict], name: str) -> dict | None:
