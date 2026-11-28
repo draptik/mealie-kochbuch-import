@@ -33,19 +33,34 @@ def add_fixes(source: Path, target: Path = FIXES_FILE) -> int:
     return len(new)
 
 
-def _find(items: list[dict], name: str) -> dict | None:
+def _find(items: list[dict], name: str, claimed: frozenset[str] = frozenset()) -> dict | None:
     """Eintrag mit genau diesem Namen, sonst ohne Groß-/Kleinschreibung und Leerzeichen am Rand
-    ("Sake" und "sake" sind in Mealie zwei Einträge - jeder bekommt seine eigene Korrektur)."""
+    ("Sake" und "sake" sind in Mealie zwei Einträge - jeder bekommt seine eigene Korrektur).
+    Ein Eintrag, der unter seinem genauen Namen eigene Korrekturen hat (claimed), wird nicht über
+    die ungenaue Suche gefunden: Sonst ändert die Zeile einer inzwischen zusammengeführten
+    Dublette ("sake") den verbliebenen Eintrag ("Sake"), und beide Zeilen kippen hin und her."""
     exact = next((i for i in items if (i.get("name") or "").strip() == name), None)
-    return exact or next((i for i in items if (i.get("name") or "").strip().casefold() == name.casefold()), None)
+    if exact:
+        return exact
+    return next(
+        (
+            i
+            for i in items
+            if (i.get("name") or "").strip().casefold() == name.casefold()
+            and (i.get("name") or "").strip() not in claimed
+        ),
+        None,
+    )
 
 
 def apply(mealie: Mealie, backup_file: Path, dry_run: bool, fixes: list[dict] | None = None) -> list[str]:
     """Korrekturen anwenden; bereits korrekte Werte bleiben unangetastet (mehrfach ausführbar)."""
     backup = json.loads(backup_file.read_text()) if backup_file.exists() else {"changes": []}
     log, items = [], {kind: mealie.organizers(kind) for kind in ("foods", "units")}
-    for fix in fixes if fixes is not None else load_fixes():
-        item = _find(items[fix["kind"]], fix["name"])
+    fixes = fixes if fixes is not None else load_fixes()
+    claimed = {kind: frozenset(f["name"] for f in fixes if f["kind"] == kind) for kind in items}
+    for fix in fixes:
+        item = _find(items[fix["kind"]], fix["name"], claimed[fix["kind"]])
         if item is None and fix["field"] == "name" and _find(items[fix["kind"]], fix["value"]):
             continue  # schon umbenannt
         if item is None:

@@ -140,3 +140,16 @@ def test_case_duplicates_get_their_own_fix(tmp_path):
     ]
     names.apply(mealie, tmp_path / "b.json", dry_run=False, fixes=fixes)
     assert names.apply(mealie, tmp_path / "b.json", dry_run=False, fixes=fixes) == []  # kein Hin und Her
+
+
+def test_fix_of_merged_case_duplicate_does_not_touch_the_survivor(tmp_path):
+    """ "sake" wurde in "Sake" zusammengeführt: die Zeile für "sake" darf "Sake" nicht ändern."""
+    mealie = FakeMealie()
+    mealie.items["foods"] = [{"id": "a", "name": "Sake", "pluralName": "Sake"}]
+    fixes = [
+        {"kind": "foods", "name": "Sake", "field": "pluralName", "value": "Sake"},
+        {"kind": "foods", "name": "sake", "field": "pluralName", "value": "sake"},
+    ]
+    log = names.apply(mealie, tmp_path / "b.json", dry_run=False, fixes=fixes)
+    assert mealie.items["foods"][0]["pluralName"] == "Sake"
+    assert log == ["foods 'sake' nicht gefunden - übersprungen"]
