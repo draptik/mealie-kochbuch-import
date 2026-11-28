@@ -15,7 +15,7 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from .importer import FOOD_ALIASES_FILE, load_food_aliases
+from .importer import FOOD_ALIASES_FILE, LIGATURES, load_food_aliases
 from .mealie import Mealie
 from .reparse import show
 
@@ -239,7 +239,7 @@ def apply(
     ):
         keep_w, alias_w = csv.writer(keep_f, lineterminator="\n"), csv.writer(alias_f, lineterminator="\n")
         for row in rows:
-            name = row["name"].strip()
+            name = row["name"].strip().translate(LIGATURES)  # so heißt es beim nächsten Import
             if row["decision"] == "keep" and name.casefold() not in approved:
                 keep_w.writerow([name])
                 kept.append(name)
