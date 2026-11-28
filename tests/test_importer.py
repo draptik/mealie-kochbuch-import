@@ -102,6 +102,9 @@ class FakeMealie:
     def organizer(self, kind, item):
         if not item or item.get("id"):
             return item
+        if kind == "units":
+            self.created_units.append({"id": f"unit-{item['name']}", "name": item["name"]})
+            return {"id": f"unit-{item['name']}", "name": item["name"]}
         self.foods[item["name"]] = f"food-{item['name']}"
         self.created_foods.append({"id": self.foods[item["name"]], "name": item["name"]})
         return {"id": self.foods[item["name"]], "name": item["name"]}
@@ -537,3 +540,40 @@ def test_food_index_prefers_clean_name():
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"items": foods})),
     )
     assert mealie.find_organizer("foods", "Butter")["id"] == "clean"
+
+
+def test_aliases_ranges_and_piece_unit():
+    mealie = FakeMealie(existing_foods=("Gruyère", "Senf", "Tomate", "Rührkuchen"))
+    parsed = {
+        "60 g Gruyère-Käse, gerieben": {
+            "quantity": 60,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "Gruyère-Käse"},
+            "note": "gerieben",
+        },
+        "süßer Senf": {"quantity": 0, "unit": None, "food": {"id": None, "name": "süßer Senf"}},
+        "1–2 kleine Tomaten": {
+            "quantity": 1,
+            "unit": None,
+            "food": {"id": "food-Tomate", "name": "Tomate"},
+            "note": "kleine",
+        },
+        "1 Stück Rührkuchen": {
+            "quantity": 1,
+            "unit": {"id": "unit-st", "name": "Stückchen"},
+            "food": {"id": "food-Rührkuchen", "name": "Rührkuchen"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    cheese, mustard, tomato, cake = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (cheese["food"]["id"], cheese["note"]) == ("food-Gruyère", "gerieben")
+    assert (mustard["food"]["id"], mustard["note"]) == ("food-Senf", "süßer")
+    assert (tomato["quantity"], tomato["note"]) == (1, "kleine, 1–2")
+    assert cake["unit"]["name"] == "Stück"
+    assert mealie.created_foods == [] and [u["name"] for u in mealie.created_units] == ["Stück"]
+
+
+def test_food_aliases_file_is_valid():
+    aliases = importer.load_food_aliases()
+    assert aliases["süßer Senf".casefold()] == ("Senf", "süßer")
+    assert all(food for food, _ in aliases.values())

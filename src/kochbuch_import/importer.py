@@ -16,6 +16,7 @@ from pathlib import Path
 from . import crop
 from .mealie import Mealie
 
+FOOD_ALIASES_FILE = Path(__file__).with_name("food_aliases.csv")  # vom Nutzer freigegebene Zuordnungen
 UNCHECKED_TAG = "ungeprüft"
 SKIP_STATUS = "skip"  # in recipes.csv als status eintragen, um ein Rezept auszulassen
 
@@ -248,6 +249,32 @@ def _split_list(food_name: str, mealie: Mealie) -> list[dict] | None:
     return found if all(found) else None
 
 
+def load_food_aliases(path: Path = FOOD_ALIASES_FILE) -> dict[str, tuple[str, str]]:
+    """food_aliases.csv: Name aus dem Parser -> (vorhandenes Lebensmittel, Hinweis), z. B.
+    "Gruyère-Käse" -> Gruyère, "süßer Senf" -> Senf + "süßer"."""
+    with path.open(newline="", encoding="utf-8") as f:
+        return {row["name"].strip().casefold(): (row["food"].strip(), row["note"].strip()) for row in csv.DictReader(f)}
+
+
+RANGE = re.compile(r"^\s*([\d½¼¾⅓⅔⅛.,/]+\s*[–-]\s*[\d½¼¾⅓⅔⅛.,/]+)(?=\s|$)")
+
+
+def _with_range(note: str, line: str) -> str:
+    """ "1–2 kleine Tomaten": Menge ist die kleinere Zahl, die Spanne kommt in den Hinweis."""
+    found = RANGE.match(line)
+    if not found:
+        return note
+    span = re.sub(r"\s*[–-]\s*", "–", found.group(1))
+    return f"{note}, {span}" if note else span
+
+
+def _unit(unit: dict | None, line: str) -> dict | None:
+    """Mealie kennt nur "Stückchen" - "1 Stück Rührkuchen" bekommt die Einheit "Stück"."""
+    if unit and (unit.get("name") or "").casefold() == "stückchen" and re.search(r"\bStück\b", line):
+        return {"id": None, "name": "Stück"}
+    return unit
+
+
 def _note_foods(note: str, mealie: Mealie) -> list[tuple[dict, str]] | None:
     """Hinweis "Pfeffer" (zu "Salz") / "und getrockneter Majoran" -> vorhandene Lebensmittel mit Beiwörtern.
 
@@ -317,13 +344,14 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     lines = [(i.get("note") or i.get("display") or i.get("originalText") or "").strip() for i in current]
     to_parse = [line for line in lines if line]
     parsed = iter(mealie.parse_ingredients(to_parse)) if to_parse else iter(())
-    result = []
+    result, aliases = [], load_food_aliases()
     for old, line in zip(current, lines):
         if not line:
             result.append(old)
             continue
         new = next(parsed)["ingredient"]
-        food, note, unit = _food(new, line), _with_alternative((new.get("note") or "").strip(), line), new.get("unit")
+        note = _with_range(_with_alternative((new.get("note") or "").strip(), line), line)
+        food, unit = _food(new, line), _unit(new.get("unit"), line)
         extra = _note_foods(note, mealie) if food else None
         if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
             note = ""
@@ -332,8 +360,12 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         if not food and unit and not unit.get("id"):  # "1 Lorbeerblatt": Parser hält das Lebensmittel für die Einheit
             food, unit = {"id": None, "name": unit["name"]}, None
         if food and not food.get("id"):
-            name, descriptors = split_descriptors(_drop_unit_word(food["name"], unit))
+            full = _drop_unit_word(food["name"], unit)
+            name, descriptors = split_descriptors(full)
             note = merge_note(descriptors, note)
+            alias = aliases.get(full.casefold()) or aliases.get(name.casefold())
+            if alias:  # "süßer Senf" -> Senf + Hinweis "süßer"
+                name, note = alias[0], merge_note(alias[1], note)
             parts = None if new.get("quantity") else _split_list(name, mealie)
             if parts:  # "Salz, Pfeffer" -> je eine Zeile
                 result += [_ingredient(old, line, 0, None, part, note) for part in parts]
