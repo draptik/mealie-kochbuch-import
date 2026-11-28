@@ -272,7 +272,7 @@ def _flag_illegible(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
     for recipe in recipes:
         for label in recipe.text_pages:
             if by_label[label].analysis.get("text_legible") is False:
-                recipe.flag(f"Seite {label} unscharf - Mengen prüfen oder neu fotografieren")
+                recipe.flag(f"Seite {label} unscharf - bitte neu fotografieren (Neuaufnahme ins selbe Album)")
 
 
 def build(pages: list[Page], vision: Vision, images: dict) -> Result:
