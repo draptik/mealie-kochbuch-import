@@ -577,3 +577,14 @@ def test_food_aliases_file_is_valid():
     aliases = importer.load_food_aliases()
     assert aliases["süßer Senf".casefold()] == ("Senf", "süßer")
     assert all(food for food, _ in aliases.values())
+
+
+def test_whole_line_in_note_is_split_into_food_and_hint():
+    mealie = FakeMealie(existing_foods=("Meerrettich",))
+    line = "optional: frisch geriebene Meerrettichwurzel nach Geschmack"
+    mealie.parse_ingredients = lambda lines: [
+        {"input": line, "ingredient": {"quantity": 0, "unit": None, "food": None, "note": line}}
+    ]
+    (horseradish,) = importer.structured_ingredients(mealie, [{"note": line}])
+    assert horseradish["food"]["id"] == "food-Meerrettich"
+    assert horseradish["note"] == "frisch geriebene, optional, nach Geschmack"

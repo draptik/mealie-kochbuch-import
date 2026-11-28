@@ -164,9 +164,20 @@ def _remember_created(mealie: Mealie, state: dict) -> None:
 # "superfrische"). Bewusst kurz: "getrocknete Tomaten" bleibt ein eigenes Lebensmittel.
 DESCRIPTOR = re.compile(
     r"^(super)?(frisch|echt|cremig|kalt|warm|heiß|lauwarm|zimmerwarm|klein|groß|lang|reif|fein|grob|weich"
-    r"|scharf|hochwertig|gut|bio|etwas|einige|wenig|viel)\w*$",
+    r"|scharf|hochwertig|gut|bio|etwas|einige|wenig|viel"
+    r"|gerieben|gehackt|gewürfelt|geschält)\w*$",  # Zubereitung, kein eigenes Produkt (anders als getrocknet)
     re.IGNORECASE,
 )
+# Ganze Zeile im Hinweis ("optional: frisch geriebene Meerrettichwurzel nach Geschmack"): das ist Hinweis
+OPTIONAL_PHRASES = re.compile(r"^\s*optional:?\s*|\s*,?\s*\b(nach Geschmack|nach Belieben)\s*$", re.IGNORECASE)
+
+
+def _split_optional(line: str) -> tuple[str, str]:
+    """ "optional: Meerrettich nach Geschmack" -> ("Meerrettich", "optional, nach Geschmack")."""
+    phrases = [m.group().strip(" ,:") for m in OPTIONAL_PHRASES.finditer(line)]
+    return OPTIONAL_PHRASES.sub("", line).strip(), ", ".join(phrases)
+
+
 DESCRIPTOR_PHRASES = ("eine handvoll", "ein paar", "eine prise", "ein schuss", "ein spritzer")
 
 
@@ -356,7 +367,8 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
             note = ""
         if not food and not new.get("quantity") and note == line:  # "etwas Öl": Parser lässt alles im Hinweis
-            food, note = {"id": None, "name": line}, ""
+            name, note = _split_optional(line)
+            food = {"id": None, "name": name}
         if not food and unit and not unit.get("id"):  # "1 Lorbeerblatt": Parser hält das Lebensmittel für die Einheit
             food, unit = {"id": None, "name": unit["name"]}, None
         if food and not food.get("id"):
