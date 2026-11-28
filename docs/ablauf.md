@@ -71,7 +71,7 @@ Mealie-Token in `.env` (siehe `.env.example`).
 ```sh
 mise run kochbuch -- import "Kochbuch: Pilot" --dry-run       # zeigt, was angelegt würde (inkl. Portionen)
 mise run kochbuch -- import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
-mise run kochbuch -- import "Kochbuch: Pilot" --limit 25      # ein Batch; erneut aufrufen für den nächsten
+mise run kochbuch -- import "Kochbuch: Pilot" --limit 50 --batch 2   # Batch 2 (die ersten 25 sind schon importiert)
 mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
 ```
 
@@ -79,8 +79,8 @@ Was der Import macht (`importer.py`, `mealie.py`):
 
 - KI-Import in Mealie aus den Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild,
   keine Zeitangaben. Abkürzungen im Titel korrigiert („Blt“ -> „BLT“).
-- Tags `Buch: <album>` und `ungeprüft` (plus Bewertung), Notiz „Quelle“ mit Seitenzahl, die
-  Post-it-Notizen.
+- Tags `Buch: <album>` und `ungeprüft` (plus Bewertung, mit `--batch N` auch `Batch N` zum
+  Filtern in Mealie), Notiz „Quelle“ mit Seitenzahl, die Post-it-Notizen.
 - Portionen: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N` (Standard des
   Buchs). Ohne alles bleibt, was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als
   „ohne Portionen“.

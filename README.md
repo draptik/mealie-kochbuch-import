@@ -27,7 +27,7 @@ mise run kochbuch -- analyze "Kochbuch: Pilot"     # Seiten mit dem Bildmodell l
 mise run kochbuch -- group   "Kochbuch: Pilot"     # Rezepte + Fotos zuordnen, Prüfseite review.html
 # review.html prüfen, unscharfe Seiten neu fotografieren, Korrekturen in recipes.csv
 mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --dry-run
-mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --limit 25   # pro Batch wiederholen
+mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --limit 25 --batch 1   # dann --limit 50 --batch 2 …
 # nach jedem Batch: zutaten.html und die neuen Lebensmittel ansehen
 mise run kochbuch -- rollback "Kochbuch: Pilot" --dry-run                 # falls nötig: alles zurück
 ```

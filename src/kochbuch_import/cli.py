@@ -220,6 +220,9 @@ def cmd_import(settings: Settings, args) -> None:
         plans = [p for p in plans if p.recipe_id in wanted]
     if args.limit:
         plans = plans[: args.limit]
+    if args.batch:  # Schlagwort, um einen Batch in Mealie zu filtern; der Rollback entfernt es wie die anderen
+        for plan in plans:
+            plan.tags.append(f"Batch {args.batch}")
     if args.dry_run:
         # Dubletten-Prüfung nur lesend; ohne Mealie-Zugang wird sie übersprungen
         mealie = Mealie(settings.mealie_url, settings.mealie_api_key) if settings.mealie_api_key else None
@@ -399,6 +402,7 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--limit", type=int, help="höchstens so viele Rezepte")
+    p.add_argument("--batch", help="zusätzliches Schlagwort 'Batch <wert>', z. B. --batch 3")
     p.add_argument(
         "--portionen",
         type=float,
