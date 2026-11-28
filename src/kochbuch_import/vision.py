@@ -179,19 +179,24 @@ def _image_part(path: Path, detail: str) -> dict:
     return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}", "detail": detail}}
 
 
-NOUN_PROMPT = """These are German food names from cookbook ingredient lists, as written in the
-recipe (sometimes plural). For each, give the singular and the plural form a German ingredient
-list would use with a count ("1 Minzeblatt", "12 Minzeblätter").
+NOUN_PROMPT = """These are new German food names for a recipe database, each with an ingredient
+line it came from. The app shows the "singular" when the quantity is exactly 1 and the "plural"
+for any other quantity - also after a unit ("1 EL ...", "400 g ...", "4 Scheiben ..."). Choose
+both forms so that every such line reads naturally in German.
 
-Rules:
-- Keep the name otherwise unchanged: same adjectives, spelling, hyphenation, capitalization.
-- Mass nouns and foods normally measured by weight or volume (oils, juices, sauces, syrups,
-  spices, flour, sugar, cheese, minced meat, "Popcorn"): plural = singular.
-- Nouns that only exist in plural in cooking use (e.g. "Chiliflocken", "Cornflakes"): singular =
-  plural.
-- Proper names and brand names stay unchanged.
+Three kinds of foods:
+1. Counted one by one (onions, eggs, pineapple rings, leaves, shrimps, plums, meringues):
+   regular singular and plural ("1 Minzeblatt" / "12 Minzeblätter").
+2. Small pieces always used as a bunch (berries, flakes, noodles, seeds, nuts, peas, crumbs):
+   plural for both ("1 Handvoll Beeren", "1 EL Kokosflocken", "250 g Bandnudeln").
+3. Mass, liquids, or things weighed or sliced (oil, juice, sauce, jam, flour, sugar, meat, ham,
+   tongue, fish by weight, cheese, bread, toast, cake, Zwieback): singular for both
+   ("400 g Zunge", "4 Scheiben Sandwichtoast", "12 Mini-Zwieback").
 
-Names:
+Keep the name otherwise unchanged: same adjectives (inflect them to match), spelling,
+hyphenation, capitalization. Proper names and brand names stay unchanged.
+
+Names with their ingredient line:
 {names}
 """
 
@@ -248,9 +253,9 @@ class Vision:
         )
         return self._ask(prompt, image, "high", "handwritten_notes", NOTES_SCHEMA)
 
-    def noun_forms(self, names: list[str]) -> dict:
-        """Singular und Plural deutscher Lebensmittelnamen (nur Text, kein Bild)."""
-        prompt = NOUN_PROMPT.format(names="\n".join(f"- {n}" for n in names))
+    def noun_forms(self, names: list[tuple[str, str]]) -> dict:
+        """Singular und Plural deutscher Lebensmittelnamen, je mit Rezeptzeile (nur Text, kein Bild)."""
+        prompt = NOUN_PROMPT.format(names="\n".join(f"- {n} (line: {line})" for n, line in names))
         return self._ask(prompt, None, "low", "noun_forms", NOUN_SCHEMA)
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:

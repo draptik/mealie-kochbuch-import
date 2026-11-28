@@ -91,7 +91,7 @@ def test_new_food_gets_singular_and_plural():
 
     mealie = Mealie("http://mealie.invalid", "key")
     mealie._http = httpx.Client(base_url="http://mealie.invalid/api", transport=httpx.MockTransport(handler))
-    mealie.noun_forms = lambda name: {"Minzeblätter": ("Minzeblatt", "Minzeblätter")}.get(name, (name, name))
+    mealie.noun_forms = lambda name, line="": {"Minzeblätter": ("Minzeblatt", "Minzeblätter")}.get(name, (name, name))
     created = mealie.organizer("foods", {"id": None, "name": "Minzeblätter"})
     assert posted == [{"name": "Minzeblatt", "pluralName": "Minzeblätter"}]
     assert mealie.find_organizer("foods", "Minzeblätter")["id"] == created["id"] == "new"

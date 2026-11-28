@@ -113,7 +113,7 @@ class FakeMealie:
 
         return [{"input": line, "ingredient": parse(line)} for line in lines]
 
-    def organizer(self, kind, item):
+    def organizer(self, kind, item, line=""):
         if not item or item.get("id"):
             return item
         if kind == "units":
@@ -670,7 +670,9 @@ def test_each_splits_with_quantity_and_plural_lookup():
         "2 EL Minze und Basilikum": {"quantity": 2, "unit": None, "food": {"id": None, "name": "Minze und Basilikum"}},
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    mint, basil, cucumber, mixed = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    mint, basil, cucumber, mixed_mint, mixed_basil = importer.structured_ingredients(
+        mealie, [{"note": line} for line in parsed]
+    )
     assert (mint["food"]["id"], mint["quantity"], mint["unit"], mint["note"]) == (
         "food-Minze",
         2,
@@ -680,7 +682,9 @@ def test_each_splits_with_quantity_and_plural_lookup():
     assert (basil["food"]["id"], basil["quantity"], basil["unit"]) == ("food-Basilikum", 2, zweige)
     assert basil["note"] == "kleinblättrig"  # ungebeugt, passt zu die Minze und der Basilikum
     assert cucumber["food"]["id"] == "food-Minigurken"
-    assert mixed["food"]["name"] == "Minze und Basilikum"  # ohne "je" ist die Menge nicht teilbar
+    # ohne "je": Menge nur an der ersten Zutat, die ganze Zeile steht in originalText
+    assert (mixed_mint["food"]["id"], mixed_mint["quantity"]) == ("food-Minze", 2)
+    assert (mixed_basil["food"]["id"], mixed_basil["quantity"], mixed_basil["unit"]) == ("food-Basilikum", 0, None)
 
 
 def test_compound_word_taken_for_existing_unit_is_the_food():
@@ -782,3 +786,24 @@ def test_unit_in_food_ranges_lists_and_linked_alias():
     assert (sesame["food"]["name"], salt["food"]["id"]) == ("schwarze Sesamsaat", "food-Salz")
     assert peanuts["food"]["name"] == "geröstete, gesalzene Erdnüsse"  # Beiwörter, keine zwei Zutaten
     assert chili["food"]["id"] == "food-Chiliflocken"  # Tabelle, obwohl der Parser schon verknüpft hatte
+
+
+def test_list_with_quantity_and_compound_unit_word():
+    mealie = FakeMealie(existing_foods=("Kümmel", "Majoran", "Lorbeerblatt", "Olivenöl"))
+    tl, blatt = {"id": "unit-tl", "name": "Teelöffel"}, {"id": "unit-bl", "name": "Blatt", "pluralName": "Blätter"}
+    parsed = {
+        "1 TL Kümmelsaat und getrockneter Majoran": {
+            "quantity": 1,
+            "unit": tl,
+            "food": {"id": None, "name": "Kümmelsaat und getrockneter Majoran"},
+        },
+        "1 Lorbeerblatt": {"quantity": 1, "unit": blatt, "food": {"id": None, "name": "Lorbeer"}},
+        "bestes Olivenöl": {"quantity": 0, "unit": None, "food": {"id": None, "name": "bestes Olivenöl"}},
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    caraway, marjoram, bay, oil = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (caraway["food"]["id"], caraway["quantity"], caraway["unit"]) == ("food-Kümmel", 1, tl)  # Tabelle
+    assert (marjoram["food"]["id"], marjoram["quantity"], marjoram["note"]) == ("food-Majoran", 0, "getrockneter")
+    assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)  # nicht "1 Blatt Lorbeer"
+    assert (oil["food"]["id"], oil["note"]) == ("food-Olivenöl", "bestes")
+    assert mealie.created_foods == []

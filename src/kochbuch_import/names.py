@@ -76,12 +76,12 @@ class NounForms:
     Import (nach Rollback) bekommt dieselben Namen und kostet nichts."""
 
     def __init__(self, ask, cache_file: Path):
-        self._ask, self._file = ask, cache_file  # ask(names) -> {"items": [{input, singular, plural}]}
+        self._ask, self._file = ask, cache_file  # ask([(name, line)]) -> {"items": [{input, singular, plural}]}
         self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
 
-    def __call__(self, name: str) -> tuple[str, str]:
+    def __call__(self, name: str, line: str = "") -> tuple[str, str]:
         if name not in self._cache:
-            answer = self._ask([name])
+            answer = self._ask([(name, line or name)])
             item = next((i for i in answer["items"] if i["input"] == name), None)
             forms = (item["singular"].strip(), item["plural"].strip()) if item else (name, name)
             self._cache[name] = list(forms) if all(forms) else [name, name]

@@ -123,7 +123,7 @@ class Mealie:
         index = self._index(kind)
         return index.get(name.strip().casefold()) or index.get(_squeezed(name))
 
-    def organizer(self, kind: str, item: dict | None) -> dict | None:
+    def organizer(self, kind: str, item: dict | None, line: str = "") -> dict | None:
         """Lebensmittel/Einheit aus dem Parser: vorhandenes nehmen, sonst anlegen (kind: foods|units)."""
         if not item or not (item.get("name") or "").strip():
             return None
@@ -135,7 +135,7 @@ class Mealie:
             return existing
         body = {"name": name}
         if kind == "foods" and self.noun_forms:  # "Minzeblätter" -> Minzeblatt / Minzeblätter
-            singular, plural = self.noun_forms(name)
+            singular, plural = self.noun_forms(name, line)
             existing = self.find_organizer(kind, singular) or self.find_organizer(kind, plural)
             if existing:
                 return existing
