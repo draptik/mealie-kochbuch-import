@@ -97,7 +97,7 @@ Zuordnung komplett; das Rezeptbild wird beim Import aus der Doppelseite ausgesch
 
 ## Vorgehen
 
-### Phase 1: Testlauf `Kochbuch-Test` (läuft)
+### Phase 1: Testlauf `Kochbuch-Test` (abgenommen 28.11.2026)
 
 Ausschnitt des ersten Buchs (46 Fotos, S. 28-73, 22 Rezepte), komplett importiert. Zweck: das
 Verfahren abnehmen, nicht die Rezepte behalten.
@@ -106,7 +106,7 @@ Verfahren abnehmen, nicht die Rezepte behalten.
   ggf. `food_aliases.csv` / `name_fixes.csv`), betroffene Rezepte werden neu importiert.
 - Abgenommen, wenn der Nutzer alle 22 Rezepte ohne weitere Funde durchgesehen hat.
 
-### Phase 2: Testlauf zurückbauen
+### Phase 2: Testlauf zurückbauen (erledigt 28.11.2026)
 
 - `rollback "Kochbuch-Test" --force` (`--force`, weil geprüfte Rezepte das Tag `ungeprüft`
   nicht mehr tragen), danach meldet der Rollback den exakten Ausgangszustand (`baseline.json`).
@@ -115,7 +115,7 @@ Verfahren abnehmen, nicht die Rezepte behalten.
 - Die mit `fix-names` korrigierten Pluralnamen bleiben in Mealie (Nutzerentscheidung), kein
   `fix-names --undo`.
 
-### Phase 2b: Stammdaten in Mealie aufräumen (Nutzerwunsch)
+### Phase 2b: Stammdaten in Mealie aufräumen (erledigt 28.11.2026)
 
 Nach dem Rückbau, vor dem ganzen Buch: Dann sind beim Buch-Import nur echte Neuheiten zu prüfen.
 
@@ -143,6 +143,21 @@ Umfang (mit dem Nutzer abgestimmt, 28.11.2026):
   „2 Esslöffel“) - Nutzer entscheidet, jederzeit umschaltbar.
 - Müll-Einheiten („kleine“, „g slices“, „tablespoon“, „tl“): betroffene Rezepte umhängen bzw.
   korrigieren, dann löschen.
+
+Ergebnis (vorher Backup der Mealie-Instanz, jeder Schritt mit Prüfseite und Freigabe-Datei):
+- `fix-names`: freigegebene Plural-/Namenskorrekturen (`name_fixes.csv`, ca. 2800 Zeilen),
+  Sicherung `data/name-fixes-backup.json`.
+- `merge`: 4 Einheiten (EL -> Esslöffel, TL/tl -> Teelöffel, tablespoon -> Esslöffel) und
+  39 Lebensmittel-Dubletten (`merges.csv`), umgehängte Zeilen in
+  `data/stammdaten/merge-log.json`.
+- `reparse`: 145 alte Rezeptzeilen mit kaputten Lebensmitteln neu zerlegt, nur freigegebene
+  Zeilen, Schnappschuss pro Rezept in `data/stammdaten/reparse-log.json`.
+- Unbenutzte kaputte Einträge gelöscht: 154 Lebensmittel, 5 Müll-Einheiten, vollständig in
+  `data/stammdaten/delete-log.json` (17 davon über die Freigabe hinaus; der Nutzer hat am
+  28.11.2026 entschieden, keins zurückzuholen, saubere Gegenstücke existieren).
+- Stand danach: 158 Rezepte, 3083 Lebensmittel, 45 Einheiten. Offen (später): 79 kaputte
+  Lebensmittel stecken noch in nicht freigegebenen alten Zeilen; 33 brauchbare englische oder
+  ungewöhnliche Einträge sind geblieben.
 
 ### Phase 3: erstes ganzes Buch (ca. 400 Seiten)
 

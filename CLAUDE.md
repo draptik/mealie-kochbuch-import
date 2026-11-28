@@ -57,19 +57,19 @@ Wenn nichts passt: fragen statt raten.
 **Plan** (Details: `docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf `Kochbuch-Test`
 abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 2b Stammdaten (Lebensmittel,
 Einheiten, Plural) aufräumen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
-in Portionen importieren -> Phase 4 weitere Bücher. **Wir sind in Phase 2b.**
+in Portionen importieren -> Phase 4 weitere Bücher. **Phase 2b ist erledigt (28.11.2026),
+wir bereiten Phase 3 vor.** Ergebnis von 2b: `docs/strategie.md`; Mealie danach 158 Rezepte,
+3083 Lebensmittel, 45 Einheiten.
 
 Phase 1 (Testlauf `Kochbuch-Test`) vom Nutzer abgenommen am 28.11.2026, Phase 2 erledigt:
 `rollback --force`, Mealie exakt im Ausgangszustand (158 Rezepte, 363 Tags, 3276 Lebensmittel,
 54 Einheiten). Die `fix-names`-Korrekturen sind geblieben (Nutzerentscheidung), Sicherung in
 `data/name-fixes-backup.json`.
 
-Phase 2b läuft: `review-names` (`stammdaten.py`) liest alle Lebensmittel/Einheiten mit
-Verwendung und Beispielzeilen, das Modell schlägt Korrekturen vor (Antworten gecacht in
-`data/stammdaten/answers/`), Prüfseite `data/stammdaten/review.html`; der Nutzer lädt die
-Freigabe als CSV herunter -> `fix-names --add <csv>`. Konflikte (Name existiert schon),
-kaputte Einträge und gleichnamige Gruppen sind dort nur gelistet: Zusammenführen ist der
-nächste Schritt, erst mit frischem Mealie-Backup.
+Phase-2b-Werkzeuge (bleiben für spätere Bücher): `review-names` (`stammdaten.py`, Vorschläge
+des Sprachmodells, Prüfseite `data/stammdaten/review.html`, Freigabe-CSV -> `fix-names --add`),
+`merge` (`merges.csv`, Mealies merge-Endpunkte, Protokoll vorher), `reparse` (alte Zeilen neu
+zerlegen: Plan -> Prüfseite -> `--apply` mit Freigabe, idempotent).
 
 ### Was fertig ist
 
@@ -168,19 +168,13 @@ Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter
 
 ### Nächste Schritte
 
-1. Phase 1: Nutzer prüft die 22 Testrezepte weiter; Funde an der Ursache beheben (Test dazu),
-   betroffene Rezepte mit `rollback --only` / `import --only` neu.
-2. Phase 2 nach Abnahme: `rollback "Kochbuch-Test" --force`. Die `fix-names`-Korrekturen
-   bleiben (Nutzerentscheidung).
-3. Phase 2b: Stammdaten aufräumen (alle Pluralnamen/Einheiten per Bildmodell prüfen, Nutzer
-   gibt auf Prüfseite frei, `fix-names`). Umfang klären: Übersetzen englischer Namen?
-   Zusammenführen von Dubletten nur als eigener Schritt mit frischem Backup.
-4. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (heute Skript im Scratchpad:
-   fehlendes Lebensmittel, verlorene Alternative, Einheit im Hinweis, mehrere Zutaten im Namen,
-   fehlende Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite
-   filterbar; OpenAI-Guthaben prüfen. Das Buch-Album enthält die Testfotos: `fetch`/`analyze`
-   übernehmen deren Vorschaubilder/Analysen aus anderen Album-Ordnern (`from_other_album`).
-   Ganzes Buch: Album `Kochbuch Schneller Teller` (395 Fotos), `--portionen 2`.
+1. Vorbereitung Phase 3: Zutaten-Prüfung als Befehl ins Tool (bisher Skript: fehlendes
+   Lebensmittel, verlorene Alternative, Einheit im Hinweis, mehrere Zutaten im Namen, fehlende
+   Spanne; dazu zweifelhafte Pluralnamen), automatisch nach jedem Import; Prüfseite filterbar;
+   OpenAI-Guthaben prüfen.
+2. Phase 3: Album `Kochbuch Schneller Teller` (395 Fotos, enthält die Testfotos: `fetch`/`analyze`
+   übernehmen deren Vorschaubilder/Analysen, `from_other_album`), `--portionen 2`, Import in
+   Portionen von ca. 25 Rezepten.
 
 ### Offen / später
 
