@@ -57,7 +57,7 @@ Wenn nichts passt: fragen statt raten.
 **Plan** (Details: `docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf `Kochbuch-Test`
 abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 2b Stammdaten (Lebensmittel,
 Einheiten, Plural) aufräumen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
-in Portionen importieren -> Phase 4 weitere Bücher. **Phase 2b ist erledigt (28.11.2026),
+in Batches importieren -> Phase 4 weitere Bücher. **Phase 2b ist erledigt (28.11.2026),
 wir bereiten Phase 3 vor.** Ergebnis von 2b: `docs/strategie.md`; Mealie danach 158 Rezepte,
 3083 Lebensmittel, 45 Einheiten.
 
@@ -176,7 +176,7 @@ Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter
    OpenAI-Guthaben prüfen.
 2. Phase 3: Album `Kochbuch Schneller Teller` (395 Fotos, enthält die Testfotos: `fetch`/`analyze`
    übernehmen deren Vorschaubilder/Analysen, `from_other_album`), `--portionen 2`, Import in
-   Portionen von ca. 25 Rezepten.
+   Batches von ca. 25 Rezepten.
 
 ### Offen / später
 

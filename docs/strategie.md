@@ -181,7 +181,7 @@ Ablauf:
    Seiten. Unscharfe Seiten neu fotografieren (Neuaufnahme ersetzt die alte an ihrem Platz).
 3. `recipes.csv` korrigieren, Probelauf (`import --dry-run`: Dubletten, Portionen).
    Das ganze Buch rechnet mit 2 Portionen: `--portionen 2`.
-4. Import in Portionen von ca. 25 Rezepten (`--limit`): nach jeder Portion Zutaten-Prüfung und
+4. Import in Batches von ca. 25 Rezepten (`--limit`): nach jedem Batch Zutaten-Prüfung und
    Liste neuer Lebensmittel; Nutzer gibt frei bzw. ergänzt `food_aliases.csv` (Synonyme,
    eigene Sorten) und `name_fixes.csv`, betroffene Rezepte neu. Der Import ist fortsetzbar
    (`imported.json`), Abbrüche kosten nichts doppelt.
