@@ -57,15 +57,19 @@ Wenn nichts passt: fragen statt raten.
 **Plan** (Details: `docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf `Kochbuch-Test`
 abnehmen -> Phase 2 Testlauf komplett zurückrollen -> Phase 2b Stammdaten (Lebensmittel,
 Einheiten, Plural) aufräumen -> Phase 3 erstes ganzes Buch (ca. 400 Seiten)
-in Portionen importieren -> Phase 4 weitere Bücher. **Wir sind in Phase 1**: Die Rezepte in
-Mealie sind Testdaten, nicht das Endergebnis.
+in Portionen importieren -> Phase 4 weitere Bücher. **Wir sind in Phase 2b.**
 
-**Album `Kochbuch-Test` ist komplett in Mealie** (2026-11-28): 20 Rezepte neu, 2 Dubletten
-ergänzt (R006, R012), alle mit Tag `ungeprüft`. Mealie danach: 178 Rezepte, 366 Tags,
-3306 Lebensmittel, 57 Einheiten; Ausgangszustand davor 158/363/3276/54 (`baseline.json`),
-Rollback stellt ihn exakt her. Backup in Mealie wurde vor den ersten Importen angelegt.
-`fix-names` hat 16 Pluralnamen und 6 Einheiten korrigiert (Stammdaten, unabhängig vom
-Rollback; Sicherung in `data/name-fixes-backup.json`).
+Phase 1 (Testlauf `Kochbuch-Test`) vom Nutzer abgenommen am 28.11.2026, Phase 2 erledigt:
+`rollback --force`, Mealie exakt im Ausgangszustand (158 Rezepte, 363 Tags, 3276 Lebensmittel,
+54 Einheiten). Die `fix-names`-Korrekturen sind geblieben (Nutzerentscheidung), Sicherung in
+`data/name-fixes-backup.json`.
+
+Phase 2b läuft: `review-names` (`stammdaten.py`) liest alle Lebensmittel/Einheiten mit
+Verwendung und Beispielzeilen, das Modell schlägt Korrekturen vor (Antworten gecacht in
+`data/stammdaten/answers/`), Prüfseite `data/stammdaten/review.html`; der Nutzer lädt die
+Freigabe als CSV herunter -> `fix-names --add <csv>`. Konflikte (Name existiert schon),
+kaputte Einträge und gleichnamige Gruppen sind dort nur gelistet: Zusammenführen ist der
+nächste Schritt, erst mit frischem Mealie-Backup.
 
 ### Was fertig ist
 
