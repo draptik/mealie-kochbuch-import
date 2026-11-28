@@ -158,7 +158,8 @@ Vorbereitung, weil die Menge die Handprüfung jedes Details nicht mehr zulässt:
 Ablauf:
 
 1. Album in Immich: **`Kochbuch Schneller Teller`** (395 Fotos am 28.11.2026), enthält die Fotos
-   von `Kochbuch-Test`. Datenordner `data/kochbuch-schneller-teller/`.
+   von `Kochbuch-Test`. Datenordner `data/kochbuch-schneller-teller/`. Jedes Rezept bekommt das
+   Schlagwort `Buch: Kochbuch Schneller Teller` (Präfix + Albumname, vom Nutzer bestätigt).
    `fetch`/`analyze` übernehmen Vorschaubilder und Analysen derselben Fotos aus
    `data/kochbuch-test/` (kostenlos).
 2. `fetch` / `analyze` / `group`, Prüfseite: Seitenzahlen, Lücken, Foto-Zuordnung, unscharfe
