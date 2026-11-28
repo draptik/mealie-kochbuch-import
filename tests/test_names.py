@@ -97,3 +97,21 @@ def test_new_food_gets_singular_and_plural():
     assert mealie.find_organizer("foods", "Minzeblätter")["id"] == created["id"] == "new"
     assert mealie.organizer("foods", {"id": None, "name": "Salatblätter"})["id"] == "f1"  # Plural vorhanden
     assert len(posted) == 1
+
+
+def test_spelling_change_is_rejected(tmp_path):
+    answers = iter([("Minzeblatt", "Minzblätter"), ("Minzblatt", "Minzblätter")])
+
+    def ask(batch):
+        singular, plural = next(answers)
+        return {"items": [{"input": "Minzblätter", "singular": singular, "plural": plural}]}
+
+    assert names.NounForms(ask, tmp_path / "f.json")("Minzblätter") == ("Minzblatt", "Minzblätter")
+    for name, form, same in [
+        ("Salatblätter", "Salatblatt", True),
+        ("Ananasringe", "Ananasring", True),
+        ("Zwetschgen", "Zwetschge", True),
+        ("Minzblätter", "Minzeblatt", False),
+        ("Wiener Boden", "Wiener Böden", True),
+    ]:
+        assert names.same_spelling(name, form) is same, (name, form)

@@ -71,6 +71,17 @@ def undo(mealie: Mealie, backup_file: Path, dry_run: bool) -> list[str]:
     return log
 
 
+UMLAUTS = str.maketrans("äöüÄÖÜ", "aouAOU")
+
+
+def same_spelling(name: str, form: str) -> bool:
+    """Gleiche Schreibweise bis auf Endung und Umlaut ("Salatblätter"/"Salatblatt" ja,
+    "Minzblätter"/"Minzeblatt" nein): höchstens die letzten 3 Zeichen dürfen abweichen."""
+    a, b = name.casefold().translate(UMLAUTS), form.casefold().translate(UMLAUTS)
+    common = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    return common >= max(len(a), len(b)) - 3
+
+
 class NounForms:
     """Singular/Plural neuer Lebensmittel vom Sprachmodell, gemerkt in einer Datei: ein erneuter
     Import (nach Rollback) bekommt dieselben Namen und kostet nichts."""
@@ -81,10 +92,15 @@ class NounForms:
 
     def __call__(self, name: str, line: str = "") -> tuple[str, str]:
         if name not in self._cache:
-            answer = self._ask([(name, line or name)])
-            item = next((i for i in answer["items"] if i["input"] == name), None)
-            forms = (item["singular"].strip(), item["plural"].strip()) if item else (name, name)
-            self._cache[name] = list(forms) if all(forms) else [name, name]
+            forms = None
+            for _ in range(2):  # einmal nachfragen, wenn das Modell die Schreibweise ändert
+                answer = self._ask([(name, line or name)])
+                item = next((i for i in answer["items"] if i["input"] == name), None)
+                candidate = (item["singular"].strip(), item["plural"].strip()) if item else None
+                if candidate and all(same_spelling(name, form) for form in candidate):
+                    forms = candidate
+                    break
+            self._cache[name] = list(forms or (name, name))
             self._file.parent.mkdir(parents=True, exist_ok=True)
             self._file.write_text(json.dumps(self._cache, indent=1, ensure_ascii=False, sort_keys=True))
         singular, plural = self._cache[name]
