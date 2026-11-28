@@ -53,7 +53,47 @@ figure.photo img { outline:3px solid var(--ok); }
 .notes { background:#fff8b0; color:#3a3000; border-radius:6px; padding:6px 10px; margin:6px 0 0;
          list-style:none; }
 .grid { display:flex; gap:8px; flex-wrap:wrap; }
+.filters { position:sticky; top:0; z-index:1; background:var(--bg); padding:8px 0; display:flex;
+           gap:6px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--card); }
+.filters label { background:var(--card); border-radius:14px; padding:3px 10px; cursor:pointer; }
+.filters input[type=search] { flex:1; min-width:160px; padding:4px 8px; border-radius:8px;
+           border:1px solid var(--muted); background:var(--bg); color:var(--fg); }
+#lightbox { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; align-items:center;
+            justify-content:center; cursor:zoom-out; z-index:2; }
+#lightbox img { max-width:96vw; max-height:96vh; }
 @media (max-width:640px) { .card { grid-template-columns:1fr; } figure img { height:160px; } }
+"""
+
+# Filter (zu prüfen, ohne Foto, mit Notizen, Titelsuche) und große Ansicht der Bilder
+SCRIPT = """
+const boxes = [...document.querySelectorAll('.filters input[type=checkbox]')];
+const search = document.querySelector('.filters input[type=search]');
+function update() {
+  const want = boxes.filter(b => b.checked).map(b => b.value);
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('.card').forEach(c => {
+    const ok = want.every(w => c.dataset[w] === '1') && (!q || c.textContent.toLowerCase().includes(q));
+    c.hidden = !ok; shown += ok;
+  });
+  document.getElementById('shown').textContent = shown;
+}
+boxes.concat(search).forEach(i => i.addEventListener('input', update));
+document.addEventListener('click', e => {
+  const a = e.target.closest('figure a');
+  const box = document.getElementById('lightbox');
+  if (box) { box.remove(); e.preventDefault(); return; }
+  if (!a || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  const div = document.createElement('div');
+  div.id = 'lightbox';
+  div.innerHTML = '<img alt="">';
+  div.firstChild.src = a.href;
+  document.body.append(div);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('lightbox')?.remove();
+});
 """
 
 
@@ -85,7 +125,7 @@ def _ranges(numbers: list[int]) -> str:
 def _crop_figure(crop: str, page: Page) -> str:
     caption = f"Zuschnitt aus {page.label}"
     return (
-        f'<figure class="photo"><a href="{html.escape(page.preview)}" target="_blank">'
+        f'<figure class="photo"><a href="{html.escape(crop)}" target="_blank">'
         f'<img loading="lazy" src="{html.escape(crop)}" alt="{caption}"></a>'
         f"<figcaption>{html.escape(caption)}</figcaption></figure>"
     )
@@ -113,6 +153,13 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
             f"<b>{_ranges(result.missing_page_numbers) or 'keine'}</b></p>"
         ),
         "<h2>Rezepte</h2>",
+        (
+            "<div class='filters'><label><input type=checkbox value=check> nur zu prüfen</label>"
+            "<label><input type=checkbox value=nophoto> ohne Foto</label>"
+            "<label><input type=checkbox value=notes> mit Notizen</label>"
+            "<input type=search placeholder='Titel, ID, Seite …'>"
+            f"<span class='summary'><span id=shown>{len(recipes)}</span> angezeigt</span></div>"
+        ),
     ]
     for r in recipes:
         figures = [_figure(pages[label]) for label in r.text_pages]
@@ -133,7 +180,8 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
             f" · Foto per {PHOTO_METHODS.get(r.photo_method, r.photo_method)}" if r.photo_method else " · kein Foto"
         )
         parts.append(
-            f"<div class='card {r.status}'><div class='meta'><span class='id'>{r.id}</span><br>"
+            f"<div class='card {r.status}' data-check='{int(r.status == 'check')}' "
+            f"data-nophoto='{int(r.photo_page is None)}' data-notes='{int(bool(r.notes))}'><div class='meta'><span class='id'>{r.id}</span><br>"
             f"<b>{html.escape(r.title)}</b><br>{page}{method}"
             f"{f'<ul class=reasons>{reasons}</ul>' if reasons else ''}"
             f"{f'<ul class=notes>{notes}</ul>' if notes else ''}</div>"
@@ -161,7 +209,7 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         {k: f"gleiche Seite wie {v}" for k, v in result.duplicates.items()},
     )
     section("Keine Rezeptseiten", result.other_pages)
-    parts.append("</body></html>")
+    parts.append(f"<script>{SCRIPT}</script></body></html>")
     target.write_text("\n".join(parts))
 
 
