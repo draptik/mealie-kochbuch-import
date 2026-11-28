@@ -392,7 +392,15 @@ def load_food_aliases(path: Path = FOOD_ALIASES_FILE) -> dict[str, tuple[str, st
     """food_aliases.csv: Name aus dem Parser -> (vorhandenes Lebensmittel, Hinweis), z. B.
     "Gruyère-Käse" -> Gruyère, "süßer Senf" -> Senf + "süßer"."""
     with path.open(newline="", encoding="utf-8") as f:
-        return {row["name"].strip().casefold(): (row["food"].strip(), row["note"].strip()) for row in csv.DictReader(f)}
+        aliases = {
+            row["name"].strip().casefold(): (row["food"].strip(), row["note"].strip()) for row in csv.DictReader(f)
+        }
+    # Der Parser schreibt mal ohne Bindestrich ("Zupfsalatmischung"), mal im Plural ("Lammstielkoteletts");
+    # ausdrückliche Zeilen gehen vor
+    for key, value in list(aliases.items()):
+        for variant in (key.replace("-", ""), key + "s", key + "e", key + "n", key + "en"):
+            aliases.setdefault(variant, value)
+    return aliases
 
 
 def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[dict | None, str]:
@@ -517,12 +525,13 @@ def _compound_with_unit(unit: dict, line: str) -> str | None:
 
 
 def _unit_in_food(unit: dict | None, food: dict | None) -> bool:
-    """Endet der Lebensmittelname auf die Einheit ("Knoblauchzehe"/Zehe, "Salatblätter"/Blatt)?"""
+    """Endet der Lebensmittelname auf die Einheit ("Knoblauchzehe"/Zehe, "Salatblätter"/Blatt) oder
+    ist er die Einheit ("Knoblauchzehe"/Knoblauchzehe - der Parser hat das Wort doppelt vergeben)?"""
     if not unit or not food:
         return False
     name = (food.get("name") or "").strip().casefold()
     words = {(unit.get(k) or "").casefold() for k in ("name", "pluralName")} - {""}
-    return any(len(w) >= 3 and name.endswith(w) and name != w for w in words)
+    return any(len(w) >= 3 and name.endswith(w) for w in words)
 
 
 def _unit_in_line(unit: dict, line: str) -> bool:

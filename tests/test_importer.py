@@ -963,3 +963,35 @@ def test_ligature_and_partial_alternative_replaced():
     (row,) = importer.structured_ingredients(mealie, [{"note": line}])
     assert row["originalText"] == clean
     assert row["note"] == "kleine, oder 4–6 große Tacofladen, 8–10"
+
+
+def test_unit_equal_to_food_and_alias_variants(tmp_path):
+    mealie = FakeMealie(existing_foods=("Knoblauchzehe", "Zupfsalat", "Lammkotelett"))
+    parsed = {
+        "½ Knoblauchzehe": {
+            "quantity": 0.5,
+            "unit": {"id": None, "name": "Knoblauchzehe"},
+            "food": {"id": "food-Knoblauchzehe", "name": "Knoblauchzehe"},
+        },
+        "20 g bunte Zupfsalatmischung": {
+            "quantity": 20,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "bunte Zupfsalatmischung"},
+        },
+        "6 Lammstielkoteletts": {"quantity": 6, "unit": None, "food": {"id": None, "name": "Lammstielkoteletts"}},
+    }
+    aliases = tmp_path / "aliases.csv"
+    aliases.write_text(
+        "name,food,note\nbunte Zupfsalat-mischung,Zupfsalat,bunt\nLammstielkotelett,Lammkotelett,Stiel\n"
+    )
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
+    original = importer.FOOD_ALIASES_FILE
+    importer.load_food_aliases.__defaults__ = (aliases,)
+    try:
+        garlic, salad, lamb = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    finally:
+        importer.load_food_aliases.__defaults__ = (original,)
+    assert (garlic["food"]["id"], garlic["unit"]) == ("food-Knoblauchzehe", None)
+    assert (salad["food"]["id"], salad["note"]) == ("food-Zupfsalat", "bunt")
+    assert (lamb["food"]["id"], lamb["note"]) == ("food-Lammkotelett", "Stiel")
+    assert mealie.created_units == [] and mealie.created_foods == []
