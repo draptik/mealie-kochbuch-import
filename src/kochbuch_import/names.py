@@ -22,6 +22,17 @@ def load_fixes(path: Path = FIXES_FILE) -> list[dict]:
         return [{k: v.strip() for k, v in row.items()} for row in csv.DictReader(f)]
 
 
+def add_fixes(source: Path, target: Path = FIXES_FILE) -> int:
+    """Freigegebene Zeilen (gleiches Format) an name_fixes.csv anhängen, ohne Doppelte."""
+    existing = load_fixes(target)
+    known = {(f["kind"], f["name"], f["field"]) for f in existing}
+    new = [f for f in load_fixes(source) if (f["kind"], f["name"], f["field"]) not in known]
+    with target.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["kind", "name", "field", "value"], lineterminator="\n")
+        writer.writerows(new)
+    return len(new)
+
+
 def _find(items: list[dict], name: str) -> dict | None:
     return next((i for i in items if (i.get("name") or "").strip().casefold() == name.casefold()), None)
 

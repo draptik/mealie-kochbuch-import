@@ -222,6 +222,80 @@ NOUN_SCHEMA = {
 }
 
 
+REVIEW_PROMPT = {
+    "foods": """You review the food list of a German recipe database (Mealie). Each entry has an
+id, the name, the plural name and up to two example ingredient lines from recipes using it.
+
+The app shows "name" when the quantity is 1 or less and "plural" for any larger quantity - also
+after a unit ("1 EL ...", "250 g ...", "4 Scheiben ..."). Both must read naturally in German:
+A. Counted without a unit ("2 Zwiebeln", "1 Lachsfiletschnitte"): regular singular and plural.
+B. Countable things given with a unit or weight ("250 g Zwetschgen", "1 EL Pinienkerne",
+   "1 Schälchen Blaubeeren"), and small pieces used as a bunch (berries, flakes, noodles, seeds,
+   nuts): plural form for both.
+C. Mass, liquids, and food weighed or sliced from one piece (oil, juice, sauce, jam, flour,
+   sugar, yogurt, meat, ham, cheese, bread, cake): singular form for both.
+Use the example lines when there are any; otherwise decide by how the food is typically used.
+
+Also:
+- Translate generic English names into German ("balsamic glaze" -> "Balsamico-Creme"). Keep
+  proper names, brand names, protected designations and foreign terms common in German cooking
+  unchanged (Worcestershire-Sauce, Aceto Balsamico di Modena, Sambal Oelek, Sriracha, Pul biber,
+  Miso, Tahini, Gin, Popcorn, Tofu, Wasabi ...).
+- Do not change anything else: no spelling corrections, no capitalization changes, no shorter or
+  more general names.
+- If an entry is not a single food (contains a unit or quantity like "EL", "TL", "Msp.", several
+  foods, or a preparation note), do not fix it; set "problem" to a short German reason.
+
+Return ONLY entries that need a change or have a problem. For each: id, name (new or unchanged),
+plural_name, translated (true if translated), problem (null if none), reason (short, German).
+
+Entries:
+{entries}
+""",
+    "units": """You review the unit list of a German recipe database (Mealie). Each entry has an
+id, the name, the plural name and up to two example ingredient lines.
+
+The app shows "name" when the quantity is 1 or less and "plural" for any larger quantity
+("1 Zweig" / "2 Zweige", "1 Scheibe" / "3 Scheiben", "1 Glas" / "2 Gläser", "1 Prise" /
+"2 Prisen"). Units with the same form in both ("Stück", "Bund", "Gramm", "Esslöffel") keep it.
+Abbreviations ("EL", "TL", "g", "ml", "Msp") stay as they are.
+- Translate generic English unit names into German ("tablespoon" -> "Esslöffel").
+- If an entry is not a unit (an adjective like "kleine", a food, a mixture like "g slices"),
+  set "problem" to a short German reason and do not fix it.
+
+Return ONLY entries that need a change or have a problem. For each: id, name (new or unchanged),
+plural_name, translated (true if translated), problem (null if none), reason (short, German).
+
+Entries:
+{entries}
+""",
+}
+
+REVIEW_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["items"],
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["id", "name", "plural_name", "translated", "problem", "reason"],
+                "properties": {
+                    "id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "plural_name": {"type": "string"},
+                    "translated": {"type": "boolean"},
+                    "problem": {"type": ["string", "null"]},
+                    "reason": {"type": "string"},
+                },
+            },
+        }
+    },
+}
+
+
 class Vision:
     def __init__(self, model: str):
         self._client = OpenAI()
@@ -257,6 +331,11 @@ class Vision:
         """Singular und Plural deutscher Lebensmittelnamen, je mit Rezeptzeile (nur Text, kein Bild)."""
         prompt = NOUN_PROMPT.format(names="\n".join(f"- {n} (line: {line})" for n, line in names))
         return self._ask(prompt, None, "low", "noun_forms", NOUN_SCHEMA)
+
+    def review_names(self, kind: str, entries: list[dict]) -> dict:
+        """Korrekturvorschläge für Lebensmittel bzw. Einheiten (nur Text)."""
+        prompt = REVIEW_PROMPT[kind].format(entries=json.dumps(entries, ensure_ascii=False, indent=0))
+        return self._ask(prompt, None, "low", f"review_{kind}", REVIEW_SCHEMA)
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:
         lines = [

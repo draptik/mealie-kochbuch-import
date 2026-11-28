@@ -8,7 +8,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import crop, group, importer, names, review
+from . import crop, group, importer, names, review, stammdaten
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -271,8 +271,41 @@ def cmd_rollback(settings: Settings, args) -> None:
         print("(Probelauf, nichts gelöscht)")
 
 
+def cmd_review_names(settings: Settings, args) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    folder = settings.data_dir / "stammdaten"
+    folder.mkdir(parents=True, exist_ok=True)
+    print("Lese Lebensmittel, Einheiten und alle Rezepte ...")
+    inv = stammdaten.inventory(mealie)
+    (folder / "inventory.json").write_text(json.dumps(inv, indent=1, ensure_ascii=False))
+    vision = Vision(settings.openai_model)
+    proposals, groups = {}, {}
+    for kind in ("foods", "units"):
+        print(f"Prüfe {len(inv[kind])} {'Lebensmittel' if kind == 'foods' else 'Einheiten'} ...")
+        found = stammdaten.propose(inv[kind], kind, vision.review_names, folder / "answers")
+        trimmed = {t["id"]: t for t in stammdaten.trims(inv[kind])}
+        proposals[kind] = [p for p in found if p["id"] not in trimmed] + list(trimmed.values())
+        groups[kind] = stammdaten.duplicates(inv[kind])
+    (folder / "proposals.json").write_text(json.dumps(proposals, indent=1, ensure_ascii=False))
+    stammdaten.write_review(proposals, groups, folder / "review.html")
+    usage = {"input_tokens": 0, "output_tokens": 0}
+    for f in (folder / "answers").glob("*.json"):
+        for key, value in json.loads(f.read_text()).get("_usage", {}).items():
+            usage[key] += value
+    for kind in ("foods", "units"):
+        counts = {}
+        for p in proposals[kind]:
+            counts[p["category"]] = counts.get(p["category"], 0) + 1
+        print(f"{kind}: {counts}, gleichnamige Gruppen: {len(groups[kind])}")
+    print(f"Kosten gesamt: {_cost(usage)}")
+    print(f"Prüfseite: {folder / 'review.html'}")
+
+
 def cmd_fix_names(settings: Settings, args) -> None:
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    if args.add:
+        added = names.add_fixes(Path(args.add))
+        print(f"{added} neue Zeilen in name_fixes.csv übernommen")
     backup = settings.data_dir / "name-fixes-backup.json"
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     log = (names.undo if args.undo else names.apply)(mealie, backup, args.dry_run)
@@ -321,6 +354,8 @@ def main() -> None:
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was geändert würde")
     p.add_argument("--undo", action="store_true", help="gesicherte alte Werte wiederherstellen")
+    p.add_argument("--add", help="freigegebene Zeilen (CSV von der Stammdaten-Prüfseite) erst übernehmen")
+    sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")
     args = parser.parse_args()
     settings = load_settings()
     commands = {
@@ -332,5 +367,6 @@ def main() -> None:
         "import": cmd_import,
         "rollback": cmd_rollback,
         "fix-names": cmd_fix_names,
+        "review-names": cmd_review_names,
     }
     commands[args.command](settings, args)

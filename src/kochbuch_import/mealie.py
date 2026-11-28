@@ -97,6 +97,12 @@ class Mealie:
             self._organizers[kind] = index
         return self._organizers[kind]
 
+    def all_recipes(self) -> list[dict]:
+        """Alle Rezepte (Kurzform mit slug)."""
+        response = self._http.get("/recipes", params={"perPage": -1})
+        response.raise_for_status()
+        return response.json()["items"]
+
     def organizers(self, kind: str) -> list[dict]:
         """Alle Lebensmittel bzw. Einheiten (kind: foods|units), frisch geladen."""
         response = self._http.get(f"/{kind}", params={"perPage": -1})
