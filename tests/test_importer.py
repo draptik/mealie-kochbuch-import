@@ -929,3 +929,14 @@ def test_batch2_alternatives_explanations_adjectives_and_parts():
     assert (zest["food"]["id"], zest["unit"], zest["note"]) == ("food-Zitrone", cm, "unbehandelten, Schale")
     assert (feta["food"]["id"], feta["note"]) == ("food-Feta", "eingelegt")
     assert mealie.created_foods == []
+
+
+def test_approved_new_unit_is_created_from_food_name():
+    mealie = FakeMealie(existing_foods=("Schnittlauch",))
+    parsed = {
+        "einige Halme Schnittlauch": {"quantity": 0, "unit": None, "food": {"id": None, "name": "Halme Schnittlauch"}}
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    (row,) = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (row["food"]["id"], row["unit"]["name"], row["note"]) == ("food-Schnittlauch", "Halm", "einige")
+    assert mealie.created_units == [{"id": "unit-Halm", "name": "Halm"}] and mealie.created_foods == []

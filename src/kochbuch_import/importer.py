@@ -298,10 +298,21 @@ def _part_of(name: str) -> tuple[str, str]:
     return (found.group(2), found.group(0)[: found.start(2)].split()[0]) if found else (name, "")
 
 
+# Vom Nutzer freigegebene Einheiten, die der Import bei Bedarf anlegt (Singular -> Plural; der
+# Plural kommt per name_fixes.csv dazu): "einige Halme Schnittlauch" -> Einheit Halm
+NEW_UNITS = {"Halm": "Halme"}
+
+
 def _unit_word_in_name(name: str, mealie: Mealie) -> tuple[str, dict | None]:
-    """ "Zweige Dill" -> ("Dill", Einheit Zweig), wenn das erste Wort eine vorhandene Einheit ist."""
+    """ "Zweige Dill" -> ("Dill", Einheit Zweig), wenn das erste Wort eine vorhandene oder
+    freigegebene Einheit ist."""
     words = name.split()
-    unit = mealie.find_organizer("units", words[0]) if len(words) > 1 else None
+    if len(words) < 2:
+        return name, None
+    unit = mealie.find_organizer("units", words[0])
+    for singular, plural in NEW_UNITS.items():
+        if not unit and words[0] in (singular, plural):
+            unit = {"id": None, "name": singular}
     return (" ".join(words[1:]), unit) if unit else (name, None)
 
 
