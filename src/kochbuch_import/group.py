@@ -12,6 +12,7 @@ keine gedruckte Seitenzahl. Verwendete Hinweise, der stärkste zuerst:
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
+from itertools import pairwise
 
 from .vision import Vision
 
@@ -99,6 +100,17 @@ def verdict_tag(notes: list[dict]) -> str | None:
 
 def _title_ratio(a: str, b: str) -> float:
     return SequenceMatcher(None, a.casefold(), b.casefold()).ratio()
+
+
+def _drop_bursts(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
+    """Zwei Aufnahmen gleichen Typs in derselben Sekunde = Doppelauslösung (bildgleich); die
+    zweite bleibt. Fängt auch Gerichtsfotos ab, die keine Seitenzahl haben, und Seiten, bei
+    denen das Modell die Seitenzahl einmal falsch liest."""
+    duplicates = {}
+    for prev, page in pairwise(pages):
+        if prev.type == page.type and prev.taken_at[:19] == page.taken_at[:19]:
+            duplicates[prev.label] = page.label
+    return [p for p in pages if p.label not in duplicates], duplicates
 
 
 def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
@@ -298,7 +310,9 @@ def _flag_illegible(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
 
 
 def build(pages: list[Page], vision: Vision, images: dict) -> Result:
+    pages, bursts = _drop_bursts(pages)
     pages, duplicates = _drop_duplicates(pages)
+    duplicates = {**bursts, **duplicates}
     seen_numbers = {p.number for p in pages if p.number is not None}
     recipes = _build_recipes(pages)
     orphans = _attach_continuations(pages, recipes)

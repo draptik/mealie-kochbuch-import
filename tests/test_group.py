@@ -50,7 +50,10 @@ RAW = [
 
 
 def build(raw=RAW):
-    pages = [group.Page(f"P{i + 1:03d}", f"id{i}", "t", f"previews/id{i}.jpg", a) for i, a in enumerate(raw)]
+    pages = [
+        group.Page(f"P{i + 1:03d}", f"id{i}", f"2026-01-01T00:{i:02d}:00.000Z", f"previews/id{i}.jpg", a)
+        for i, a in enumerate(raw)
+    ]
     vision = FakeVision()
     result = group.build(pages, vision, {p.label: Path(p.preview) for p in pages})
     return pages, vision, result
@@ -288,3 +291,19 @@ def test_retake_without_readable_page_number_matches_by_title():
     assert result.duplicates["P003"] == "P012"
     soup = next(r for r in result.recipes if r.title == "Linsensuppe")
     assert soup.photo_page == "P002" and soup.status == "ok"
+
+
+def test_burst_shots_count_once():
+    raw = list(RAW)
+    raw.insert(2, analysis("dish_photo", None))  # P003: Doppelauslösung von P002 (Linsensuppe)
+    raw.insert(4, analysis("recipe", 43, ["Linsensuppe"], ["Linsen"]))  # P005: Seitenzahl falsch gelesen
+    pages = [
+        group.Page(f"P{i + 1:03d}", f"id{i}", f"2026-01-01T00:{i:02d}:00.000Z", f"p{i}.jpg", a)
+        for i, a in enumerate(raw)
+    ]
+    pages[2].taken_at = pages[1].taken_at[:19] + ".500Z"
+    pages[4].taken_at = pages[3].taken_at
+    result = group.build(pages, FakeVision(), {p.label: Path(p.preview) for p in pages})
+    assert [r.title for r in result.recipes].count("Linsensuppe") == 1
+    assert result.duplicates["P002"] == "P003" and result.duplicates["P004"] == "P005"
+    assert not result.unassigned_photos or all(u["page"] != "P002" for u in result.unassigned_photos)
