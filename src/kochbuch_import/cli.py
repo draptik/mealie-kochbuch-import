@@ -1,4 +1,6 @@
-"""kochbuch albums | fetch | analyze | group | run | import | rollback | fix-names  - siehe README.md."""
+"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | fix-names | review-names | merge | reparse
+
+Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
 import argparse
 import hashlib
