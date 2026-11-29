@@ -410,6 +410,20 @@ def test_normal_case():
     assert importer.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
     assert importer.normal_case("BLT") == "BLT"
     assert importer.normal_case("Lauch-Miso-Spaghetti") == "Lauch-Miso-Spaghetti"
+    assert importer.normal_case("MISO-RAMEN") == "Miso-Ramen"
+    assert importer.normal_case("T-BONE-STEAK mit Avocado und Wasabi") == "T-Bone-Steak mit Avocado und Wasabi"
+    assert (
+        importer.normal_case("CHICKENBURGER mit Mandarinen-Mayonnaise und Wasabi-Ketchup")
+        == "Chickenburger mit Mandarinen-Mayonnaise und Wasabi-Ketchup"
+    )
+    assert importer.normal_case("TAMAGOYAKI (Rührei-Rolle)") == "Tamagoyaki (Rührei-Rolle)"
+    assert importer.normal_case("YAKIMESHI „GARNELE“") == "Yakimeshi „Garnele“"
+    assert importer.normal_case("MIXED PICKLES „Japanese Style“") == "Mixed Pickles „Japanese Style“"
+    assert importer.normal_case("SHISHITO- UND SHIITAKE-TERIYAKI") == "Shishito- und Shiitake-Teriyaki"
+    assert importer.normal_case("PILZE IN PONZU-SHOYU-BUTTER") == "Pilze in Ponzu-Shoyu-Butter"
+    assert importer.normal_case("GYOZA, TRADITIONELL") == "Gyoza, traditionell"
+    assert importer.normal_case("SOJA-EI-BENTO") == "Soja-Ei-Bento"
+    assert importer.normal_case("ZARU SOBA") == "Zaru Soba"
 
 
 def test_fuzzy_food_match_is_rejected():
@@ -578,6 +592,9 @@ def test_title_case_fixed_only_when_spelling_matches(tmp_path):
     mealie.recipes["x"] = {"name": "Zopfbrotstulle", "tags": [], "notes": []}
     importer._fix_title_case(mealie, "x", "ZopfbrotsTULLE", state, "R019", state_file)  # Lesefehler: KI-Name bleibt
     assert mealie.recipes["x"]["name"] == "Zopfbrotstulle"
+    mealie.recipes["ramen"] = {"name": "Miso-ramen (rührei-rolle) „garnele“", "tags": [], "notes": []}
+    importer._fix_title_case(mealie, "ramen", "MISO-RAMEN (RÜHREI-ROLLE) „GARNELE“", state, "R004", state_file)
+    assert mealie.recipes["ramen"]["name"] == "Miso-Ramen (Rührei-Rolle) „Garnele“"
 
 
 def test_parser_quirks_are_repaired():
@@ -1332,3 +1349,20 @@ def test_young_is_descriptor_but_young_cheese_is_a_variety():
     carrots, cheese = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (carrots["food"]["name"], carrots["note"]) == ("Möhre", "junge")
     assert (cheese["food"]["name"], cheese["note"]) == ("junger Gouda", "")
+
+
+def test_book_spellings_of_units_are_not_part_of_the_food():
+    pack = {"name": "Packung", "pluralName": "Packungen", "abbreviation": "Pck"}
+    drop = {"name": "Tropfen", "pluralName": "Tropfen", "abbreviation": ""}
+    assert importer._food_text("1 Pk. Gyoza-Teigblätter (TK, siehe Tipp)", {"unit": pack}) == "Gyoza-Teigblätter"
+    assert importer._drop_unit_word("Pk. Gyoza-Teigblätter", pack) == "Gyoza-Teigblätter"
+    assert importer._drop_unit_word("Tröpfchen Reisessig", drop) == "Reisessig"
+    assert importer._drop_unit_word("Pk. Gyoza-Teigblätter", drop) == "Pk. Gyoza-Teigblätter"
+    pck = {"name": "Pck", "pluralName": "Pck", "abbreviation": ""}  # so heißt die Einheit in Mealie
+    assert importer._food_text("1 Pk. Gyoza-Teigblätter", {"unit": pck}) == "Gyoza-Teigblätter"
+
+
+def test_alias_note_with_alternative_is_kept_whole():
+    assert importer._with_alias_note("oder Reisessig", "oder Weißweinessig") == "oder Reisessig"
+    assert importer._with_alias_note("oder rote", "oder rote Miso-Paste, 80–100") == "oder rote, 80–100"
+    assert importer._with_alias_note("mild", "hell") == "mild, hell"  # ohne Alternative wie bisher

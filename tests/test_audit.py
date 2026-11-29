@@ -82,3 +82,9 @@ def test_approved_alias_is_no_lost_text():
     assert audit.line_problems(line, rows) == ["Text verloren"]
     names = audit._alias_names({"balsamessig": ("Balsamicoessig", "")})
     assert audit.line_problems(line, rows, names) == []
+
+
+def test_book_spelling_of_unit_is_no_lost_text():
+    line = "1 Tröpfchen Reis- oder Weißweinessig"
+    rows = [_row(line, "Weißweinessig", 1, "Tropfen", note="oder Reisessig")]
+    assert audit.line_problems(line, rows) == []

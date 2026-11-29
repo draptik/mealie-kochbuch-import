@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from .importer import load_food_aliases
+from .importer import load_food_aliases, unit_words
 from .mealie import Mealie
 from .names import same_spelling
 from .reparse import MIN_COVERAGE, coverage, show
@@ -57,6 +57,7 @@ def line_problems(line: str, rows: list[dict], alias_names: dict[str, list[str]]
         problems.append("kein Lebensmittel")
     shown = [show(row) for row in rows]
     shown += [n for food in foods for n in alias_names.get((food.get("name") or "").strip().casefold(), [])]
+    shown += [w for row in rows for w in unit_words(row.get("unit"))]  # "Tröpfchen" ist Einheit Tropfen
     if coverage(line, shown) < MIN_COVERAGE:
         problems.append("Text verloren")
     if ALTERNATIVE.search(line) and not ALTERNATIVE.search(notes) and len(rows) == 1:

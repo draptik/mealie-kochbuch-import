@@ -35,11 +35,39 @@ class Plan:
     servings_source: str = ""  # recipes.csv | Seite | Buch-Standard | "" (nicht gesetzt)
 
 
+# kleine Wörter in Großbuchstaben-Titeln ("SHISHITO- UND SHIITAKE-TERIYAKI"), sonst Kürzel wie BLT
+SMALL_TITLE_WORDS = {"und", "oder", "mit", "in", "im", "vom", "von", "auf", "aus", "der", "die", "das", "à"}
+
+
+def _capitalize(part: str) -> str:
+    """ "(RÜHREI" -> "(Rührei", "„GARNELE“" -> "„Garnele“": erster Buchstabe groß, Satzzeichen davor bleiben."""
+    lower = part.lower()
+    for i, char in enumerate(lower):
+        if char.isalpha():
+            return lower[:i] + char.upper() + lower[i + 1 :]
+    return lower
+
+
+def _normal_word(word: str, after_comma: bool) -> str:
+    if not word.isupper():
+        return word  # normal gedruckt ("mit Mandarinen-Mayonnaise") bleibt, wie es ist
+    if word.lower() in SMALL_TITLE_WORDS:
+        return word.lower()
+    if after_comma and "-" not in word:
+        return word.lower()  # "GYOZA, TRADITIONELL": nach dem Komma folgt meist eine Beschreibung
+    if len(word.strip("()„“\"',.")) <= 3 and "-" not in word:
+        return word  # Kürzel wie BLT
+    return "-".join(_capitalize(part) for part in word.split("-"))
+
+
 def normal_case(title: str) -> str:
-    """Kapitälchen-Titel aus der Analyse ("HÄHNCHENBRUST UNGARISCH") normal schreiben; Kürzel wie BLT bleiben."""
-    if not any(len(word) >= 5 and word.isupper() for word in title.split()):
+    """Kapitälchen-Titel aus der Analyse ("HÄHNCHENBRUST UNGARISCH") normal schreiben; Kürzel wie BLT bleiben.
+
+    Nur Wörter in Großbuchstaben ändern sich; Teile nach Bindestrich, „ und ( beginnen groß."""
+    words = title.split()
+    if not any(len(word) >= 4 and word.isupper() for word in words):
         return title
-    return " ".join(w[:1].upper() + w[1:].lower() if len(w) > 3 else w for w in title.split())
+    return " ".join(_normal_word(w, i > 0 and words[i - 1].endswith(",")) for i, w in enumerate(words))
 
 
 def parse_notes(value: str) -> list[dict]:
@@ -249,6 +277,16 @@ def _with_alternative(note: str, line: str) -> str:
     return ", ".join([*kept, alternative])
 
 
+def _with_alias_note(alias_note: str, note: str) -> str:
+    """Hinweis aus food_aliases.csv vor den Hinweis setzen. Enthält er selbst eine Alternative
+    ("Reis- oder Weißweinessig" -> Weißweinessig, "oder Reisessig"), gilt er wörtlich und ersetzt
+    die aus der Zeile angehängte; sonst wortweise wie merge_note."""
+    if not re.search(ALTERNATIVE_WORDS, alias_note, re.IGNORECASE):
+        return merge_note(alias_note, note)
+    rest = [p for p in note.split(", ") if p and not re.search(ALTERNATIVE_WORDS, p, re.IGNORECASE)]
+    return ", ".join([alias_note, *rest])
+
+
 def _without_alternative(name: str) -> tuple[str, str]:
     """ "Bittersalat, z. B. Rauke oder Frisèe" -> ("Bittersalat", "z. B. Rauke oder Frisèe"): der
     Nebensatz mit der Alternative gehört in den Hinweis, nicht in den Namen."""
@@ -301,14 +339,31 @@ def existing_food(mealie: Mealie, name: str) -> dict | None:
     return None
 
 
+# Schreibweisen derselben Einheit in Kochbüchern ("1 Pk. Gyoza-Teigblätter"); in Mealie heißt
+# die Einheit je nach Bestand anders ("Pck", "Packung")
+UNIT_SPELLINGS = [{"packung", "packungen", "pck", "pk", "pkg"}, {"tropfen", "tröpfchen"}]
+
+
+def unit_words(unit: dict | None) -> set[str]:
+    """Name, Plural, Abkürzungen und bekannte Buch-Schreibweisen einer Einheit, kleingeschrieben ohne Punkt."""
+    unit = unit or {}
+    words = {
+        (unit.get(k) or "").casefold().rstrip(".") for k in ("name", "pluralName", "abbreviation", "pluralAbbreviation")
+    }
+    for group in UNIT_SPELLINGS:
+        if words & group:
+            words |= group
+    return words - {""}
+
+
 def _drop_unit_word(name: str, unit: dict | None) -> str:
     """ "Scheibe echter Kochschinken" mit Einheit "Scheiben" -> "echter Kochschinken"."""
     words = name.split()
     if not unit or len(words) < 2:
         return name
-    unit_words = [(unit.get(k) or "").casefold() for k in ("name", "pluralName", "abbreviation")]
-    first = words[0].casefold()
-    if any(u and (u == first or u.startswith(first) or first.startswith(u)) for u in unit_words):
+    spellings = unit_words(unit)
+    first = words[0].casefold().rstrip(".")
+    if any(u and (u == first or u.startswith(first) or first.startswith(u)) for u in spellings):
         return " ".join(words[1:])
     return name
 
@@ -534,10 +589,7 @@ def _food_text(line: str, ingredient: dict) -> str:
     note = (ingredient.get("note") or "").strip()
     if note:
         text = text.replace(note, " ")
-    unit = ingredient.get("unit") or {}
-    unit_words = {
-        (unit.get(k) or "").casefold() for k in ("name", "pluralName", "abbreviation", "pluralAbbreviation")
-    } - {""}
+    spellings = unit_words(ingredient.get("unit"))
     words = text.split()
     while words and QUANTITY.match(words[0]):
         words.pop(0)
@@ -546,7 +598,7 @@ def _food_text(line: str, ingredient: dict) -> str:
         del words[:2]
         if words[0].casefold().rstrip(".") in PIECE_WEIGHT_UNITS:
             words.pop(0)
-    if words and words[0].casefold().rstrip(".") in unit_words:
+    if words and words[0].casefold().rstrip(".") in spellings:
         words.pop(0)
     return " ".join(words).strip(" ,;„“\"'")
 
@@ -728,7 +780,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         alias = aliases.get((food or {}).get("name", "").strip().casefold()) if food and food.get("id") else None
         if alias and alias[0].casefold() != food["name"].strip().casefold():  # "Chiliflocke" -> Chiliflocken
             food = existing_food(mealie, alias[0]) or {"id": None, "name": alias[0]}
-            note = merge_note(alias[1], note)
+            note = _with_alias_note(alias[1], note)
         extra = _note_foods(note, mealie, aliases) if food else None
         if extra:  # "Salz" + Hinweis "Pfeffer" -> zweite Zeile "Pfeffer"
             extra, note = extra
@@ -759,7 +811,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 alias, consumed = _alias_with_words_before(line, full, aliases)
                 note = ", ".join(x for x in note.split(", ") if x and x.casefold() not in consumed)
             if alias:  # "süßer Senf" -> Senf + Hinweis "süßer"
-                name, note = alias[0], merge_note(alias[1], note)
+                name, note = alias[0], _with_alias_note(alias[1], note)
             parts = _split_list(name, mealie, aliases)
             if parts:  # "Salz, Pfeffer", "1 TL Kümmelsaat und getrockneter Majoran" -> je eine Zeile
                 result += _part_rows(old, line, new, unit, parts, note, descriptors, mealie)
@@ -833,10 +885,19 @@ def _ingredient(old: dict, line: str, quantity: float, unit: dict | None, food: 
     }
 
 
-def _fix_title_case(mealie: Mealie, slug: str, title: str, state: dict, recipe_id: str, state_file: Path) -> str:
-    """Hat die KI eine Abkürzung kleingeschrieben ("Blt" statt "BLT"), gilt unsere Schreibweise.
+def _plausible_case(word: str) -> bool:
+    """Abkürzung ("BLT", bis 4 Buchstaben) oder jeder Teil höchstens mit großem Anfangsbuchstaben."""
+    if word.isupper() and len(word) <= 4:
+        return True
+    letters = ["".join(c for c in part if c.isalpha()) for part in word.split("-")]
+    return all(part[1:] == part[1:].lower() for part in letters)
 
-    Nur Abkürzungen (bis 4 Großbuchstaben) - sonst ist die KI meist genauer als unsere Analyse
+
+def _fix_title_case(mealie: Mealie, slug: str, title: str, state: dict, recipe_id: str, state_file: Path) -> str:
+    """Weicht der Name nur in der Groß-/Kleinschreibung ab, gilt unsere Schreibweise: Abkürzungen
+    ("Blt" statt "BLT") und Teile nach Bindestrich, „ oder ( ("Miso-ramen" statt "Miso-Ramen").
+
+    Nicht bei Großbuchstaben mitten im Wort - das ist ein Lesefehler, die KI ist genauer
     ("Zopfbrotstulle" statt gelesenem "ZopfbrotsTULLE")."""
     wanted = normal_case(title)
     name = mealie.recipe(slug).get("name") or ""
@@ -844,7 +905,7 @@ def _fix_title_case(mealie: Mealie, slug: str, title: str, state: dict, recipe_i
     if name == wanted or len(ours) != len(theirs):
         return slug
     for mine, other in zip(ours, theirs):
-        if mine != other and not (mine.casefold() == other.casefold() and mine.isupper() and len(mine) <= 4):
+        if mine != other and not (mine.casefold() == other.casefold() and _plausible_case(mine)):
             return slug
     new_slug = mealie.set_name(slug, wanted)
     if new_slug != slug:
