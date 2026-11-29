@@ -477,6 +477,8 @@ def _with_range(note: str, line: str) -> str:
         note = re.sub(r"(^|,\s*)ca\.(?=,|$)", "", note).strip(" ,")  # "ca." steht jetzt bei der Spanne
     if span in note:  # Parser hat die Spanne schon im Hinweis ("25–50 ml")
         return note
+    high = re.escape(span.split("–")[-1].strip())  # "bis 300 ml" sagt dasselbe wie die Spanne
+    note = ", ".join(p for p in note.split(", ") if not re.fullmatch(rf"bis\s*{high}(\s*\w+\.?)?", p.strip()))
     return f"{note}, {span}" if note else span
 
 

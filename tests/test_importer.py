@@ -399,6 +399,13 @@ def test_batches_skip_imported(tmp_path):
     assert [[p.recipe_id for p in c] for c in chunks] == [["R001", "R003"], ["R004", "R005"]]
 
 
+def test_range_not_twice_when_parser_writes_upper_bound():
+    # Batch 8, R183: Parser schreibt "bis 300 ml" in den Hinweis
+    assert importer._with_range("bis 300 ml", "200–300 ml Gemüsebrühe") == "200–300"
+    assert importer._with_range("bis 300 ml, heiß", "200–300 ml Gemüsebrühe") == "heiß, 200–300"
+    assert importer._with_range("", "200–300 ml Gemüsebrühe") == "200–300"
+
+
 def test_normal_case():
     assert importer.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
     assert importer.normal_case("BLT") == "BLT"
