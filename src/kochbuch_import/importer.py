@@ -17,6 +17,7 @@ from . import crop
 from .mealie import Mealie
 
 FOOD_ALIASES_FILE = Path(__file__).with_name("food_aliases.csv")  # vom Nutzer freigegebene Zuordnungen
+APPROVED_FOODS_FILE = Path(__file__).with_name("approved_foods.csv")  # vom Nutzer behaltene neue Lebensmittel
 UNCHECKED_TAG = "ungeprüft"
 SKIP_STATUS = "skip"  # in recipes.csv als status eintragen, um ein Rezept auszulassen
 
@@ -165,7 +166,7 @@ def _remember_created(mealie: Mealie, state: dict) -> None:
 DESCRIPTOR = re.compile(
     r"^(super)?(frisch|echt|cremig|kalt|warm|heiß|lauwarm|zimmerwarm|klein|groß|lang|reif|fein|grob|weich"
     r"|scharf|hochwertig|gut|best|bio|etwas|einige|wenig|viel"
-    r"|gerieben|gehackt|gewürfelt|geschält|unbehandelt)\w*$",  # Zubereitung, kein eigenes Produkt (anders als getrocknet)
+    r"|gerieben|gehackt|gemahlen|gewürfelt|geschält|unbehandelt)\w*$",  # Zubereitung, kein eigenes Produkt (anders als getrocknet)
     re.IGNORECASE,
 )
 # Ganze Zeile im Hinweis ("optional: frisch geriebene Meerrettichwurzel nach Geschmack"): das ist Hinweis
@@ -374,6 +375,8 @@ def _lost_descriptors(line: str, food: dict | None, note: str) -> str:
         lost.insert(0, word)
     present = [w.casefold() for w in re.findall(r"\w{4,}", note)]
     lost = [w for w in lost if not any(w.casefold().startswith(n) or n.startswith(w.casefold()) for n in present)]
+    in_name = {_stem(w) for w in name.split()}  # "eingelegter Sushi-Ingwer": Beiwort steht schon im Namen
+    lost = [w for w in lost if _stem(w) not in in_name]
     return merge_note(" ".join(lost), note) if lost else note
 
 
@@ -416,9 +419,20 @@ def load_food_aliases(path: Path = FOOD_ALIASES_FILE) -> dict[str, tuple[str, st
     # Der Parser schreibt mal ohne Bindestrich ("Zupfsalatmischung"), mal im Plural ("Lammstielkoteletts");
     # ausdrückliche Zeilen gehen vor
     for key, value in list(aliases.items()):
-        for variant in (key.replace("-", ""), key + "s", key + "e", key + "n", key + "en"):
+        variants = [key.replace("-", ""), key + "s", key + "e", key + "n", key + "en"]
+        # freigegeben im Plural ("Ingwerknollen"), in der Zeile im Singular ("20 g Ingwerknolle")
+        variants += [key[: -len(e)] for e in ("en", "n", "e", "s") if key.endswith(e) and len(key) - len(e) >= 4]
+        for variant in variants:
             aliases.setdefault(variant, value)
     return aliases
+
+
+def load_own_foods(path: Path = APPROVED_FOODS_FILE) -> dict[str, tuple[str, str]]:
+    """Behaltene Lebensmittel mit Beiwort ("dunkles Malzbier") wie eigene Lebensmittel aus
+    food_aliases.csv behandeln: liefert der Parser Malzbier + "dunkles", bleibt es dunkles Malzbier."""
+    with path.open(newline="", encoding="utf-8") as f:
+        names = [row["name"].strip() for row in csv.DictReader(f)]
+    return {n.casefold(): (n, "") for n in names if " " in n and n[:1].islower()}
 
 
 def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[dict | None, str]:
@@ -597,6 +611,8 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     to_parse = [line for line in lines if line]
     parsed = iter(mealie.parse_ingredients(to_parse)) if to_parse else iter(())
     result, aliases = [], load_food_aliases()
+    for key, value in load_own_foods().items():
+        aliases.setdefault(key, value)
     for old, line in zip(current, lines):
         if _is_generic_title(old.get("title")):
             old = {**old, "title": None}

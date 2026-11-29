@@ -1038,3 +1038,44 @@ def test_existing_food_finds_plural_name():
         ("Röstzwiebel", "Röstzwiebeln"),
     ):
         assert importer.existing_food(mealie, name)["name"] == found
+
+
+def test_batch5_singular_alias_ground_descriptor_own_food(tmp_path):
+    mealie = FakeMealie(existing_foods=("Ingwer", "Kardamom", "eingelegter Sushi-Ingwer"))
+    parsed = {
+        "20 g Ingwerknolle": {
+            "quantity": 20,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "Ingwerknolle"},
+        },
+        "1 Msp. gemahlener Kardamom": {
+            "quantity": 1,
+            "unit": {"id": "unit-Msp", "name": "Msp"},
+            "food": {"id": None, "name": "gemahlener Kardamom"},
+        },
+        "250 ml dunkles Malzbier": {
+            "quantity": 250,
+            "unit": {"id": "unit-ml", "name": "Milliliter"},
+            "food": {"id": None, "name": "Malzbier"},
+            "note": "dunkles",  # so liefert es Mealies Parser
+        },
+        "50 g eingelegter Sushi-Ingwer": {
+            "quantity": 50,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": "food-eingelegter Sushi-Ingwer", "name": "eingelegter Sushi-Ingwer"},
+        },
+    }
+    aliases, approved = tmp_path / "aliases.csv", tmp_path / "approved.csv"
+    aliases.write_text("name,food,note\nIngwerknollen,Ingwer,Knolle\n")
+    approved.write_text("name\ndunkles Malzbier\nPorree\n")
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
+    originals = importer.load_food_aliases.__defaults__, importer.load_own_foods.__defaults__
+    importer.load_food_aliases.__defaults__, importer.load_own_foods.__defaults__ = (aliases,), (approved,)
+    try:
+        ginger, cardamom, beer, sushi = importer.structured_ingredients(mealie, [{"note": x} for x in parsed])
+    finally:
+        importer.load_food_aliases.__defaults__, importer.load_own_foods.__defaults__ = originals
+    assert (ginger["food"]["id"], ginger["note"]) == ("food-Ingwer", "Knolle")
+    assert (cardamom["food"]["id"], cardamom["note"]) == ("food-Kardamom", "gemahlener")
+    assert (beer["food"]["name"], beer["note"]) == ("dunkles Malzbier", "")
+    assert sushi["note"] == ""
