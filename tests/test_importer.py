@@ -138,7 +138,9 @@ class FakeMealie:
         )
 
     def delete_organizer(self, kind, item_id):
+        existed = item_id in self.foods.values()
         self.foods = {n: i for n, i in self.foods.items() if i != item_id}
+        return existed
 
     def set_image(self, slug, image):
         self.recipes[slug]["photo"] = image
@@ -286,6 +288,15 @@ def test_rollback_removes_only_unused_created_foods(tmp_path):
     del mealie.recipes["fremd"]
     importer.rollback(mealie, state, None, force=False, dry_run=False)
     assert set(mealie.foods) == {"Salz"}  # vorhandenes Lebensmittel bleibt immer
+    assert json.loads(state.read_text())["created_foods"] == []
+
+
+def test_rollback_skips_food_deleted_by_hand(tmp_path):
+    # Batch 8: "150 Kohlrabi" war von Hand gelöscht, der Rückbau brach mit 404 ab
+    mealie, state = _two_imported(tmp_path)
+    del mealie.foods["Mehl"]
+    log = importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert "Lebensmittel 'Mehl' war schon entfernt" in log
     assert json.loads(state.read_text())["created_foods"] == []
 
 

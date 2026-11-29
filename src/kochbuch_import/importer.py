@@ -949,8 +949,10 @@ def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: boo
             if mealie.usage(kind, item["id"]):
                 kept.append(item)
             else:
-                mealie.delete_organizer(kind, item["id"])
-                log.append(f"{label} '{item['name']}' entfernt (von keinem Rezept mehr verwendet)")
+                gone = "entfernt (von keinem Rezept mehr verwendet)"
+                if not mealie.delete_organizer(kind, item["id"]):
+                    gone = "war schon entfernt"
+                log.append(f"{label} '{item['name']}' {gone}")
         state[f"created_{kind}"] = kept
     save_state(state_file, state)
     if _is_empty(state):

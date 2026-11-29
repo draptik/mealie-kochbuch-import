@@ -189,8 +189,13 @@ class Mealie:
         response.raise_for_status()
         return response.json()["total"]
 
-    def delete_organizer(self, kind: str, item_id: str) -> None:
-        self._http.delete(f"/{kind}/{item_id}").raise_for_status()
+    def delete_organizer(self, kind: str, item_id: str) -> bool:
+        """False, wenn es den Eintrag schon nicht mehr gibt (z. B. von Hand gelöscht)."""
+        response = self._http.delete(f"/{kind}/{item_id}")
+        if response.status_code == 404:
+            return False
+        response.raise_for_status()
+        return True
 
     def tag_names(self, slug: str) -> list[str]:
         return [t["name"] for t in self.recipe(slug).get("tags") or []]
