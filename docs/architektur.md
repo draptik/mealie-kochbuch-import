@@ -66,8 +66,10 @@ gezählt, Mealies KI-Endpunkte (`/recipes/create/ai`, `/parser/ingredients`) und
 OpenAI-Aufrufe sind eigens markiert. Angezeigt wird das, was nach außen geht, zuerst:
 🌐 OpenAI über Mealie > 🌐 OpenAI > 🏠 Immich > 🏠 Mealie > 🏠 lokal (Python). Die
 Statuszeile von Claude Code (`.claude/settings.json` -> `scripts/statusline.py`, alle 2 s)
-zeigt z. B. `🌐 OpenAI über Mealie · Zutaten zerlegen · 0:42 │ kochbuch import <album>`, ohne
-laufenden Prozess `💤 kochbuch: frei`. Jeder Wechsel nach extern steht zusätzlich in der
+zeigt zuerst die globale Statuszeile des Nutzers (`statusLine.command` aus
+`~/.claude/settings.json`: Modell, Kontext, Plan, Git) und hängt mit ` | ` das Kochbuch-Segment
+an, z. B. `🌐 OpenAI über Mealie · Zutaten zerlegen · 0:42 (kochbuch import <album>)`; extern rot,
+intern grün, ohne laufenden Prozess gedimmt `kochbuch: frei`. Jeder Wechsel nach extern steht zusätzlich in der
 Ausgabe (`[🌐 OpenAI: Seite einordnen (Bild)]`).
 
 ## Ablauf eines Buchs
