@@ -223,8 +223,26 @@ Dafür zu bauen (nach Abschluss von Phase 3):
   nicht immer gleich („junge Bundmöhren“ mal ein, mal zwei Lebensmittel). Der Import nimmt die
   Antwort aus dem Probelauf, damit freigegebenes und importiertes Ergebnis übereinstimmen.
 - Import über alle Batches mit Haltepunkt bei zu vielen Audit-Funden.
-- Gemeinsame Prüfseite am Ende (Zutaten-Prüfung + neue Lebensmittel), Freigabe mit `--apply`
-  legt betroffene Rezepte selbst neu an (bisher `rollback --only` + `import --only` von Hand).
+- Gemeinsame Prüfseite am Ende (Zutaten-Prüfung + neue Lebensmittel); Freigabe mit `--apply`
+  bringt betroffene Rezepte selbst in Ordnung (bisher `rollback --only` + `import --only` von Hand).
+
+Lehren aus Phase 3 (Batches 7 und 8, 29.11.2026):
+
+- **Nach einer Freigabe nur die Zutatenzeilen neu zerlegen, nicht das Rezept neu anlegen.**
+  Rückbau und Neuimport lesen das Foto neu: Das Bildmodell liest jedes Mal etwas anders (R172
+  „150 Kohlrabi“ beim zweiten Mal ohne „g“), zwischen Löschen und Neuanlegen fehlen die Rezepte
+  (ein Abbruch ließ 6 Rezepte verschwinden), Handkorrekturen gehen verloren. Stattdessen die
+  Zeilen der betroffenen Rezepte in Mealie neu zerlegen (Ansatz: `reparse`): schneller, fast
+  kostenlos, Rezepttext und Bild bleiben.
+- **Nichts in Mealie an der Buchhaltung des Tools vorbei ändern.** Ein von Hand gelöschtes
+  Lebensmittel ließ den Rückbau abbrechen (inzwischen abgefangen). Stattdessen Korrekturen pro
+  Zeile als Datei (z. B. `line_fixes.csv`: Rezept, Originalzeile, Ersatz - R172 „150 Kohlrabi“ ->
+  „150 g Kohlrabi“), die der Import jedes Mal anwendet; so bleiben auch Druckfehler im Buch
+  dauerhaft korrigiert.
+- **Einheiten vorab anlegen.** Rolle, Platte, Bogen und Paar kosteten je eine eigene Runde,
+  weil der Parser auf eine ähnlich klingende Einheit auswich (Rolle -> Knolle). Vor dem ersten
+  Import eines Buchs eine Liste typischer Kochbuch-Einheiten gegen Mealie prüfen; der Probelauf
+  zeigt fehlende Einheiten zusätzlich vorher.
 
 ## Offene Punkte
 
