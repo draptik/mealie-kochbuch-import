@@ -9,6 +9,7 @@ Doku (bei Bedarf gezielt lesen, Inhalt steht jeweils nur an einer Stelle):
 - `docs/zutaten-regeln.md` - Zutaten-Zerlegung, Singular/Plural, Nutzerentscheidungen
 - `docs/stammdaten.md` - `food_aliases.csv`, `name_fixes.csv`, fix-names, merge, reparse
 - `docs/api-fakten.md` - geprüftes Verhalten von Immich, Mealie, OpenAI
+- `docs/architektur.md` - Datenfluss: wer mit wem spricht, was an OpenAI geht, Rolle von Claude
 
 ## Sprache
 

@@ -41,6 +41,8 @@ mise run kochbuch -- rollback "Kochbuch: Pilot" --dry-run                 # fall
 - [docs/zutaten-regeln.md](docs/zutaten-regeln.md) - wie Zutatenzeilen zerlegt werden,
   Singular/Plural
 - [docs/strategie.md](docs/strategie.md) - warum so, Phasen des Vorhabens, offene Punkte
+- [docs/architektur.md](docs/architektur.md) - Datenfluss mit Diagrammen: wer mit wem spricht,
+  was an OpenAI geht (Bild/Text, direkt/über Mealie), Rolle von Claude
 - [docs/api-fakten.md](docs/api-fakten.md) - geprüftes Verhalten von Immich, Mealie, OpenAI
 
 `data/` ist in `.gitignore` - Buchseiten und Analysen bleiben lokal. An OpenAI gehen nur die
