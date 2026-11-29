@@ -71,8 +71,10 @@ Phase 3: Album `Kochbuch Schneller Teller` (421 Fotos inkl. Nachaufnahmen), Ordn
 Mealie-Rezepte (werden nur ergänzt), 5 Fotos von Hand zugeordnet (R034, R036, R070, R167,
 R189). Import in Batches von 25 (`--limit 25`); nach jedem Batch `zutaten.html` und neue
 Lebensmittel mit dem Nutzer durchgehen, Funde an der Ursache beheben (Test dazu).
-**Stand 29.11.2026, 02:50:** Batches 1–6 importiert und nachbearbeitet (R001–R151, Schlagwort
-`Batch N`). Weiter mit Batch 7 (R152–R176) und 8 (R177–R191). Pro Batch: `review-foods`, Freigabe
+**Stand 29.11.2026, 03:30:** Batches 1–7 importiert und nachbearbeitet (R001–R176, Schlagwort
+`Batch N`). R172: Druckfehler im Buch („150 Kohlrabi“, „150 dicke Möhren“ ohne g), beide Zeilen
+in Mealie von Hand auf 150 g gesetzt - bei erneutem Anlegen wiederholen. Weiter mit Batch 8
+(R177–R191). Pro Batch: `review-foods`, Freigabe
 `--apply`, betroffene Rezepte neu anlegen. Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
