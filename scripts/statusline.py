@@ -34,12 +34,27 @@ def global_line(raw: str) -> str:
     return result.stdout.rstrip("\n")
 
 
+def running_kochbuch() -> str:
+    """Befehl eines laufenden kochbuch-Prozesses (Linux /proc), sonst ""."""
+    for cmdline in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            args = cmdline.read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if len(args) > 2 and args[1].endswith(b"/bin/kochbuch"):
+            return " ".join(a.decode(errors="replace") for a in args[2:] if a)
+    return ""
+
+
 def kochbuch_segment(project: Path) -> str:
     path = project / os.environ.get("DATA_DIR", "data") / "activity.json"
     try:
         state = json.loads(path.read_text())
         os.kill(state["pid"], 0)  # Prozess noch da?
     except (OSError, ValueError, KeyError):
+        running = running_kochbuch()
+        if running:  # Prozess ohne Anzeige (z. B. vor Einbau der Anzeige gestartet)
+            return f"{BOLD}⚙ kochbuch läuft, Ressource unbekannt{RESET} {IDLE}({running}){RESET}"
         return f"{IDLE}kochbuch: frei{RESET}"
     seconds = int(time.time() - state.get("since", time.time()))
     color = EXTERN if state["label"].startswith("🌐") else INTERN
