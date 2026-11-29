@@ -5,76 +5,98 @@ Zutaten in [zutaten-regeln.md](zutaten-regeln.md), Stammdaten in [stammdaten.md]
 
 ## Beteiligte
 
-| Wer | Was | Läuft wo |
+Legende: 🏠 **intern** = Heimnetz (Rechner des Nutzers, Homeserver), 🌐 **extern** = Internet.
+Alles, was das Heimnetz verlässt, ist extern markiert.
+
+| Wer | Was | Netz |
 | --- | --- | --- |
-| **Nutzer** | fotografiert, prüft Prüfseiten, gibt frei, prüft Rezepte in Mealie | Browser, Handy |
-| **Claude Code** | schreibt und ändert das Python-Tool, startet Befehle über `mise`, liest Protokolle, fasst Funde zusammen, fragt nach | Terminal des Nutzers |
-| **Tool `kochbuch`** (Python, `src/kochbuch_import/`) | alle Schritte vom Foto bis zum Rezept; deterministische Regeln plus Anfragen an KI-Dienste | lokal, über `mise run kochbuch -- …` |
-| **Immich** | Fotoablage, Quelle der Seitenfotos (nur Vorschaubilder) | Homeserver |
-| **Mealie** | Ziel: Rezepte, Lebensmittel, Einheiten, Tags; ruft selbst OpenAI für KI-Import und Zutaten-Parser | Homeserver |
-| **OpenAI direkt** | Bild- und Sprachmodell für das Tool (`gpt-6-luna`, `OPENAI_MODEL`) | Cloud |
-| **OpenAI über Mealie** | Mealies eigene KI-Funktionen (Rezept aus Bildern, Zutaten-Parser), mit Mealies eigener Einrichtung | Cloud |
+| **Nutzer** | fotografiert, prüft Prüfseiten, gibt frei, prüft Rezepte in Mealie | 🏠 intern (Browser, Handy) |
+| **Claude Code** | schreibt und ändert das Python-Tool, startet Befehle über `mise`, liest Protokolle, fasst Funde zusammen, fragt nach | 🏠 Programm im Terminal des Nutzers; 🌐 **extern**: das Sprachmodell bei Anthropic sieht alles, was Claude liest |
+| **Tool `kochbuch`** (Python, `src/kochbuch_import/`) | alle Schritte vom Foto bis zum Rezept; deterministische Regeln plus Anfragen an KI-Dienste | 🏠 intern, über `mise run kochbuch -- …` |
+| **Immich** | Fotoablage, Quelle der Seitenfotos (nur Vorschaubilder) | 🏠 intern (Homeserver) |
+| **Mealie** | Ziel: Rezepte, Lebensmittel, Einheiten, Tags; ruft selbst OpenAI für KI-Import und Zutaten-Parser | 🏠 intern (Homeserver) |
+| **OpenAI direkt** | Bild- und Sprachmodell für das Tool (`gpt-6-luna`, `OPENAI_MODEL`) | 🌐 **extern** |
+| **OpenAI über Mealie** | Mealies eigene KI-Funktionen (Rezept aus Bildern, Zutaten-Parser), mit Mealies eigener Einrichtung | 🌐 **extern** |
 
 ```mermaid
 flowchart LR
-    user([Nutzer])
-    claude([Claude Code])
-    tool["Tool kochbuch<br/>(Python, lokal)"]
-    data[("data/&lt;buch&gt;/<br/>Fotos, Analysen, Caches,<br/>Prüfseiten, imported.json")]
-    tables[("Repo-Tabellen<br/>food_aliases.csv, approved_foods.csv,<br/>name_fixes.csv, units.csv")]
-    immich[(Immich)]
-    mealie[(Mealie)]
-    oai["OpenAI<br/>(direkt)"]
-    oaiM["OpenAI<br/>(über Mealie)"]
+    subgraph intern["🏠 Heimnetz (intern)"]
+        direction LR
+        user([Nutzer])
+        claude(["Claude Code<br/>(Programm im Terminal)"])
+        tool["Tool kochbuch<br/>(Python, lokal)"]
+        data[("data/&lt;buch&gt;/<br/>Fotos, Analysen, Caches,<br/>Prüfseiten, imported.json")]
+        tables[("Repo-Tabellen<br/>food_aliases.csv, approved_foods.csv,<br/>name_fixes.csv, units.csv")]
+        immich[(Immich)]
+        mealie[(Mealie)]
+    end
+    subgraph extern["🌐 Internet (extern)"]
+        oai["OpenAI<br/>(direkt vom Tool)"]
+        oaiM["OpenAI<br/>(über Mealie)"]
+        anth["Anthropic<br/>(Sprachmodell von Claude)"]
+    end
 
     user -- "Fotos" --> immich
     user -- "Aufträge, Freigaben" --> claude
     claude -- "mise run kochbuch -- …<br/>Code, Tests, Commits" --> tool
+    claude == "alles, was Claude liest" ==> anth
     tool -- "Vorschaubilder holen" --> immich
-    tool -- "Bild + Text / nur Text" --> oai
+    tool == "Bild + Text / nur Text" ==> oai
     tool -- "Rezept anlegen, Zutaten zerlegen,<br/>lesen, ändern, löschen" --> mealie
-    mealie -- "Textseiten-Bilder,<br/>Zutatenzeilen" --> oaiM
+    mealie == "Textseiten-Bilder,<br/>Zutatenzeilen" ==> oaiM
     tool <--> data
     tool <--> tables
     data -- "Prüfseiten (HTML)" --> user
     user -- "freigabe.csv" --> tool
     user -- "Rezepte prüfen,<br/>Tag ungeprüft entfernen" --> mealie
+
+    classDef ext fill:#fde2c8,stroke:#c2410c,stroke-width:2px,stroke-dasharray:5 3,color:#7c2d12
+    class oai,oaiM,anth ext
+    style extern fill:none,stroke:#c2410c,stroke-width:2px,stroke-dasharray:6 4
+    style intern fill:none,stroke:#15803d,stroke-width:2px
 ```
+
+Dicke Pfeile (⇒) verlassen das Heimnetz.
 
 ## Ablauf eines Buchs
 
 ```mermaid
 flowchart TD
-    A["fetch<br/>Vorschaubilder aus Immich"] --> B["analyze<br/>jede Seite einordnen"]
-    B --> C["group<br/>Rezepte bilden, Fotos zuordnen,<br/>Zuschnitt, Notizen"]
+    A["fetch<br/>Vorschaubilder aus Immich"] --> B["analyze<br/>jede Seite einordnen<br/>🌐 OpenAI Bild"]
+    B --> C["group<br/>Rezepte bilden, Fotos zuordnen,<br/>Zuschnitt, Notizen<br/>🌐 OpenAI Bild"]
     C --> D{{"Nutzer prüft review.html,<br/>korrigiert recipes.csv"}}
     D --> U["check-units<br/>fehlende Einheiten anlegen"]
-    U --> E["import<br/>(Beispielrezepte, dann --batch-size)"]
+    U --> E["import<br/>(Beispielrezepte, dann --batch-size)<br/>🌐 OpenAI über Mealie: Bild + Text<br/>🌐 OpenAI direkt: Text"]
     E --> F["audit (automatisch)<br/>Zutaten-Prüfung"]
-    F --> G["review-foods<br/>pruefung.html"]
+    F --> G["review-foods<br/>pruefung.html<br/>🌐 OpenAI Text"]
     G --> H{{"Nutzer: Lebensmittel behalten/zuordnen,<br/>Zeilen korrigieren"}}
-    H --> I["review-foods --apply<br/>Tabellen schreiben + refresh"]
+    H --> I["review-foods --apply<br/>Tabellen schreiben + refresh<br/>🌐 OpenAI über Mealie: Text (nur neue Zeilen)"]
     I --> F
     F -->|keine offenen Funde| J{{"Nutzer prüft in Mealie,<br/>entfernt ungeprüft"}}
     E -. "jederzeit" .-> R["rollback<br/>exakt zurück"]
+
+    classDef ext fill:#fde2c8,stroke:#c2410c,stroke-width:2px,stroke-dasharray:5 3,color:#7c2d12
+    class B,C,E,G,I ext
 ```
+
+Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleiben im Heimnetz.
 
 ## Welcher Befehl spricht mit wem
 
-| Befehl | Immich | OpenAI direkt | Mealie (und darüber OpenAI) | schreibt lokal | Kosten |
+| Befehl | Immich 🏠 | OpenAI direkt 🌐 | Mealie 🏠 (und darüber OpenAI 🌐) | schreibt lokal 🏠 | Kosten |
 | --- | --- | --- | --- | --- | --- |
 | `albums`, `fetch` | Album lesen, Vorschaubilder laden | – | – | `previews/`, `assets.json` | – |
-| `analyze` | – | **Bild** (detail high): Seite einordnen | – | `analysis/*.json` | ca. 0,06 Cent/Foto |
-| `group` | – | **Bild**: Foto zu Rezept (detail low), Post-it-Notizen lesen (high) | – | `pages.json`, `groups.json`, `matches.json`, `crops/`, `review.html`, `recipes.suggested.csv`, `answers/` | wenige Cent/Buch |
-| `import` | – | **Text**: Singular/Plural neuer Lebensmittel | Rezept aus Textseiten-Bildern (**Mealie → OpenAI Bild**), Zutaten-Parser (**Mealie → OpenAI Text**), Zuschnitt hochladen, Tags, Notizen, Lebensmittel/Einheiten anlegen | `imported.json`, `baseline.json`, `parser-cache.json`, `noun-forms.json` | ca. 1 Cent/Rezept |
+| `analyze` | – | 🌐 **Bild** (detail high): Seite einordnen | – | `analysis/*.json` | ca. 0,06 Cent/Foto |
+| `group` | – | 🌐 **Bild**: Foto zu Rezept (detail low), Post-it-Notizen lesen (high) | – | `pages.json`, `groups.json`, `matches.json`, `crops/`, `review.html`, `recipes.suggested.csv`, `answers/` | wenige Cent/Buch |
+| `import` | – | 🌐 **Text**: Singular/Plural neuer Lebensmittel | Rezept aus Textseiten-Bildern (🌐 **Mealie → OpenAI Bild**), Zutaten-Parser (🌐 **Mealie → OpenAI Text**), Zuschnitt hochladen, Tags, Notizen, Lebensmittel/Einheiten anlegen | `imported.json`, `baseline.json`, `parser-cache.json`, `noun-forms.json` | ca. 1 Cent/Rezept |
 | `audit` | – | – | nur lesen | `audit.json`, `zutaten.html` | – |
-| `review-foods` | – | **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
-| `review-foods --apply` | – | ggf. **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
-| `refresh` | – | ggf. **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (**Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
+| `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
+| `review-foods --apply` | – | ggf. 🌐 **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
+| `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
 | `rollback` | – | – | Rezepte löschen, Dubletten zurücksetzen, Unbenutztes löschen, mit `baseline.json` vergleichen | `imported.json` | – |
 | `check-units` | – | – | Einheiten lesen, mit `--apply` anlegen | – | – |
 | `fix-names`, `merge` | – | – | Namen ändern, zusammenführen | `name-fixes-backup.json` | – |
-| `review-names`, `reparse` | – | **Text** (Stammdaten-Vorschläge) | lesen, mit `--apply` schreiben | `stammdaten/` | wenige Cent |
+| `review-names`, `reparse` | – | 🌐 **Text** (Stammdaten-Vorschläge) | lesen, mit `--apply` schreiben | `stammdaten/` | wenige Cent |
 
 `--dry-run` gibt es bei `import`, `rollback`, `refresh`, `fix-names`, `merge`: dann wird in
 Mealie nichts geändert (`refresh --dry-run` fragt den Parser trotzdem, legt aber nichts an).
@@ -84,11 +106,15 @@ Mealie nichts geändert (`refresh --dry-run` fragt den Parser trotzdem, legt abe
 ```mermaid
 sequenceDiagram
     autonumber
+    box rgba(21,128,61,0.12) 🏠 Heimnetz (intern)
+    participant F as data/
     participant T as Tool (import)
     participant M as Mealie
+    end
+    box rgba(194,65,12,0.15) 🌐 Internet (extern)
     participant O as OpenAI (über Mealie)
     participant D as OpenAI (direkt)
-    participant F as data/
+    end
 
     T->>M: POST /recipes/create/ai (Bilder der Textseiten, Titel als Hinweis)
     M->>O: Bilder lesen (Bildmodell)
@@ -113,7 +139,7 @@ sequenceDiagram
     T->>M: Zutaten-Prüfung (lesen)
 ```
 
-## Was an OpenAI geht
+## Was nach extern geht (OpenAI 🌐)
 
 | Aufruf | Art | Inhalt | Cache |
 | --- | --- | --- | --- |
@@ -126,7 +152,8 @@ sequenceDiagram
 | neue Lebensmittel (`review-foods`) | Text | Name, Zeilen, ähnliche Einträge | `answers/` |
 | Stammdaten (`review-names`) | Text | Lebensmittel-/Einheitennamen | `stammdaten/answers/` |
 
-Nur Immich-Vorschaubilder (ohne EXIF/GPS) gehen an OpenAI, keine Originale. Der Zuschnitt
+Alle Zeilen dieser Tabelle verlassen das Heimnetz. Nur Immich-Vorschaubilder (ohne EXIF/GPS) gehen
+an OpenAI, keine Originale. Der Zuschnitt
 (`crop.py`, OpenCV) läuft lokal; der zugeschnittene Ausschnitt geht nur an Mealie.
 
 ## Was Claude macht und was nicht
@@ -139,7 +166,7 @@ Nur Immich-Vorschaubilder (ohne EXIF/GPS) gehen an OpenAI, keine Originale. Der 
   Rezepts lesen), die das Tool als Bibliothek benutzen und im Scratchpad liegen, nicht im Repo.
   Ändernde Hilfsskripte (Phase 3: R172/R185 von Hand gesetzt) sind ersetzt durch
   `line_fixes.csv` und `refresh` - Änderungen in Mealie nur noch über das Tool.
-- **Was Claude sieht, geht an Anthropic:** Protokolle, Code, Auszüge aus Prüfseiten und
+- **Was Claude sieht, geht an Anthropic (🌐 extern):** Protokolle, Code, Auszüge aus Prüfseiten und
   gelegentlich ein Vorschaubild (z. B. Seite von R172, um einen Druckfehler zu prüfen). `.env`
   liest Claude nie.
 - **Entscheidet nicht:** Freigaben (Lebensmittel, Einheiten, Löschen in Mealie, Kosten) trifft
@@ -147,7 +174,7 @@ Nur Immich-Vorschaubilder (ohne EXIF/GPS) gehen an OpenAI, keine Originale. Der 
 
 ## Wo die Daten liegen
 
-| Ort | Inhalt | in Git |
+| Ort 🏠 | Inhalt | in Git |
 | --- | --- | --- |
 | `src/kochbuch_import/*.csv` | freigegebene Tabellen, gelten für alle Bücher | ja |
 | `data/<buch>/` | Vorschaubilder, Analysen, Zuordnung, Zuschnitte, `recipes.csv`, `imported.json`, `line_fixes.csv`, Prüfseiten, Sicherungen | nein |
