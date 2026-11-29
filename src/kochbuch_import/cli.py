@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | fix-names | review-names | merge | reparse
+"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | fix-names | review-names | merge | reparse
 
 Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
@@ -20,6 +20,9 @@ from .vision import PAGE_SCHEMA, Vision
 # USD pro 1 Mio. Tokens, nur für die Kostenschätzung (Listenpreis gpt-6-luna)
 PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
 PRICE_OUT = float(os.environ.get("PRICE_OUTPUT_PER_M", "0.50"))
+
+
+PARSER_CACHE = "parser-cache.json"  # Antworten von Mealies Parser pro Zeile, für alle Bücher
 
 
 def _album_dir(settings: Settings, album: str) -> Path:
@@ -250,8 +253,9 @@ def cmd_import(settings: Settings, args) -> None:
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     # neue Lebensmittel mit Singular/Plural ("Minzeblatt"/"Minzeblätter"), gemerkt für alle Bücher
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
+    mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
     print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
-    created = importer.run(mealie, plans, folder / "imported.json")
+    created = importer.run(mealie, plans, folder / "imported.json", importer.load_line_fixes(folder))
     print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
     for slug in created:
         print(f"  {settings.mealie_url}/g/home/r/{slug}")
@@ -290,6 +294,32 @@ def cmd_rollback(settings: Settings, args) -> None:
         print("(Probelauf, nichts gelöscht)")
 
 
+def _refresh(settings: Settings, folder: Path, only: set[str] | None, dry_run: bool, fresh: bool = False) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
+    mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE, fresh)
+    state_file = folder / "imported.json"
+    print("\n".join(importer.refresh(mealie, state_file, only, importer.load_line_fixes(folder), dry_run)))
+    if dry_run:
+        print("(Probelauf, nichts geändert)")
+        return
+    for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
+        if items:
+            print(f"Neu angelegte {label} ({len(items)}): {', '.join(i['name'] for i in items)}")
+    fixed = names.apply(mealie, settings.data_dir / "name-fixes-backup.json", dry_run=False)
+    if fixed:
+        print("Namen korrigiert (name_fixes.csv):\n  " + "\n  ".join(fixed))
+    _audit(settings, mealie, folder, only)
+
+
+def cmd_refresh(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    if not (folder / "imported.json").exists():
+        raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
+    only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
+    _refresh(settings, folder, only, args.dry_run, args.neu_fragen)
+
+
 def cmd_review_foods(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
@@ -304,7 +334,8 @@ def cmd_review_foods(settings: Settings, args) -> None:
         items = json.loads(items_file.read_text()) if items_file.exists() else []
         redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]})
         if redo:
-            print(f"Neu anzulegen (rollback --only / import --only): {','.join(redo)}")
+            print(f"Zutaten neu zerlegen: {','.join(redo)}")
+            _refresh(settings, folder, set(redo), dry_run=False)
         return
     state = importer.load_state(folder / "imported.json")
     aliases = importer.load_food_aliases()
@@ -445,6 +476,17 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gelöscht würde")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne Tag 'ungeprüft') löschen")
+    p = sub.add_parser(
+        "refresh", help="Zutaten importierter Rezepte neu zerlegen (nach Freigabe, line_fixes.csv), ohne Neuanlegen"
+    )
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde (legt nichts an)")
+    p.add_argument(
+        "--neu-fragen",
+        action="store_true",
+        help="Parser neu fragen statt gespeicherter Antwort (z. B. nach neuer Einheit)",
+    )
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was geändert würde")
     p.add_argument("--undo", action="store_true", help="gesicherte alte Werte wiederherstellen")
@@ -467,6 +509,7 @@ def main() -> None:
         "run": cmd_run,
         "import": cmd_import,
         "rollback": cmd_rollback,
+        "refresh": cmd_refresh,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,
         "review-names": cmd_review_names,

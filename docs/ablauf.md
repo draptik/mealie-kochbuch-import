@@ -116,6 +116,31 @@ Zutaten in einem Namen, zweifelhafter Pluralname. Ergebnis: `data/<album>/zutate
 (nach Fund filterbar, mit Links zu Mealie, dazu die neu angelegten Lebensmittel) und
 `audit.json`. Nur lesend.
 
+## 5. Zutaten neu zerlegen (`refresh`)
+
+Nach einer Freigabe (neue Lebensmittel, Zuordnungen, Einheiten) oder einer Zeilenkorrektur
+werden nur die Zutaten der betroffenen Rezepte neu zerlegt - das Rezept bleibt, das Foto wird
+nicht neu gelesen. `review-foods --apply` macht das für die betroffenen Rezepte selbst.
+
+```sh
+mise run kochbuch -- refresh "Kochbuch: Pilot" --only R172 --dry-run   # zeigt Änderungen, legt nichts an
+mise run kochbuch -- refresh "Kochbuch: Pilot" --only R172
+mise run kochbuch -- refresh "Kochbuch: Pilot" --only R166 --neu-fragen # Parser neu fragen (neue Einheit)
+```
+
+- Nur Rezepte mit Tag `ungeprüft`; geprüfte (evtl. von Hand geänderte) bleiben unangetastet.
+- Die alten Zutaten stehen vorher in `data/<album>/refresh-backup.json`; danach entfernt es
+  vom Import angelegte Lebensmittel, die nichts mehr verwendet.
+- **Zeilenkorrekturen** (z. B. Druckfehler im Buch) in `data/<album>/line_fixes.csv`
+  (`recipe,line,replacement`, z. B. `R172,150 Kohlrabi,150 g Kohlrabi`). Import und `refresh`
+  zerlegen den Ersatz, `originalText` zeigt weiter den Buchtext. Nicht von Hand in Mealie
+  ändern: Das ginge beim nächsten `refresh` oder Neuanlegen verloren.
+- **Parser-Zwischenspeicher** `data/parser-cache.json` (alle Bücher): Mealies Parser antwortet
+  nicht immer gleich; mit dem Speicher bekommt dieselbe Zeile immer dieselbe Antwort, und ein
+  `refresh` ändert nur, was die Freigabe betrifft. Gespeicherte IDs werden über den Namen neu
+  nachgeschlagen. Nach einer neuen Einheit `--neu-fragen` (sonst bleibt z. B. „Knolle“ statt
+  „Rolle“).
+
 ## Rückgängig machen
 
 Vorher am besten ein Backup in Mealie (Admin → Backups).

@@ -300,6 +300,96 @@ def test_rollback_skips_food_deleted_by_hand(tmp_path):
     assert json.loads(state.read_text())["created_foods"] == []
 
 
+def test_source_lines_joins_parts_of_one_line():
+    rows = [
+        {"title": "Teig", "originalText": "300 g Mehl", "referenceId": "r1"},
+        {"title": None, "originalText": "Salz, Pfeffer", "referenceId": "r2"},
+        {"title": None, "originalText": "Salz, Pfeffer", "referenceId": None},
+    ]
+    assert importer.source_lines(rows) == [
+        {"title": "Teig", "note": "300 g Mehl", "referenceId": "r1"},
+        {"title": None, "note": "Salz, Pfeffer", "referenceId": "r2"},
+    ]
+
+
+def test_refresh_reparses_in_place_with_line_fix(tmp_path):
+    # statt Rückbau + Neuimport: Zutaten neu zerlegen, Rezept bleibt (Druckfehler "150 Kohlrabi")
+    mealie, state = _two_imported(tmp_path)
+    fixes = {"R001": {"300 g Mehl": "300 Salz"}}
+    log = importer.refresh(mealie, state, {"R001"}, fixes)
+    assert log[0] == "R001 rezept-1: 1 Zeilen geändert"
+    first = mealie.recipes["rezept-1"]["ingredients"][0]
+    assert (first["title"], first["quantity"], first["food"]["name"], first["originalText"]) == (
+        "Teig",
+        300,
+        "Salz",
+        "300 g Mehl",  # Buchtext bleibt, die Korrektur gilt bei jedem refresh erneut
+    )
+    assert importer.refresh(mealie, state, {"R001"}, fixes)[0] == "R001 rezept-1: 0 Zeilen geändert"
+    assert mealie.recipes["rezept-2"]["ingredients"][0]["food"]["name"] == "Mehl"  # nur R001
+    backup = json.loads((tmp_path / "refresh-backup.json").read_text())
+    assert backup[0]["recipe"] == "R001" and backup[0]["ingredients"][0]["food"]["name"] == "Mehl"
+    # Mehl hängt noch an R002 und bleibt; ohne R002 wird es als unbenutzt entfernt
+    assert "Mehl" in mealie.foods
+    importer.refresh(mealie, state, {"R002"}, {"R002": {"300 g Mehl": "300 Salz"}})
+    assert "Mehl" not in mealie.foods
+    assert json.loads(state.read_text())["created_foods"] == []
+
+
+def test_refresh_dry_run_creates_and_changes_nothing(tmp_path):
+    mealie, state = _two_imported(tmp_path)
+    before = copy.deepcopy(mealie.recipes)
+    log = importer.refresh(mealie, state, {"R001"}, {"R001": {"Salz": "2 Zucker"}}, dry_run=True)
+    assert "R001 rezept-1: 1 Zeilen würden geändert" in log
+    assert "würde neue Lebensmittel anlegen: Zucker" in log
+    assert mealie.recipes == before and "Zucker" not in mealie.foods
+    assert not (tmp_path / "refresh-backup.json").exists()
+
+
+def test_refresh_leaves_checked_recipes_alone(tmp_path):
+    mealie, state = _two_imported(tmp_path)
+    mealie.recipes["rezept-1"]["tags"].remove("ungeprüft")  # vom Nutzer geprüft, evtl. von Hand geändert
+    log = importer.refresh(mealie, state, {"R001"}, {"R001": {"Salz": "2 Zucker"}})
+    assert log[0].endswith("bleibt (geprüft - Tag 'ungeprüft' entfernt)")
+
+
+def test_import_applies_line_fixes(tmp_path):
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    mealie, state = FakeMealie(), tmp_path / "imported.json"
+    importer.run(mealie, [plan], state, {"R001": {"Salz": "5 Salz"}})
+    salt = mealie.recipes["rezept-1"]["ingredients"][1]
+    assert (salt["quantity"], salt["food"]["name"], salt["originalText"]) == (5, "Salz", "Salz")
+
+
+def test_load_line_fixes(tmp_path):
+    (tmp_path / "line_fixes.csv").write_text("recipe,line,replacement\nr172,150 Kohlrabi,150 g Kohlrabi\n")
+    assert importer.load_line_fixes(tmp_path) == {"R172": {"150 Kohlrabi": "150 g Kohlrabi"}}
+    assert importer.load_line_fixes(tmp_path / "fehlt") == {}
+
+
+def test_parse_cache_gives_same_answer_and_current_ids(tmp_path):
+    mealie = FakeMealie(existing_foods=("Salz", "Mehl"))
+    answers = iter(["Salz", "Zucker"])  # zweite Antwort wäre anders - darf nicht gefragt werden
+    calls = []
+
+    def parse(lines):
+        calls.append(lines)
+        return [{"input": x, "ingredient": {"food": {"id": "food-Salz", "name": next(answers)}}} for x in lines]
+
+    mealie.parse_ingredients = parse
+    mealie.parse_cache = importer.ParseCache(tmp_path / "cache.json")
+    first = importer._parse(mealie, ["etwas Salz", "etwas Salz"])
+    assert calls == [["etwas Salz"]] and first[1]["ingredient"]["food"]["name"] == "Salz"
+    del mealie.foods["Salz"]  # Lebensmittel inzwischen entfernt: gespeicherte ID gilt nicht mehr
+    again = importer.ParseCache(tmp_path / "cache.json")  # neuer Lauf liest die Datei
+    mealie.parse_cache = again
+    assert importer._parse(mealie, ["etwas Salz"])[0]["ingredient"]["food"] == {"id": None, "name": "Salz"}
+    assert len(calls) == 1
+    mealie.parse_cache = importer.ParseCache(tmp_path / "cache.json", fresh=True)
+    assert importer._parse(mealie, ["etwas Salz"])[0]["ingredient"]["food"]["name"] == "Zucker"
+    assert len(calls) == 2
+
+
 def test_normal_case():
     assert importer.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
     assert importer.normal_case("BLT") == "BLT"

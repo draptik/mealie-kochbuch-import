@@ -23,6 +23,7 @@ class Mealie:
         self.created_foods: list[dict] = []  # {"id", "name"}
         self.created_units: list[dict] = []
         self._organizers: dict[str, dict[str, dict]] = {}
+        self.parse_cache = None  # importer.ParseCache: gleiche Zeile -> gleiche Parser-Antwort
         self.noun_forms = None  # name -> (Singular, Plural) für neue Lebensmittel, siehe names.NounForms  # kind -> Name/Plural/Alias (casefold) -> Eintrag
 
     def create_from_images(self, images: list[Path], hint: str) -> str:

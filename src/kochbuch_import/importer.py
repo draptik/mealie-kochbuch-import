@@ -635,6 +635,51 @@ def _has_control_chars(value) -> bool:
 
 
 def _parse(mealie: Mealie, lines: list[str]) -> list[dict]:
+    """Mit Zwischenspeicher (mealie.parse_cache), sonst direkt."""
+    cache = getattr(mealie, "parse_cache", None)
+    return (
+        cache.parse(mealie, lines, lambda missing: _parse_fresh(mealie, missing))
+        if cache
+        else _parse_fresh(mealie, lines)
+    )
+
+
+class ParseCache:
+    """Antworten von Mealies Parser pro Zeile, für alle Bücher (data/parser-cache.json).
+
+    Der Parser antwortet nicht immer gleich ("junge Bundmöhren" mal ein, mal zwei Lebensmittel).
+    Mit dem Speicher bekommen Import, refresh und Probelauf für dieselbe Zeile dieselbe Antwort;
+    nach einer Freigabe ändern sich nur die Zeilen, die die Freigabe betrifft. fresh=True fragt
+    neu (z. B. nachdem eine Einheit angelegt wurde, die der Parser vorher nicht kannte)."""
+
+    def __init__(self, path: Path, fresh: bool = False):
+        self.path, self.fresh = path, fresh
+        self.data = json.loads(path.read_text()) if path.exists() else {}
+        self._asked: set[str] = set()
+
+    def parse(self, mealie: Mealie, lines: list[str], ask) -> list[dict]:
+        missing = [x for x in dict.fromkeys(lines) if x not in self.data or (self.fresh and x not in self._asked)]
+        if missing:
+            for line, answer in zip(missing, ask(missing)):
+                self.data[line] = answer["ingredient"]
+                self._asked.add(line)
+            self.path.write_text(json.dumps(self.data, indent=1, ensure_ascii=False))
+        return [{"input": line, "ingredient": self._current(mealie, self.data[line])} for line in lines]
+
+    @staticmethod
+    def _current(mealie: Mealie, ingredient: dict) -> dict:
+        """Gespeicherte IDs können veraltet sein (Lebensmittel inzwischen entfernt oder umbenannt):
+        über den Namen neu nachschlagen, sonst als neu behandeln."""
+        result = copy.deepcopy(ingredient)
+        for key, kind in (("food", "foods"), ("unit", "units")):
+            item = result.get(key)
+            if item and item.get("id"):
+                found = mealie.find_organizer(kind, item.get("name") or "")
+                result[key] = found or {**item, "id": None}
+        return result
+
+
+def _parse_fresh(mealie: Mealie, lines: list[str]) -> list[dict]:
     """Mealies Parser liefert gelegentlich kaputte Umlaute ("Gem\x0fcsebr\x0fche", "\r6l" für Öl):
     dann neu zerlegen lassen; bleibt es kaputt, abbrechen statt solche Lebensmittel anzulegen."""
     for _ in range(PARSE_ATTEMPTS):
@@ -840,7 +885,7 @@ def _is_empty(state: dict) -> bool:
     return not state["recipes"] and not state["merged"]
 
 
-def run(mealie: Mealie, plans: list[Plan], state_file: Path) -> list[str]:
+def run(mealie: Mealie, plans: list[Plan], state_file: Path, line_fixes: dict | None = None) -> list[str]:
     """Importiert, was noch fehlt; gibt die Slugs der neu angelegten Rezepte zurück."""
     state = load_state(state_file)
     created = []
@@ -880,7 +925,9 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path) -> list[str]:
         save_state(state_file, state)
         try:
             slug = _fix_title_case(mealie, slug, plan.title, state, plan.recipe_id, state_file)
-            mealie.set_ingredients(slug, structured_ingredients(mealie, mealie.ingredient_lines(slug)))
+            fixes = (line_fixes or {}).get(plan.recipe_id)
+            rows = structured_ingredients(mealie, with_line_fixes(mealie.ingredient_lines(slug), fixes))
+            mealie.set_ingredients(slug, with_book_text(rows, fixes))
             steps = without_generic_titles(mealie.instructions(slug))
             if steps is not None:
                 mealie.set_instructions(slug, steps)
@@ -943,6 +990,16 @@ def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: boo
             mealie.delete_tag(tag["id"])
             state["created_tags"] = [n for n in state["created_tags"] if n.casefold() != tag["name"].casefold()]
             log.append(f"Tag '{tag['name']}' entfernt (hängt an keinem Rezept mehr)")
+    log += _remove_unused_organizers(mealie, state)
+    save_state(state_file, state)
+    if _is_empty(state):
+        log += verify_baseline(mealie, state_file)
+    return log
+
+
+def _remove_unused_organizers(mealie: Mealie, state: dict) -> list[str]:
+    """Vom Import angelegte Lebensmittel/Einheiten entfernen, die kein Rezept mehr verwendet."""
+    log = []
     for kind, label in (("foods", "Lebensmittel"), ("units", "Einheit")):
         kept = []
         for item in state[f"created_{kind}"]:
@@ -954,9 +1011,143 @@ def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: boo
                     gone = "war schon entfernt"
                 log.append(f"{label} '{item['name']}' {gone}")
         state[f"created_{kind}"] = kept
+    return log
+
+
+LINE_FIXES_FILE = "line_fixes.csv"  # im Album-Ordner: recipe,line,replacement (z. B. Druckfehler im Buch)
+
+
+def load_line_fixes(folder: Path) -> dict[str, dict[str, str]]:
+    """{Rezept-ID: {Originalzeile: Ersatz}} - wird bei jedem Import und refresh angewendet."""
+    path = folder / LINE_FIXES_FILE
+    if not path.exists():
+        return {}
+    fixes: dict[str, dict[str, str]] = {}
+    with open(path, newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            fixes.setdefault(row["recipe"].strip().upper(), {})[row["line"].strip()] = row["replacement"].strip()
+    return fixes
+
+
+def _line_text(row: dict) -> str:
+    return (row.get("note") or row.get("display") or row.get("originalText") or "").strip()
+
+
+def with_line_fixes(current: list[dict], fixes: dict[str, str] | None) -> list[dict]:
+    """Zeilen vor dem Zerlegen ersetzen ("150 Kohlrabi" -> "150 g Kohlrabi")."""
+    if not fixes:
+        return current
+    return [{**row, "note": fixes.get(_line_text(row), _line_text(row))} for row in current]
+
+
+def with_book_text(rows: list[dict], fixes: dict[str, str] | None) -> list[dict]:
+    """Nach dem Zerlegen: originalText wieder wie im Buch, damit ein späteres refresh die
+    Korrektur erneut anwendet und die Prüfung den Buchtext zeigt."""
+    original = {replacement: line for line, replacement in (fixes or {}).items()}
+    return [
+        {**row, "originalText": original.get(row.get("originalText") or "", row.get("originalText"))} for row in rows
+    ]
+
+
+def source_lines(rows: list[dict]) -> list[dict]:
+    """Schon zerlegte Zutaten zurück in Textzeilen (originalText), wie sie der KI-Import lieferte.
+    Aus einer Zeile entstandene Teile ("Salz, Pfeffer") stehen hintereinander mit derselben
+    Originalzeile und werden wieder eine Zeile."""
+    result, previous = [], None
+    for row in rows:
+        text = (row.get("originalText") or row.get("display") or "").strip()
+        if text and text == previous and not row.get("title"):
+            continue
+        result.append({"title": row.get("title"), "note": text, "referenceId": row.get("referenceId")})
+        previous = text
+    return result
+
+
+class PreviewMealie:
+    """Mealie nur lesend: Lebensmittel/Einheiten werden nachgeschlagen, aber nicht angelegt."""
+
+    def __init__(self, mealie: Mealie):
+        self._mealie = mealie
+        self.created_foods, self.created_units, self.created_tags = [], [], []
+
+    def __getattr__(self, name):
+        return getattr(self._mealie, name)
+
+    def organizer(self, kind: str, item: dict | None, line: str = "") -> dict | None:
+        if not item or not (item.get("name") or "").strip() or item.get("id"):
+            return item if item and (item.get("name") or "").strip() else None
+        name = item["name"].strip()
+        found = self._mealie.find_organizer(kind, name)
+        if not found:
+            (self.created_foods if kind == "foods" else self.created_units).append({"id": None, "name": name})
+        return found or {"id": None, "name": name}
+
+
+def _render(row: dict) -> str:
+    quantity = f"{row['quantity']:g}" if row.get("quantity") else ""
+    unit = (row.get("unit") or {}).get("name") or ""
+    food = (row.get("food") or {}).get("name") or ""
+    note = f"– {row['note']}" if row.get("note") else ""
+    return " ".join(x for x in (quantity, unit, food, note) if x)
+
+
+def _changes(before: list[dict], after: list[dict]) -> list[str]:
+    def by_line(rows):
+        grouped: dict[str, list[str]] = {}
+        for row in rows:
+            grouped.setdefault((row.get("originalText") or "").strip(), []).append(_render(row))
+        return grouped
+
+    old, new = by_line(before), by_line(after)
+    return [
+        f"  {line}: {' + '.join(old.get(line, [])) or '-'} -> {' + '.join(rows)}"
+        for line, rows in new.items()
+        if line and old.get(line) != rows
+    ]
+
+
+def refresh(
+    mealie: Mealie, state_file: Path, only: set[str] | None, line_fixes: dict | None = None, dry_run: bool = False
+) -> list[str]:
+    """Zutaten importierter Rezepte an Ort und Stelle neu zerlegen (nach einer Freigabe), statt
+    sie zurückzubauen und neu anzulegen: Rezepttext, Bild und Handkorrekturen bleiben, das Foto
+    wird nicht neu gelesen. Nur Rezepte mit Tag 'ungeprüft'. Die alten Zutaten werden vorher in
+    refresh-backup.json gesichert; danach unbenutzte, vom Import angelegte Lebensmittel entfernen."""
+    state, log = load_state(state_file), []
+    target = PreviewMealie(mealie) if dry_run else mealie
+    backup_file = state_file.with_name("refresh-backup.json")
+    backup = json.loads(backup_file.read_text()) if backup_file.exists() else []
+    for recipe_id, slug in state["recipes"].items():
+        if only and recipe_id not in only:
+            continue
+        if not mealie.exists(slug):
+            log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
+            continue
+        if UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}:
+            log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt)")
+            continue
+        before = mealie.ingredient_lines(slug)
+        fixes = (line_fixes or {}).get(recipe_id)
+        after = with_book_text(structured_ingredients(target, with_line_fixes(source_lines(before), fixes)), fixes)
+        changes = _changes(before, after)
+        log.append(f"{recipe_id} {slug}: {len(changes)} Zeilen {'würden ' if dry_run else ''}geändert")
+        log += changes
+        if dry_run or not changes:
+            continue
+        backup.append({"recipe": recipe_id, "slug": slug, "ingredients": before})
+        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        try:
+            mealie.set_ingredients(slug, after)
+        finally:
+            _remember_created(mealie, state)
+            save_state(state_file, state)
+    if dry_run:
+        new = sorted({x["name"] for x in target.created_foods})
+        if new:
+            log.append(f"würde neue Lebensmittel anlegen: {', '.join(new)}")
+        return log
+    log += _remove_unused_organizers(mealie, state)
     save_state(state_file, state)
-    if _is_empty(state):
-        log += verify_baseline(mealie, state_file)
     return log
 
 

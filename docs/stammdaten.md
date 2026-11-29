@@ -33,8 +33,9 @@ Listet die neu angelegten Lebensmittel des Albums, die weder in `approved_foods.
 `food_aliases.csv` stehen, mit ihren Rezeptzeilen und ähnlichen vorhandenen Einträgen (Reste
 alter Importe wie „Gemüsezwiebel (n)“ ausgenommen). Das Sprachmodell schlägt „behalten“ oder
 „zuordnen zu … mit Hinweis …“ vor (gecacht, ca. 1 Cent), der Nutzer ändert auf der Seite und lädt
-die Freigabe herunter. `--apply` schreibt `approved_foods.csv` bzw. `food_aliases.csv` und nennt
-die Rezepte, die mit `rollback --only` / `import --only` neu angelegt werden müssen.
+die Freigabe herunter. `--apply` schreibt `approved_foods.csv` bzw. `food_aliases.csv` und zerlegt die
+Zutaten der betroffenen Rezepte gleich neu (`refresh`, siehe `docs/ablauf.md`), statt sie neu
+anzulegen.
 
 ## Namen korrigieren (`fix-names`)
 
