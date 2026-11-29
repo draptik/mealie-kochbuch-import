@@ -2783,3 +2783,6 @@ foods,Kolbenhirse,pluralName,Kolbenhirse
 foods,Rotbarschfilets,name,Rotbarschfilet
 foods,Rotbarschfilet,pluralName,Rotbarschfilets
 units,Halm,pluralName,Halme
+units,Bögen,name,Bogen
+units,Bogen,pluralName,Bögen
+units,Paar,pluralName,Paar
