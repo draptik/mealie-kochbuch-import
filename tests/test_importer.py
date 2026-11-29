@@ -1028,3 +1028,13 @@ def test_alias_with_split_adjective_and_hyphen_enumeration(tmp_path):
     assert (lemon["food"]["id"], lemon["note"]) == ("food-Bio-Zitrone", "abgeriebene Schale")
     assert noodles["food"]["name"].startswith("Somen-Nudel")
     assert noodles["note"] == "oder Ramen- oder Udon-Nudeln, 75–100"
+
+
+def test_existing_food_finds_plural_name():
+    mealie = FakeMealie(existing_foods=("Hokkaidokürbisse", "Cranberrys", "Röstzwiebeln"))
+    for name, found in (
+        ("Hokkaidokürbis", "Hokkaidokürbisse"),
+        ("Cranberry", "Cranberrys"),
+        ("Röstzwiebel", "Röstzwiebeln"),
+    ):
+        assert importer.existing_food(mealie, name)["name"] == found
