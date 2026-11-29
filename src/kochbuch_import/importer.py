@@ -544,6 +544,9 @@ def _unit(unit: dict | None, line: str) -> dict | None:
     return unit
 
 
+NOTE_PHRASE = re.compile(r"^(nach|zum|zur|für|je|à|ca\.|s\.)\s", re.IGNORECASE)
+
+
 def _note_foods(note: str, mealie: Mealie, aliases: dict | None = None) -> tuple[list[tuple[dict, str]], str] | None:
     """Hinweis "Pfeffer" (zu "Salz") / "und getrockneter Majoran" -> (vorhandene Lebensmittel mit
     Beiwörtern, verbleibender Hinweis der ersten Zutat).
@@ -558,6 +561,9 @@ def _note_foods(note: str, mealie: Mealie, aliases: dict | None = None) -> tuple
     found, kept = [], []
     for part in (p.strip() for p in re.split(r"[,;]|\bund\b|&", note)):
         if not part:
+            continue
+        if NOTE_PHRASE.match(part):
+            kept.append(part)  # "nach Belieben", "zum Braten": nie ein Lebensmittel
             continue
         if not found and all(DESCRIPTOR.match(w) for w in part.split()):
             kept.append(part)  # Beiwort vor der zweiten Zutat gehört zur ersten ("etwas Zitronensaft")
@@ -576,8 +582,13 @@ QUANTITY = re.compile(r"^[\d½¼¾⅓⅔⅛.,/–-]+$")
 def _names_food(name: str, line: str) -> bool:
     """Steht der Lebensmittelname als ganzes Wort in der Zeile (Plural erlaubt)? "Spaghetti" in
     "175 g Spaghettini" nicht - dann hat der Parser unscharf mit etwas anderem verknüpft."""
-    pattern = r"(?<!\w)" + re.escape(name.strip()) + r"(?:n|en|e|s|es)?(?!\w)"
-    return re.search(pattern, line, re.IGNORECASE) is not None
+
+    # auch ohne Bindestriche ("Wasabipaste" in "Wasabi-Paste"), Plural auch auf -er ("Soja-Eier")
+    def found(name: str, line: str) -> bool:
+        pattern = r"(?<!\w)" + re.escape(name.strip()) + r"(?:n|en|e|s|es|er)?(?!\w)"
+        return re.search(pattern, line, re.IGNORECASE) is not None
+
+    return found(name, line) or found(name.replace("-", ""), line.replace("-", ""))
 
 
 PIECE_WEIGHT_UNITS = {"g", "kg", "ml", "l", "cl"}
@@ -589,6 +600,10 @@ def _food_text(line: str, ingredient: dict) -> str:
     note = (ingredient.get("note") or "").strip()
     if note:
         text = text.replace(note, " ")
+    # Teile des Hinweises einzeln: "kleine, à ca. 50 g" steht in der Zeile nicht am Stück
+    for part in re.split(r"\s*[;,]\s*", re.sub(r"\([^)]*\)", " ", note)):
+        if len(part.strip()) > 1:
+            text = text.replace(part.strip(), " ")
     spellings = unit_words(ingredient.get("unit"))
     words = text.split()
     while words and QUANTITY.match(words[0]):

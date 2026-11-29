@@ -1366,3 +1366,21 @@ def test_alias_note_with_alternative_is_kept_whole():
     assert importer._with_alias_note("oder Reisessig", "oder Weißweinessig") == "oder Reisessig"
     assert importer._with_alias_note("oder rote", "oder rote Miso-Paste, 80–100") == "oder rote, 80–100"
     assert importer._with_alias_note("mild", "hell") == "mild, hell"  # ohne Alternative wie bisher
+
+
+def test_note_phrase_and_scattered_note_stay_out_of_the_food():
+    # Plural auf -er und Bindestriche: Parser-Lebensmittel steht doch in der Zeile
+    assert importer._names_food("Soja-Ei", "2–4 Soja-Eier, nach Belieben (s. S. 120)")
+    assert importer._names_food("Wasabipaste", "Wasabi-Paste (s. S. 11) nach Belieben")
+    assert importer._names_food("Minuten-Schnitzel vom Schwein", "4 kleine Minutenschnitzel vom Schwein, à ca. 50 g")
+    assert not importer._names_food("Reisweinessig", "2 EL Reis- oder 1–2 EL Weißweinessig")
+    assert importer._names_food("Nori", "½ Nori-Blatt")  # Wortteil vor dem Bindestrich
+    # Hinweis steht nicht am Stück in der Zeile
+    line = "4 kleine Minutenschnitzel vom Schwein, à ca. 50 g"
+    assert importer._food_text(line, {"note": "kleine, à ca. 50 g"}) == "Minutenschnitzel vom Schwein"
+    assert importer._food_text("Wasabi-Paste (s. S. 11) nach Belieben", {"note": "s. S. 11; nach Belieben"}) == (
+        "Wasabi-Paste"
+    )
+    # "nach Belieben" ist nie eine zweite Zutat, auch wenn es versehentlich als Lebensmittel existiert
+    mealie = FakeMealie(existing_foods=("Salz", "nach Belieben"))
+    assert importer._note_foods("nach Belieben", mealie) is None
