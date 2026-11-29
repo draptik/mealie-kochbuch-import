@@ -10,6 +10,7 @@ Einträge (Singular/Plural) bestimmen, wie Rezepte angezeigt werden. Alle Änder
 | --- | --- | --- |
 | `food_aliases.csv` | neue Namen auf vorhandene Lebensmittel abbilden; `name` = `food` heißt eigenes Lebensmittel | `name,food,note` |
 | `name_fixes.csv` | freigegebene Korrekturen an Namen/Pluralnamen | `kind,name,field,value` |
+| `units.csv` | Prüfliste typischer Kochbuch-Einheiten (`check-units`) | `name,pluralName,abbreviation` |
 | `noun_forms.csv` | Korrekturen für Singular/Plural neuer Lebensmittel (Vorrang vor dem Sprachmodell) | `name,singular,plural` |
 | `approved_foods.csv` | neue Lebensmittel, die der Nutzer behalten hat (erscheinen nicht mehr zur Freigabe) | `name` |
 | `merges.csv` | freigegebene Dubletten, die zusammengeführt werden (Namen ungetrimmt, „ Butter“) | `kind,from,to` |
@@ -36,6 +37,18 @@ alter Importe wie „Gemüsezwiebel (n)“ ausgenommen). Das Sprachmodell schlä
 die Freigabe herunter. `--apply` schreibt `approved_foods.csv` bzw. `food_aliases.csv` und zerlegt die
 Zutaten der betroffenen Rezepte gleich neu (`refresh`, siehe `docs/ablauf.md`), statt sie neu
 anzulegen.
+
+## Einheiten vorab prüfen (`check-units`)
+
+```sh
+mise run kochbuch -- check-units           # fehlende Einheiten und fehlende Plurale zeigen
+mise run kochbuch -- check-units --apply   # anlegen bzw. Plural setzen
+```
+
+`units.csv` ist die Prüfliste typischer Kochbuch-Einheiten (`name,pluralName,abbreviation`).
+Fehlt eine Einheit in Mealie, weicht der Parser auf eine ähnlich klingende aus („1 Rolle
+Blätterteig“ -> Knolle). Vor dem ersten Import eines Buchs laufen lassen; danach betroffene
+Zeilen mit `refresh --neu-fragen` neu zerlegen.
 
 ## Namen korrigieren (`fix-names`)
 

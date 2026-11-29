@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | fix-names | review-names | merge | reparse
+"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | check-units | fix-names | review-names | merge | reparse
 
 Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
@@ -11,7 +11,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten
+from . import audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten, units
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -462,6 +462,17 @@ def cmd_reparse(settings: Settings, args) -> None:
     print(f"Prüfseite: {folder / 'reparse-review.html'}")
 
 
+def cmd_check_units(settings: Settings, args) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    missing, without_plural = units.check(mealie, units.load_units())
+    print(f"Fehlende Einheiten ({len(missing)}): {', '.join(u['name'] for u in missing) or '-'}")
+    print(f"Ohne Plural ({len(without_plural)}): {', '.join(f['name'] for f, _ in without_plural) or '-'}")
+    if args.apply:
+        print("\n".join(units.apply(mealie, missing, without_plural)) or "nichts zu tun")
+    elif missing or without_plural:
+        print("(nichts geändert - anlegen mit --apply)")
+
+
 def cmd_run(settings: Settings, args) -> None:
     cmd_fetch(settings, args)
     cmd_analyze(settings, args)
@@ -521,6 +532,8 @@ def main() -> None:
         action="store_true",
         help="Parser neu fragen statt gespeicherter Antwort (z. B. nach neuer Einheit)",
     )
+    p = sub.add_parser("check-units", help="typische Kochbuch-Einheiten (units.csv) gegen Mealie prüfen")
+    p.add_argument("--apply", action="store_true", help="fehlende Einheiten anlegen, fehlende Plurale setzen")
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was geändert würde")
     p.add_argument("--undo", action="store_true", help="gesicherte alte Werte wiederherstellen")
@@ -544,6 +557,7 @@ def main() -> None:
         "import": cmd_import,
         "rollback": cmd_rollback,
         "refresh": cmd_refresh,
+        "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,
         "review-names": cmd_review_names,

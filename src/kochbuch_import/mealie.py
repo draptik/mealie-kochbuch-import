@@ -126,6 +126,13 @@ class Mealie:
         response.raise_for_status()
         self._organizers.pop(kind, None)
 
+    def create_unit(self, body: dict) -> dict:
+        """Einheit aus der Prüfliste anlegen (Stammdaten, gehört zu keinem Import)."""
+        response = self._http.post("/units", json=body)
+        response.raise_for_status()
+        self._organizers.pop("units", None)
+        return response.json()
+
     def update_organizer(self, kind: str, item_id: str, fields: dict) -> dict:
         """Einzelne Felder eines Lebensmittels/einer Einheit ändern (Mealie will den ganzen Eintrag)."""
         item = self.organizer_by_id(kind, item_id)
