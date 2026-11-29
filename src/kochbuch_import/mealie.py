@@ -6,6 +6,8 @@ from pathlib import Path
 
 import httpx
 
+from . import activity
+
 AI_TIMEOUT = 300  # der KI-Import liest mehrere Bilder, das dauert
 SAME_TITLE = 0.9  # ab dieser Ähnlichkeit gilt ein vorhandenes Rezept als Dublette
 PARSER = "openai"  # "nlp" ist auf englische Zutaten trainiert und trennt deutsche schlecht
@@ -16,7 +18,10 @@ class Mealie:
         if not base_url or not api_key:
             raise SystemExit("MEALIE_URL und MEALIE_API_KEY fehlen (siehe .env.example)")
         self._http = httpx.Client(
-            base_url=f"{base_url}/api", headers={"Authorization": f"Bearer {api_key}"}, timeout=60
+            base_url=f"{base_url}/api",
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=60,
+            event_hooks=activity.http_hooks("mealie"),
         )
         self._tags: dict[str, dict] | None = None
         self.created_tags: list[str] = []  # in dieser Sitzung angelegt - nur die darf rollback löschen
@@ -29,12 +34,13 @@ class Mealie:
     def create_from_images(self, images: list[Path], hint: str) -> str:
         """Legt das Rezept per KI aus den Textseiten an und gibt den Slug zurück."""
         files = [("images", (p.name, p.read_bytes(), "image/jpeg")) for p in images]
-        response = self._http.post(
-            "/recipes/create/ai",
-            data={"content": hint, "createNewOrganizers": "false"},
-            files=files,
-            timeout=AI_TIMEOUT,
-        )
+        with activity.active("mealie-openai", "Rezept aus Bildern"):
+            response = self._http.post(
+                "/recipes/create/ai",
+                data={"content": hint, "createNewOrganizers": "false"},
+                files=files,
+                timeout=AI_TIMEOUT,
+            )
         response.raise_for_status()
         return response.json()
 
@@ -75,9 +81,10 @@ class Mealie:
 
     def parse_ingredients(self, lines: list[str]) -> list[dict]:
         """Mealies Zutaten-Parser: je Zeile {"input", "confidence", "ingredient"}; legt nichts an."""
-        response = self._http.post(
-            "/parser/ingredients", json={"parser": PARSER, "ingredients": lines}, timeout=AI_TIMEOUT
-        )
+        with activity.active("mealie-openai", "Zutaten zerlegen"):
+            response = self._http.post(
+                "/parser/ingredients", json={"parser": PARSER, "ingredients": lines}, timeout=AI_TIMEOUT
+            )
         response.raise_for_status()
         return response.json()
 

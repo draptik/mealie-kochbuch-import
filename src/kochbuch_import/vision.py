@@ -10,6 +10,8 @@ from pathlib import Path
 
 from openai import OpenAI
 
+from . import activity
+
 PAGE_TYPES = ["recipe", "recipe_with_photo", "dish_photo", "continuation", "other"]
 
 BOX = {
@@ -171,6 +173,16 @@ Answer with the number of the recipe in "choice", or null if none fits.
 
 {candidates}
 """
+
+
+ACTIVITY = {  # Anzeige in der Statuszeile
+    "cookbook_page": "Seite einordnen",
+    "handwritten_notes": "Notizen lesen",
+    "photo_match": "Foto zuordnen",
+    "noun_forms": "Singular/Plural",
+    "new_foods": "Vorschlag neue Lebensmittel",
+    "review": "Stammdaten-Vorschlag",
+}
 
 
 def _image_part(path: Path, detail: str) -> dict:
@@ -353,14 +365,16 @@ class Vision:
 
     def _ask(self, prompt: str, image: Path | None, detail: str, schema_name: str, schema: dict) -> dict:
         content = [{"type": "text", "text": prompt}] + ([_image_part(image, detail)] if image else [])
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=[{"role": "user", "content": content}],
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": schema_name, "strict": True, "schema": schema},
-            },
-        )
+        what = ACTIVITY.get("review" if schema_name.startswith("review_") else schema_name, schema_name)
+        with activity.active("openai", f"{what} ({'Bild' if image else 'Text'})"):
+            response = self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": "user", "content": content}],
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": schema_name, "strict": True, "schema": schema},
+                },
+            )
         result = json.loads(response.choices[0].message.content)
         result["_usage"] = {
             "input_tokens": response.usage.prompt_tokens,

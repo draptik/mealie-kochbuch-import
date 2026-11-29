@@ -58,6 +58,18 @@ flowchart LR
 
 Dicke Pfeile (⇒) verlassen das Heimnetz.
 
+## Live-Anzeige der aktiven Ressource
+
+Das Tool schreibt laufend nach `data/activity.json`, was gerade arbeitet
+(`kochbuch_import/activity.py`): Anfragen an Mealie und Immich werden über httpx-Ereignisse
+gezählt, Mealies KI-Endpunkte (`/recipes/create/ai`, `/parser/ingredients`) und direkte
+OpenAI-Aufrufe sind eigens markiert. Angezeigt wird das, was nach außen geht, zuerst:
+🌐 OpenAI über Mealie > 🌐 OpenAI > 🏠 Immich > 🏠 Mealie > 🏠 lokal (Python). Die
+Statuszeile von Claude Code (`.claude/settings.json` -> `scripts/statusline.py`, alle 2 s)
+zeigt z. B. `🌐 OpenAI über Mealie · Zutaten zerlegen · 0:42 │ kochbuch import <album>`, ohne
+laufenden Prozess `💤 kochbuch: frei`. Jeder Wechsel nach extern steht zusätzlich in der
+Ausgabe (`[🌐 OpenAI: Seite einordnen (Bild)]`).
+
 ## Ablauf eines Buchs
 
 ```mermaid

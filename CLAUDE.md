@@ -90,6 +90,9 @@ bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
   Backup der Mealie-Instanz); vorher genau ansagen, was passiert, und sich daran halten.
 - Teilmengen eines Laufs heißen „Batch“, „Portionen“ nur für Rezept-Portionen.
 - Bei längeren Jobs die geschätzte Endzeit als Uhrzeit nennen.
+- Immer anzeigen, welche Ressource gerade aktiv ist (Nutzerwunsch): Statuszeile in Claude Code
+  (`scripts/statusline.py`, liest `data/activity.json`; 🌐 OpenAI / 🌐 OpenAI über Mealie /
+  🏠 Mealie / 🏠 Immich / 🏠 lokal) und in jeder Nachricht über laufende Jobs nennen.
 - OpenAI-Guthaben kann nur der Nutzer sehen: vor großen Läufen nachfragen.
 
 ### Offen / später

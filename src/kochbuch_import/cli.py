@@ -11,7 +11,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten, units
+from . import activity, audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten, units
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -566,6 +566,9 @@ def main() -> None:
     sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")
     args = parser.parse_args()
     settings = load_settings()
+    activity.start(
+        settings.data_dir / "activity.json", " ".join(filter(None, [args.command, getattr(args, "album", "")]))
+    )
     commands = {
         "albums": cmd_albums,
         "fetch": cmd_fetch,

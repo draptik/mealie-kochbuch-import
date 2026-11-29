@@ -4,6 +4,8 @@ from pathlib import Path
 
 import httpx
 
+from . import activity
+
 PAGE_SIZE = 500
 PREVIEW_EXTENSIONS = {"image/jpeg": ".jpg", "image/webp": ".webp", "image/png": ".png"}
 
@@ -14,6 +16,7 @@ class Immich:
             base_url=f"{base_url}/api",
             headers={"x-api-key": api_key, "Accept": "application/json"},
             timeout=60,
+            event_hooks=activity.http_hooks("immich"),
         )
 
     def albums(self) -> list[dict]:
