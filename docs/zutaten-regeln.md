@@ -25,8 +25,11 @@ Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
   ist Beiwort.
 - **Sorten sind eigene Lebensmittel** (Nutzer): „getrocknet“ ist bewusst kein Beiwort;
   getrocknete Tomaten, süßer Senf usw. nie auf das Grundlebensmittel abbilden.
+- „jung“ ist Beiwort wie „frisch“ (junge Möhren -> Möhre + Hinweis, Nutzer); Sorten wie junger
+  Gouda oder Junge Jackfrucht stehen mit gleichem Namen in beiden Spalten von `food_aliases.csv`.
 - „etwas Öl“ -> Öl; „optional“ / „nach Geschmack“ / „nach Belieben“ -> Hinweis.
-- „oder …“-Alternativen, die der Parser verschluckt, kommen in den Hinweis.
+- „oder …“-Alternativen, die der Parser verschluckt, kommen in den Hinweis - einmal, nie in den
+  Namen („Bittersalat, z. B. Rauke oder Frisèe“ -> Bittersalat + Hinweis).
 - Spannen („1–2“, auch mit „ca.“ und im Hinweis wie „à 80–100 g“): kleinere Zahl als Menge,
   Spanne in den Hinweis.
 - Gemeinsames Beiwort bei aufgeteilten Zeilen in Grundform („Minze/Basilikum – kleinblättrig“,
@@ -36,7 +39,8 @@ Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
 
 - Zweite Zutat im Parser-Hinweis („Salz“ + „Pfeffer“, „und getrockneter Majoran“) -> eigene
   Zeile, wenn jeder Teil ein vorhandenes Lebensmittel ist und keine Zahl/kein „oder“ vorkommt.
-  „Salz, Pfeffer“ wird ebenso aufgeteilt.
+  „Salz, Pfeffer“ wird ebenso aufgeteilt. Ein Beiwort davor bleibt bei der ersten Zutat
+  („etwas; und Zitronenschalenabrieb“), freigegebene Zuordnungen gelten auch hier.
 - Aufzählungen ohne „je“: Menge nur an der ersten Zutat; mit „je“ bekommt jede Zeile die Menge.
 
 ## Einheiten
@@ -45,7 +49,8 @@ Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
 - Einheit statt Lebensmittel („1 Lorbeerblatt“), Einheit im Namen („Scheibe ... Kochschinken“).
 - Einheit, die im Lebensmittel steckt, fällt weg („1 Knoblauchzehe“ statt „1 Zehe
   Knoblauchzehe“, „2 Salatblätter“); zerlegt der Parser ein Wort in Einheit + Lebensmittel
-  („Lorbeer“ + „Blatt“), gilt das ganze Wort.
+  („Lorbeer“ + „Blatt“) oder macht er aus einem Wortanfang eine Einheit („Bundmöhren“ -> „Bund“
+  + Möhre), gilt das ganze Wort.
 - Keine Einheit doppelt im Hinweis; eine Einheit direkt nach einer Zahl im Hinweis bleibt
   („à 125 g“).
 

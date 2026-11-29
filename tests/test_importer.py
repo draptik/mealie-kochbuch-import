@@ -1106,3 +1106,84 @@ def test_garbled_parse_retried_name_words_and_range_not_repeated():
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": garbled[x]} for x in lines]
     with pytest.raises(RuntimeError):
         importer.structured_ingredients(mealie, [{"note": x} for x in good])
+
+
+def test_unit_at_start_of_compound_word():
+    # Batch 6, R141: Parser zerlegt "Bundmöhren" in Einheit "Bund" + Möhre; das ganze Wort gilt,
+    # food_aliases.csv ordnet es dann zu (Bundmöhren -> Möhre)
+    mealie = FakeMealie(existing_foods=("Möhre",))
+    parsed = {
+        "2 junge Bundmöhren": {
+            "quantity": 2,
+            "unit": {"id": "unit-bund", "name": "Bund"},
+            "food": {"id": "food-Möhre", "name": "Möhre"},
+            "note": "junge",
+        },
+        "1 Bund Möhren": {
+            "quantity": 1,
+            "unit": {"id": "unit-bund", "name": "Bund"},
+            "food": {"id": "food-Möhre", "name": "Möhre"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    young, bunch = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (young["quantity"], young["unit"], young["food"]["name"], young["note"]) == (2, None, "Möhre", "junge")
+    assert (bunch["unit"]["name"], bunch["food"]["name"]) == ("Bund", "Möhre")  # Einheit steht als Wort da
+    assert mealie.created_foods == []
+
+
+def test_second_food_in_note_after_descriptor_and_alias():
+    # Batch 6, R133: Hinweis "etwas; und Zitronenschalenabrieb" - "etwas" gehört zum Zitronensaft,
+    # Zitronenschalenabrieb ist per food_aliases.csv Zitrone
+    mealie = FakeMealie(existing_foods=("Zitronensaft", "Zitrone"))
+    line = "etwas Zitronensaft und Zitronenschalenabrieb"
+    parsed = {
+        line: {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": "food-Zitronensaft", "name": "Zitronensaft"},
+            "note": "etwas; und Zitronenschalenabrieb",
+        }
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    juice, zest = importer.structured_ingredients(mealie, [{"note": line}])
+    assert (juice["food"]["name"], juice["note"]) == ("Zitronensaft", "etwas")
+    assert zest["food"]["name"] == "Zitrone"
+    assert mealie.created_foods == []
+
+
+def test_alternative_clause_not_in_name_or_twice_in_note():
+    # Batch 6, R130: "z. B. …" einmal im Hinweis, nicht im Namen des neuen Lebensmittels
+    mealie = FakeMealie(existing_foods=())
+    line = "einige Zweige Bittersalat, z. B. Rauke oder Frisèe"
+    zweig = {"id": "unit-zweig", "name": "Zweig", "pluralName": "Zweige"}
+    for food_name, note in (("Bittersalat", "einige; z. B."), ("Bittersalat, z. B. Rauke oder Frisèe", "einige")):
+        parsed = {"quantity": 0, "unit": zweig, "food": {"id": None, "name": food_name}, "note": note}
+        mealie.parse_ingredients = lambda lines, parsed=parsed: [{"input": x, "ingredient": parsed} for x in lines]
+        (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+        assert (row["food"]["name"], row["note"]) == ("Bittersalat", "einige, z. B. Rauke oder Frisèe")
+    mealie.find_organizer = lambda kind, name: zweig if kind == "units" and name == "Zweige" else None
+    whole = {"quantity": 0, "unit": None, "food": None, "note": line}  # ganze Zeile im Hinweis
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": whole} for x in lines]
+    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    assert (row["unit"]["name"], row["food"]["name"]) == ("Zweig", "Bittersalat")
+    assert row["note"] == "einige, z. B. Rauke oder Frisèe"
+    assert importer._without_alternative("Somen-, Ramen- oder Udon-Nudeln") == ("Somen-, Ramen- oder Udon-Nudeln", "")
+
+
+def test_young_is_descriptor_but_young_cheese_is_a_variety():
+    # Nutzer: bei Möhren ist "jung" wie "frisch", junger Gouda ist eine Sorte (food_aliases.csv)
+    assert importer.split_descriptors("junge Bundmöhren") == ("Bundmöhren", "junge")
+    mealie = FakeMealie(existing_foods=("Möhre", "Gouda"))
+    parsed = {
+        "2 junge Bundmöhren": {"quantity": 2, "unit": None, "food": {"id": None, "name": "junge Bundmöhren"}},
+        "100 g junger Gouda": {
+            "quantity": 100,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "junger Gouda"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    carrots, cheese = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (carrots["food"]["name"], carrots["note"]) == ("Möhre", "junge")
+    assert (cheese["food"]["name"], cheese["note"]) == ("junger Gouda", "")
