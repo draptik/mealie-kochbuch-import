@@ -71,6 +71,9 @@ Phase 3: Album `Kochbuch Schneller Teller` (421 Fotos inkl. Nachaufnahmen), Ordn
 Mealie-Rezepte (werden nur ergänzt), 5 Fotos von Hand zugeordnet (R034, R036, R070, R167,
 R189). Import in Batches von 25 (`--limit 25`); nach jedem Batch `zutaten.html` und neue
 Lebensmittel mit dem Nutzer durchgehen, Funde an der Ursache beheben (Test dazu).
+**Stand 29.11.2026:** Batches 1–5 importiert (R001–R125, Schlagwort `Batch N`), weiter mit
+Batch 6 ab R127 (`--only R127,...,R151 --batch 6`). Pro Batch: `review-foods`, Freigabe `--apply`,
+betroffene Rezepte neu anlegen. Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
 
