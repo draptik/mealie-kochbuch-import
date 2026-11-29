@@ -1132,6 +1132,23 @@ def test_unit_at_start_of_compound_word():
     assert mealie.created_foods == []
 
 
+def test_unit_after_hyphen_is_its_own_word():
+    # Batch 6, R139: "Yufkateig-Platten" - Einheit Platte steht hinter dem Bindestrich als eigenes Wort,
+    # also kein zusammengesetztes Lebensmittel "Yufkateig-Platten"
+    mealie = FakeMealie(existing_foods=("Yufka",))  # food_aliases.csv: Yufkateig -> Yufka
+    line = "2 Yufkateig-Platten »für Börek«"
+    parsed = {
+        "quantity": 2,
+        "unit": {"id": "unit-platte", "name": "Platte", "pluralName": "Platten"},
+        "food": {"id": None, "name": "Yufkateig"},
+        "note": "für Börek",
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed}]
+    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    assert (row["quantity"], row["unit"]["name"], row["food"]["name"]) == (2, "Platte", "Yufka")
+    assert "für Börek" in row["note"]
+
+
 def test_second_food_in_note_after_descriptor_and_alias():
     # Batch 6, R133: Hinweis "etwas; und Zitronenschalenabrieb" - "etwas" gehört zum Zitronensaft,
     # Zitronenschalenabrieb ist per food_aliases.csv Zitrone

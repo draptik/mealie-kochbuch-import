@@ -50,7 +50,8 @@ Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
 - Einheit, die im Lebensmittel steckt, fällt weg („1 Knoblauchzehe“ statt „1 Zehe
   Knoblauchzehe“, „2 Salatblätter“); zerlegt der Parser ein Wort in Einheit + Lebensmittel
   („Lorbeer“ + „Blatt“) oder macht er aus einem Wortanfang eine Einheit („Bundmöhren“ -> „Bund“
-  + Möhre), gilt das ganze Wort.
+  + Möhre), gilt das ganze Wort. Steht die Einheit hinter einem Bindestrich, ist sie ein eigenes
+  Wort („2 Yufkateig-Platten“ -> 2 Platte Yufka).
 - Keine Einheit doppelt im Hinweis; eine Einheit direkt nach einer Zahl im Hinweis bleibt
   („à 125 g“).
 

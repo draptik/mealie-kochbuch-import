@@ -2786,3 +2786,6 @@ units,Halm,pluralName,Halme
 units,Bögen,name,Bogen
 units,Bogen,pluralName,Bögen
 units,Paar,pluralName,Paar
+foods,Bittersalate,name,Bittersalat
+foods,Bittersalat,pluralName,Bittersalate
+units,Platte,pluralName,Platten

@@ -579,9 +579,10 @@ def _unit_in_food(unit: dict | None, food: dict | None) -> bool:
 
 
 def _unit_in_line(unit: dict, line: str) -> bool:
-    """Steht die Einheit als eigenes Wort in der Zeile ("2 Blätter Lollo", nicht "Minzeblätter")?"""
+    """Steht die Einheit als eigenes Wort in der Zeile ("2 Blätter Lollo", "Yufkateig-Platten",
+    nicht "Minzeblätter")?"""
     names = {(unit.get(k) or "").casefold() for k in ("name", "pluralName", "abbreviation", "pluralAbbreviation")}
-    return any(word.casefold().strip(".,;()") in names - {""} for word in line.split())
+    return any(word.casefold().strip(".,;()") in names - {""} for word in re.split(r"[\s-]+", line))
 
 
 def _food(ingredient: dict, line: str) -> dict | None:
