@@ -85,3 +85,34 @@ def test_review_page_preselects_proposal(tmp_path):
     page = (tmp_path / "p.html").read_text()
     assert 'value="map" checked' in page and '<option value="Tahini" selected>' in page
     assert "Zuordnung ohne Ziel" in page  # Herunterladen bricht ab, wenn bei „zuordnen“ das Ziel fehlt
+
+
+def test_review_page_has_findings_with_fix_field(tmp_path):
+    findings = [
+        {
+            "recipe": "R172",
+            "name": "Chicken Wings",
+            "line": "150 dicke Möhren",
+            "now": "150 dicke Möhren",
+            "problems": ["Menge fehlt"],
+        }
+    ]
+    newfoods.write_review([], {}, [], "Buch", tmp_path / "p.html", findings)
+    page = (tmp_path / "p.html").read_text()
+    assert 'data-recipe="R172" data-line="150 dicke Möhren"' in page and "Menge fehlt" in page
+    assert "'fix'" in page  # Korrekturen gehen mit in die Freigabedatei
+
+
+def test_apply_line_fixes(tmp_path):
+    rows = [
+        {"decision": "keep", "name": "Tahin", "target": "", "note": ""},
+        {"decision": "fix", "name": "150 dicke Möhren", "target": "150 g dicke Möhren", "note": "r172"},
+        {"decision": "fix", "name": "x", "target": " ", "note": "R001"},  # leer: nichts
+    ]
+    path = tmp_path / "line_fixes.csv"
+    assert newfoods.apply_line_fixes(rows, path) == ["R172"]
+    assert newfoods.apply_line_fixes(rows[1:2], path) == ["R172"]
+    assert path.read_text().splitlines() == [
+        "recipe,line,replacement",
+        "R172,150 dicke Möhren,150 g dicke Möhren",  # zweimal freigegeben: nur einmal eingetragen
+    ]

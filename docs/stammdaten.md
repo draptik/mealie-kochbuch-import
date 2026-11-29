@@ -26,16 +26,23 @@ Hinweis „süßer“, egal wie der Parser die Zeile zerlegt. Lieber hier als Al
 ## Neue Lebensmittel nach einem Batch freigeben (`review-foods`)
 
 ```sh
-mise run kochbuch -- review-foods "Kochbuch: Pilot"                 # Prüfseite neue-lebensmittel.html
-mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply ~/Downloads/lebensmittel-freigabe.csv
+mise run kochbuch -- review-foods "Kochbuch: Pilot"                 # Prüfseite pruefung.html
+mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply ~/Downloads/freigabe.csv
 ```
+
+Gemeinsame Prüfseite `data/<album>/pruefung.html` mit zwei Teilen und einer Freigabedatei:
+
+- **Zutaten mit Funden** (Zutaten-Prüfung über alle Rezepte des Albums): pro Zeile ein Feld für
+  die korrigierte Zeile (z. B. Druckfehler „150 Kohlrabi“ -> „150 g Kohlrabi“). `--apply`
+  schreibt sie nach `data/<album>/line_fixes.csv`. Leer lassen, wenn es so passt.
+- **Neue Lebensmittel**: behalten oder zuordnen, siehe unten.
 
 Listet die neu angelegten Lebensmittel des Albums, die weder in `approved_foods.csv` noch in
 `food_aliases.csv` stehen, mit ihren Rezeptzeilen und ähnlichen vorhandenen Einträgen (Reste
 alter Importe wie „Gemüsezwiebel (n)“ ausgenommen). Das Sprachmodell schlägt „behalten“ oder
 „zuordnen zu … mit Hinweis …“ vor (gecacht, ca. 1 Cent), der Nutzer ändert auf der Seite und lädt
-die Freigabe herunter. `--apply` schreibt `approved_foods.csv` bzw. `food_aliases.csv` und zerlegt die
-Zutaten der betroffenen Rezepte gleich neu (`refresh`, siehe `docs/ablauf.md`), statt sie neu
+die Freigabe herunter. `--apply` schreibt `approved_foods.csv`, `food_aliases.csv` bzw. `line_fixes.csv` und zerlegt
+die Zutaten der betroffenen Rezepte gleich neu (`refresh`, siehe `docs/ablauf.md`), statt sie neu
 anzulegen.
 
 ## Einheiten vorab prüfen (`check-units`)

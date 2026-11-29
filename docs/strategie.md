@@ -222,8 +222,8 @@ Werkzeuge (Stand 29.11.2026; Bedienung in `docs/ablauf.md` und `docs/stammdaten.
 - Probelauf: Ein echter Probelauf ohne Anlegen geht nicht, weil Mealies KI-Import aus Fotos das
   Rezept immer anlegt. Stattdessen werden die 10-20 Beispielrezepte normal importiert (Tag
   `ungeprüft`, jederzeit zurückbaubar), Freigaberunden laufen danach nur noch über `refresh`.
-- Offen: gemeinsame Prüfseite (Zutaten-Prüfung + neue Lebensmittel auf einer Seite); bisher
-  zwei Seiten (`zutaten.html`, `neue-lebensmittel.html`).
+- Erledigt: gemeinsame Prüfseite `pruefung.html` (`review-foods`): Zutaten mit Funden mit Feld
+  für die Zeilenkorrektur und neue Lebensmittel, eine Freigabedatei für beides.
 
 Lehren aus Phase 3 (Batches 7 und 8, 29.11.2026):
 

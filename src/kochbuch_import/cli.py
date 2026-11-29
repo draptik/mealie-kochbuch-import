@@ -22,6 +22,7 @@ PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
 PRICE_OUT = float(os.environ.get("PRICE_OUTPUT_PER_M", "0.50"))
 
 
+REVIEW_PAGE = "pruefung.html"  # Zutaten mit Funden + neue Lebensmittel, eine Freigabe
 PARSER_CACHE = "parser-cache.json"  # Antworten von Mealies Parser pro Zeile, für alle Bücher
 
 
@@ -354,10 +355,12 @@ def cmd_review_foods(settings: Settings, args) -> None:
             rows = list(csv.DictReader(f))
         names = {f["name"].strip().casefold() for f in mealie.organizers("foods")}
         kept, mapped = newfoods.apply(rows, names)
+        fixed = newfoods.apply_line_fixes(rows, folder / importer.LINE_FIXES_FILE)
         print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")
         print(f"Zugeordnet ({len(mapped)}, food_aliases.csv): {', '.join(mapped) or '-'}")
+        print(f"Zeilen korrigiert (line_fixes.csv) in: {', '.join(fixed) or '-'}")
         items = json.loads(items_file.read_text()) if items_file.exists() else []
-        redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]})
+        redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]} | set(fixed))
         if redo:
             print(f"Zutaten neu zerlegen: {','.join(redo)}")
             _refresh(settings, folder, set(redo), dry_run=False)
@@ -368,10 +371,23 @@ def cmd_review_foods(settings: Settings, args) -> None:
     items_file.write_text(json.dumps(items, indent=1, ensure_ascii=False))
     proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
     all_foods = sorted({f["name"].strip() for f in mealie.organizers("foods") if f["name"].strip()}, key=str.casefold)
-    newfoods.write_review(items, proposals, all_foods, args.album, folder / "neue-lebensmittel.html")
+    result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder)
+    findings = [
+        {
+            "recipe": r["id"],
+            "name": r["name"],
+            "line": f["line"],
+            "now": " + ".join(f["rows"]),
+            "problems": f["problems"],
+        }
+        for r in result["recipes"]
+        for f in r["findings"]
+    ]
+    newfoods.write_review(items, proposals, all_foods, args.album, folder / REVIEW_PAGE, findings)
     mapped = sum(p["action"] == "map" for p in proposals.values())
+    print(f"{len(findings)} Zeilen mit Funden")
     print(f"{len(items)} neue Lebensmittel offen, Vorschlag: {mapped} zuordnen, {len(items) - mapped} behalten")
-    print(f"Prüfseite: {(folder / 'neue-lebensmittel.html').resolve()}")
+    print(f"Prüfseite: {(folder / REVIEW_PAGE).resolve()}")
 
 
 def cmd_review_names(settings: Settings, args) -> None:
@@ -542,7 +558,9 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was zusammengeführt würde")
     p = sub.add_parser("reparse", help="alte Rezeptzeilen mit kaputtem Lebensmittel neu zerlegen (erst Plan)")
     p.add_argument("--apply", help="freigegebene Zeilen (Datei von der Prüfseite) schreiben")
-    p = sub.add_parser("review-foods", help="neu angelegte Lebensmittel freigeben (Prüfseite, kostet wenig)")
+    p = sub.add_parser(
+        "review-foods", help="Prüfseite: Zutaten mit Funden und neue Lebensmittel freigeben (kostet wenig)"
+    )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--apply", help="Freigabe (CSV von der Prüfseite) übernehmen")
     sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")

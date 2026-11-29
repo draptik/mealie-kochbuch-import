@@ -145,6 +145,10 @@ h1 { font-size:1.4rem; } .muted, small { color:var(--muted); }
 input[type=text], select { padding:3px 6px; border-radius:6px; border:1px solid var(--line);
        background:var(--bg); color:var(--fg); max-width:100%; }
 .why { color:var(--accent); font-size:.9rem; }
+h2.section { font-size:1.15rem; margin:22px 0 4px; }
+.fix { background:var(--card); border-radius:10px; padding:8px 12px; margin:8px 0; }
+.fix .problem { color:var(--accent); font-size:.9rem; }
+.fix input { width:100%; box-sizing:border-box; margin-top:4px; }
 """
 
 SCRIPT = """
@@ -170,19 +174,39 @@ document.getElementById('dl').onclick = () => {
     const target = select.value === '__other' ? card.querySelector('input.other').value.trim() : select.value;
     return [map ? 'map' : 'keep', card.dataset.name, map ? target : '', map ? card.querySelector('input.note').value.trim() : ''];
   });
+  document.querySelectorAll('.fix').forEach(fix => {
+    const value = fix.querySelector('input').value.trim();
+    if (value && value !== fix.dataset.line) rows.push(['fix', fix.dataset.line, value, fix.dataset.recipe]);
+  });
   const missing = rows.filter(r => r[0] === 'map' && !r[2]).map(r => r[1]);
   if (missing.length) { alert('Zuordnung ohne Ziel: ' + missing.join(', ')); return; }
   const csv = 'decision,name,target,note\\n' + rows.map(r => r.map(q).join(',')).join('\\n') + '\\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
-  a.download = 'lebensmittel-freigabe.csv';
+  a.download = 'freigabe.csv';
   a.click();
 };
 """
 
 
-def write_review(items: list[dict], proposals: dict[str, dict], all_foods: list[str], album: str, target: Path) -> None:
+def write_review(
+    items: list[dict],
+    proposals: dict[str, dict],
+    all_foods: list[str],
+    album: str,
+    target: Path,
+    findings: list[dict] | None = None,
+) -> None:
+    """Gemeinsame Prüfseite: Zutaten mit Funden (Zeile korrigieren -> line_fixes.csv) und neue
+    Lebensmittel (behalten/zuordnen); eine Freigabedatei für beides."""
     esc = html.escape
+    fixes = "".join(
+        f'<div class="fix" data-recipe="{esc(f["recipe"])}" data-line="{esc(f["line"])}">'
+        f"<small>{esc(f['recipe'])} {esc(f['name'])}</small><br>{esc(f['line'])} <small>→ {esc(f['now'])}</small>"
+        f' <span class="problem">{esc(", ".join(f["problems"]))}</span>'
+        f'<input type="text" placeholder="Zeile korrigieren (leer lassen = so lassen)"></div>'
+        for f in findings or []
+    )
     cards = []
     for n, item in enumerate(items):
         proposal = proposals.get(item["name"], {"action": "keep", "target": None, "note": "", "reason": ""})
@@ -216,13 +240,37 @@ def write_review(items: list[dict], proposals: dict[str, dict], all_foods: list[
     target.write_text(
         f'<!doctype html><html lang="de"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Neue Lebensmittel</title><style>{STYLE}</style></head><body>"
-        f"<h1>Neue Lebensmittel – {esc(album)}</h1>"
-        f'<div id="bar"><span>{len(items)} neue Lebensmittel. Vorschlag ist vorausgewählt; „zuordnen“ '
-        f"schreibt eine Zeile in food_aliases.csv, „behalten“ gibt das Lebensmittel frei.</span>"
+        f"<title>Prüfung</title><style>{STYLE}</style></head><body>"
+        f"<h1>Prüfung – {esc(album)}</h1>"
+        f'<div id="bar"><span>{len(findings or [])} Zeilen mit Funden, {len(items)} neue Lebensmittel.</span>'
         f'<button id="dl">Freigabe herunterladen</button></div>'
-        f'{"".join(cards)}<datalist id="foods">{datalist}</datalist><script>{SCRIPT}</script></body></html>'
+        f'<h2 class="section">Zutaten mit Funden</h2><p class="muted">Korrigierte Zeile eintragen, wenn das '
+        f"Buch oder das Bildmodell sich verlesen hat (z. B. „150 g Kohlrabi“); sie wird bei jedem Import "
+        f"und refresh statt der Originalzeile zerlegt. Leer lassen, wenn es so passt.</p>{fixes or '<p>keine</p>'}"
+        f'<h2 class="section">Neue Lebensmittel</h2><p class="muted">Vorschlag ist vorausgewählt; „zuordnen“ '
+        f"schreibt eine Zeile in food_aliases.csv, „behalten“ gibt das Lebensmittel frei.</p>"
+        f'{"".join(cards) or "<p>keine</p>"}<datalist id="foods">{datalist}</datalist><script>{SCRIPT}</script></body></html>'
     )
+
+
+def apply_line_fixes(rows: list[dict], path: Path) -> list[str]:
+    """Zeilen mit decision=fix (name=Originalzeile, target=Ersatz, note=Rezept) an
+    line_fixes.csv anhängen; gibt die betroffenen Rezepte zurück."""
+    fixes = [r for r in rows if r["decision"] == "fix" and r["target"].strip()]
+    if not fixes:
+        return []
+    new_file = not path.exists()
+    existing = set() if new_file else {tuple(r) for r in csv.reader(path.open(encoding="utf-8"))}
+    with path.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        if new_file:
+            writer.writerow(["recipe", "line", "replacement"])
+        for r in fixes:
+            row = (r["note"].strip().upper(), r["name"].strip(), r["target"].strip())
+            if row not in existing:
+                writer.writerow(row)
+                existing.add(row)
+    return sorted({r["note"].strip().upper() for r in fixes})
 
 
 def apply(
