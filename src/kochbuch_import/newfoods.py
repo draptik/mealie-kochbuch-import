@@ -157,7 +157,9 @@ cards.forEach(card => {
   card.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => sync(card)));
   const select = card.querySelector('select');
   const other = card.querySelector('input.other');
-  select.addEventListener('change', () => { other.hidden = select.value !== '__other'; });
+  const showOther = () => { other.hidden = select.value !== '__other'; };
+  select.addEventListener('change', showOther);
+  showOther();  // "anderes …" kann schon vorausgewählt sein
   sync(card);
 });
 document.getElementById('dl').onclick = () => {
