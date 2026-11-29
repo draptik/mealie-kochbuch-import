@@ -168,6 +168,8 @@ document.getElementById('dl').onclick = () => {
     const target = select.value === '__other' ? card.querySelector('input.other').value.trim() : select.value;
     return [map ? 'map' : 'keep', card.dataset.name, map ? target : '', map ? card.querySelector('input.note').value.trim() : ''];
   });
+  const missing = rows.filter(r => r[0] === 'map' && !r[2]).map(r => r[1]);
+  if (missing.length) { alert('Zuordnung ohne Ziel: ' + missing.join(', ')); return; }
   const csv = 'decision,name,target,note\\n' + rows.map(r => r.map(q).join(',')).join('\\n') + '\\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));

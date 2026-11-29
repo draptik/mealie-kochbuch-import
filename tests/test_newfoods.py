@@ -84,3 +84,4 @@ def test_review_page_preselects_proposal(tmp_path):
     newfoods.write_review(items, proposals, ["Tahini"], "Buch", tmp_path / "p.html")
     page = (tmp_path / "p.html").read_text()
     assert 'value="map" checked' in page and '<option value="Tahini" selected>' in page
+    assert "Zuordnung ohne Ziel" in page  # Herunterladen bricht ab, wenn bei „zuordnen“ das Ziel fehlt
