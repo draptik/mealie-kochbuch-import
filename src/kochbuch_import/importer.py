@@ -283,8 +283,16 @@ def _with_alias_note(alias_note: str, note: str) -> str:
     die aus der Zeile angehängte; sonst wortweise wie merge_note."""
     if not re.search(ALTERNATIVE_WORDS, alias_note, re.IGNORECASE):
         return merge_note(alias_note, note)
-    rest = [p for p in note.split(", ") if p and not re.search(ALTERNATIVE_WORDS, p, re.IGNORECASE)]
-    return ", ".join([alias_note, *rest])
+    rest = []
+    for part in filter(None, note.split(", ")):
+        if not re.search(ALTERNATIVE_WORDS, part, re.IGNORECASE):
+            rest.append(part)
+        elif alias_note.casefold() in part.casefold():  # "oder Erdnussbutter nach Belieben": Wendung bleibt
+            start = part.casefold().index(alias_note.casefold())
+            tail = (part[:start] + part[start + len(alias_note) :]).strip()
+            if NOTE_PHRASE.match(tail + " "):
+                rest.append(tail)
+    return ", ".join(filter(None, [alias_note, *rest]))
 
 
 def _without_alternative(name: str) -> tuple[str, str]:

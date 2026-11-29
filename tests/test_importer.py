@@ -1366,6 +1366,9 @@ def test_alias_note_with_alternative_is_kept_whole():
     assert importer._with_alias_note("oder Reisessig", "oder Weißweinessig") == "oder Reisessig"
     assert importer._with_alias_note("oder rote", "oder rote Miso-Paste, 80–100") == "oder rote, 80–100"
     assert importer._with_alias_note("mild", "hell") == "mild, hell"  # ohne Alternative wie bisher
+    assert importer._with_alias_note("oder Erdnussbutter", "oder Erdnussbutter nach Belieben, 1–2") == (
+        "oder Erdnussbutter, nach Belieben, 1–2"
+    )
 
 
 def test_note_phrase_and_scattered_note_stay_out_of_the_food():
