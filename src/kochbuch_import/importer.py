@@ -468,6 +468,8 @@ def _with_range(note: str, line: str) -> str:
     span = re.sub(r"\s*[–-]\s*", "–", found.group(1))
     if span.startswith("ca."):
         note = re.sub(r"(^|,\s*)ca\.(?=,|$)", "", note).strip(" ,")  # "ca." steht jetzt bei der Spanne
+    if span in note:  # Parser hat die Spanne schon im Hinweis ("25–50 ml")
+        return note
     return f"{note}, {span}" if note else span
 
 
@@ -600,6 +602,39 @@ def without_generic_titles(steps: list[dict]) -> list[dict] | None:
 LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"})
 
 
+PARSE_ATTEMPTS = 3
+
+
+def _has_control_chars(value) -> bool:
+    if isinstance(value, str):
+        return any(ord(c) < 32 for c in value)
+    if isinstance(value, dict):
+        return any(_has_control_chars(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_has_control_chars(v) for v in value)
+    return False
+
+
+def _parse(mealie: Mealie, lines: list[str]) -> list[dict]:
+    """Mealies Parser liefert gelegentlich kaputte Umlaute ("Gem\x0fcsebr\x0fche", "\r6l" für Öl):
+    dann neu zerlegen lassen; bleibt es kaputt, abbrechen statt solche Lebensmittel anzulegen."""
+    for _ in range(PARSE_ATTEMPTS):
+        parsed = mealie.parse_ingredients(lines)
+        if not _has_control_chars(parsed):
+            return parsed
+    raise RuntimeError(f"Zutaten-Parser liefert nach {PARSE_ATTEMPTS} Versuchen Steuerzeichen: {lines}")
+
+
+def _without_name_words(note: str, food: dict | None) -> str:
+    """ "eingelegter Sushi-Ingwer" + Hinweis "eingelegter": Teile, die nur wiederholen, was schon im
+    Namen steht, fallen weg."""
+    name_stems = {_stem(w) for w in ((food or {}).get("name") or "").split()}
+    if not name_stems or not note:
+        return note
+    parts = [x for x in note.split(", ") if not all(_stem(w) in name_stems for w in x.split())]
+    return ", ".join(parts)
+
+
 def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     """Zerlegt die Zutaten-Textzeilen des KI-Imports in Menge, Einheit, Lebensmittel und Hinweis.
 
@@ -609,7 +644,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
         (i.get("note") or i.get("display") or i.get("originalText") or "").strip().translate(LIGATURES) for i in current
     ]
     to_parse = [line for line in lines if line]
-    parsed = iter(mealie.parse_ingredients(to_parse)) if to_parse else iter(())
+    parsed = iter(_parse(mealie, to_parse)) if to_parse else iter(())
     result, aliases = [], load_food_aliases()
     for key, value in load_own_foods().items():
         aliases.setdefault(key, value)
@@ -665,6 +700,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             food = existing_food(mealie, name) or {"id": None, "name": name}
         note = _without_unit(note, unit)
         note = _with_explanation(_lost_descriptors(line, food, note), line, food)
+        note = _without_name_words(note, food)
         if _unit_in_food(unit, food):  # "1 Zehe Knoblauchzehe", "2 Blätter Salatblätter"
             unit = None
         result.append(

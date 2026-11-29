@@ -1079,3 +1079,30 @@ def test_batch5_singular_alias_ground_descriptor_own_food(tmp_path):
     assert (cardamom["food"]["id"], cardamom["note"]) == ("food-Kardamom", "gemahlener")
     assert (beer["food"]["name"], beer["note"]) == ("dunkles Malzbier", "")
     assert sushi["note"] == ""
+
+
+def test_garbled_parse_retried_name_words_and_range_not_repeated():
+    mealie = FakeMealie(existing_foods=("eingelegter Sushi-Ingwer", "Schlagsahne"))
+    good = {
+        "50 g eingelegter Sushi-Ingwer": {
+            "quantity": 50,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": "food-eingelegter Sushi-Ingwer", "name": "eingelegter Sushi-Ingwer"},
+            "note": "eingelegter",  # so liefert es Mealies Parser
+        },
+        "25–50 ml Schlagsahne": {
+            "quantity": 25,
+            "unit": {"id": "unit-ml", "name": "Milliliter"},
+            "food": {"id": "food-Schlagsahne", "name": "Schlagsahne"},
+            "note": "25–50 ml",
+        },
+    }
+    garbled = {**good, "25–50 ml Schlagsahne": {**good["25–50 ml Schlagsahne"], "food": {"id": None, "name": "\r6l"}}}
+    answers = iter([garbled, good])
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": a[x]} for a in [next(answers)] for x in lines]
+    sushi, cream = importer.structured_ingredients(mealie, [{"note": x} for x in good])
+    assert sushi["note"] == ""
+    assert (cream["food"]["id"], cream["note"]) == ("food-Schlagsahne", "25–50 ml")
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": garbled[x]} for x in lines]
+    with pytest.raises(RuntimeError):
+        importer.structured_ingredients(mealie, [{"note": x} for x in good])
