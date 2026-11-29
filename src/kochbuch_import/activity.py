@@ -57,9 +57,12 @@ def _write() -> None:
             print(f"    [{label}: {what}]", flush=True)
         _shown = label
     state = {"pid": os.getpid(), "command": _command, "label": label, "what": what, "since": _since}
-    tmp = _file.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, ensure_ascii=False))
-    tmp.replace(_file)
+    tmp = _file.with_suffix(f".{os.getpid()}.tmp")  # eigene Datei je Prozess: zwei Läufe gleichzeitig
+    try:
+        tmp.write_text(json.dumps(state, ensure_ascii=False))
+        tmp.replace(_file)
+    except OSError:
+        pass  # Anzeige ist Beiwerk - darf den eigentlichen Lauf nie abbrechen
 
 
 def enter(resource: str, what: str = "") -> None:

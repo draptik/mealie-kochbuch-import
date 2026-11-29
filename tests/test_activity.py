@@ -19,3 +19,18 @@ def test_external_wins_and_is_printed(tmp_path, capsys, monkeypatch):
     activity._finish()
     assert not path.exists()
     monkeypatch.setattr(activity, "_file", None)
+
+
+def test_display_error_never_stops_the_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(activity, "_counts", {})
+    monkeypatch.setattr(activity, "_shown", "")
+    path = tmp_path / "activity.json"
+    activity.start(path, "refresh Buch")
+    (tmp_path / "activity.json").unlink()
+    tmp_path.chmod(0o500)  # Ordner schreibgeschützt: Anzeige kann nicht geschrieben werden
+    try:
+        with activity.active("mealie"):
+            pass
+    finally:
+        tmp_path.chmod(0o700)
+        monkeypatch.setattr(activity, "_file", None)
