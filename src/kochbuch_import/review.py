@@ -5,6 +5,7 @@ import html
 from pathlib import Path
 
 from .group import Page, Result
+from .importer import SKIP_STATUS
 
 CSV_FIELDS = [
     "recipe_id",
@@ -43,6 +44,7 @@ h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:2rem; }
 .card { background:var(--card); border-radius:10px; padding:12px; margin:10px 0;
         display:grid; grid-template-columns:220px 1fr; gap:12px; }
 .card.check { outline:2px solid var(--warn); }
+.card.skip { opacity:.45; } .skipped { color:var(--muted); font-weight:600; }
 .meta b { font-size:1.05rem; } .meta .id { color:var(--muted); }
 .reasons { color:var(--warn); margin:4px 0 0; padding-left:18px; }
 .thumbs { display:flex; gap:8px; flex-wrap:wrap; }
@@ -132,9 +134,50 @@ def _crop_figure(crop: str, page: Page) -> str:
     )
 
 
+NOTE_LABELS = {label: kind for kind, label in NOTE_KINDS.items()}
+
+
+def _parse_note(text: str) -> dict:
+    """Umkehrung von _note_text: "Zutaten (P): halbe Menge" -> {"kind", "person", "text"}."""
+    head, sep, body = text.partition(": ")
+    label, _, person = head.partition(" (")
+    if not sep or label not in NOTE_LABELS:
+        return {"text": text, "kind": "other", "verdict": None, "person": None}
+    return {"text": body, "kind": NOTE_LABELS[label], "verdict": None, "person": person.rstrip(")") or None}
+
+
+def apply_corrections(result: Result, csv_path: Path, pages: dict[str, Page]) -> list[str]:
+    """Übernimmt Handkorrekturen aus recipes.csv in die Anzeige; gibt Warnungen zurück.
+
+    Nur für die Prüfseite: groups.json und recipes.suggested.csv bleiben der reine Vorschlag.
+    """
+    rows = {row["recipe_id"]: row for row in csv.DictReader(csv_path.open(newline=""))}
+    warnings = []
+    for r in result.recipes:
+        row = rows.get(r.id)
+        if row is None:
+            continue
+        if row["title"] != r.title:
+            warnings.append(f"{r.id}: Titel in recipes.csv ({row['title']!r}) passt nicht, Korrektur nicht angezeigt")
+            continue
+        photo = row["photo_page"] or None
+        if photo != r.photo_page:
+            if photo is not None and photo not in pages:
+                warnings.append(f"{r.id}: Foto {photo} gibt es nicht, Korrektur nicht angezeigt")
+            else:
+                r.photo_page, r.photo_method, r.photo_page_number, r.crop = photo, photo and "manual", None, None
+        r.status = row["status"] or r.status
+        r.reasons = [x.strip() for x in row["reasons"].split("; ") if x.strip()]
+        r.verdict = row["verdict"] or None
+        r.servings = int(row["servings"]) if row["servings"].strip() else None
+        r.notes = [_parse_note(x.strip()) for x in row["notes"].split(" | ") if x.strip()]
+    return warnings
+
+
 def write_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> None:
     recipes = sorted(result.recipes, key=lambda r: (r.page_number is None, r.page_number or 0, r.time_index))
     checks = sum(r.status == "check" for r in recipes)
+    skipped = sum(r.status == SKIP_STATUS for r in recipes)
     with_photo = sum(r.photo_page is not None for r in recipes)
     parts = [
         (
@@ -145,7 +188,7 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         f"<h1>{html.escape(album)}</h1>",
         (
             f"<p class='summary'>{len(recipes)} Rezepte, davon {with_photo} mit Foto, "
-            f"<b>{checks} zu prüfen</b> · {result.photo_page_count} Bildseiten · "
+            f"<b>{checks} zu prüfen</b>{f' · {skipped} ausgelassen' if skipped else ''} · {result.photo_page_count} Bildseiten · "
             f"{len(result.unassigned_photos)} Fotos ohne Rezept · {len(result.duplicates)} Doppelaufnahmen</p>"
         ),
         (
@@ -184,6 +227,7 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
             f"<div class='card {r.status}' data-check='{int(r.status == 'check')}' "
             f"data-nophoto='{int(r.photo_page is None)}' data-notes='{int(bool(r.notes))}'><div class='meta'><span class='id'>{r.id}</span><br>"
             f"<b>{html.escape(r.title)}</b><br>{page}{method}"
+            f"{'<br><span class=skipped>ausgelassen (skip)</span>' if r.status == SKIP_STATUS else ''}"
             f"{f'<ul class=reasons>{reasons}</ul>' if reasons else ''}"
             f"{f'<ul class=notes>{notes}</ul>' if notes else ''}</div>"
             f"<div class='thumbs'>{''.join(figures)}</div></div>"

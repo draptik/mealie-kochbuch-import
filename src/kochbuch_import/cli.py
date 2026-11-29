@@ -201,14 +201,18 @@ def cmd_group(settings: Settings, args) -> None:
 
     (folder / "groups.json").write_text(json.dumps(result.to_json(), indent=1, ensure_ascii=False))
     (folder / "pages.json").write_text(json.dumps({p.label: p.asset_id for p in pages}, indent=1))
-    review.write_html(result, {p.label: p for p in pages}, args.album, folder / "review.html")
     csv_target = folder / "recipes.csv"
     if csv_target.exists():
-        csv_target = folder / "recipes.suggested.csv"
         print("recipes.csv existiert schon (evtl. mit Korrekturen) - neuer Vorschlag in recipes.suggested.csv")
-    review.write_csv(result, csv_target)
-
+        review.write_csv(result, folder / "recipes.suggested.csv")
+    else:
+        review.write_csv(result, csv_target)
     checks = sum(r.status == "check" for r in result.recipes)
+    # Prüfseite zeigt den Stand von recipes.csv, also mit den Korrekturen von Hand
+    for warning in review.apply_corrections(result, csv_target, by_label):
+        print(f"Warnung: {warning}")
+    review.write_html(result, by_label, args.album, folder / "review.html")
+
     print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
     print(f"Foto-Zuordnung (neue Anfragen): {_cost(result.match_usage)}")
     print(f"Notizen nachgelesen (neue Anfragen): {_cost(notes_usage)}")

@@ -1,5 +1,6 @@
 """Offline-Test der Zuordnungslogik mit einem Fake-Bildmodell (keine API-Aufrufe)."""
 
+import csv
 from pathlib import Path
 
 from kochbuch_import import crop, group, review
@@ -327,3 +328,39 @@ def test_crop_is_reused_until_inputs_change(tmp_path, monkeypatch):
     Image.new("RGB", (160, 120), (90, 90, 90)).save(source)
     crop.crop_dish(source, {**dish, "x1": 0.7}, target)
     assert len(calls) == 3  # anderes Seitenfoto: neu
+
+
+def test_review_shows_corrections_from_csv(tmp_path):
+    pages, _, result = build()
+    by_label = {p.label: p for p in pages}
+    review.write_csv(result, tmp_path / "recipes.csv")
+    rows = list(csv.DictReader((tmp_path / "recipes.csv").open(newline="")))
+    cake = next(r for r in rows if r["title"] == "Zitronenkuchen")
+    salad = next(r for r in rows if r["title"] == "Salat")
+    cake.update(status="skip", verdict="umstritten", notes="Zutaten (P): halbe Zuckermenge")
+    salad.update(photo_page="P011", servings="3")
+    with (tmp_path / "recipes.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=review.CSV_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    assert review.apply_corrections(result, tmp_path / "recipes.csv", by_label) == []
+    review.write_html(result, by_label, "Test", tmp_path / "review.html")
+    page = (tmp_path / "review.html").read_text()
+    assert "1 ausgelassen" in page and "<div class='card skip'" in page
+    assert "<span class='tag'>umstritten</span>" in page
+    assert "Zutaten (P): halbe Zuckermenge" in page
+    salad_recipe = next(r for r in result.recipes if r.title == "Salat")
+    assert (salad_recipe.photo_page, salad_recipe.photo_method, salad_recipe.servings) == ("P011", "manual", 3)
+
+
+def test_review_ignores_corrections_for_other_recipe(tmp_path):
+    pages, _, result = build()
+    review.write_csv(result, tmp_path / "recipes.csv")
+    text = (tmp_path / "recipes.csv").read_text().replace("Gulasch", "Gulasch alt")
+    (tmp_path / "recipes.csv").write_text(text)
+    gulasch = next(r for r in result.recipes if r.title == "Gulasch")
+    gulasch.status = "check"
+    warnings = review.apply_corrections(result, tmp_path / "recipes.csv", {p.label: p for p in pages})
+    assert len(warnings) == 1 and "Gulasch alt" in warnings[0]
+    assert gulasch.status == "check"
