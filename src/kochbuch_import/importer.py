@@ -237,6 +237,8 @@ def _with_alternative(note: str, line: str) -> str:
         alternative = paren.group(1).strip()
     elif clause:
         alternative = clause.group(1).strip()
+        if line[clause.start() - 1] == "-":  # "Somen-, Ramen- oder Udon-Nudeln": Aufzählung mit Ergänzungsstrich
+            alternative = f"oder {alternative}"
     elif found:
         alternative = found.group().strip("() ,")
     else:
@@ -244,6 +246,21 @@ def _with_alternative(note: str, line: str) -> str:
     if note and note.casefold() in alternative.casefold():  # Parser hat nur den Anfang behalten
         return alternative
     return f"{note}, {alternative}" if note else alternative
+
+
+def _alias_with_words_before(line: str, name: str, aliases: dict) -> tuple[tuple[str, str] | None, set[str]]:
+    """Zuordnung für den Namen samt bis zu drei davorstehenden Wörtern der Zeile; gibt auch die
+    verbrauchten Wörter zurück (kleingeschrieben), damit sie nicht zusätzlich im Hinweis stehen."""
+    at = line.casefold().find(name.casefold())
+    if at < 0 or not name:
+        return None, set()
+    before = line[:at].split()
+    for k in range(min(3, len(before)), 0, -1):
+        words = before[-k:]
+        alias = aliases.get(" ".join([*words, name]).casefold())
+        if alias:
+            return alias, {w.casefold() for w in words}
+    return None, set()
 
 
 def _with_explanation(note: str, line: str, food: dict | None) -> str:
@@ -618,6 +635,9 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
                 name, unit = _unit_word_in_name(name, mealie)
             note = merge_note(descriptors, note)
             alias = aliases.get(full.casefold()) or aliases.get(name.casefold())
+            if not alias:  # "abgeriebene Bio-Zitronenschale": Parser hat das Beiwort schon abgetrennt
+                alias, consumed = _alias_with_words_before(line, full, aliases)
+                note = ", ".join(x for x in note.split(", ") if x and x.casefold() not in consumed)
             if alias:  # "süßer Senf" -> Senf + Hinweis "süßer"
                 name, note = alias[0], merge_note(alias[1], note)
             parts = _split_list(name, mealie, aliases)

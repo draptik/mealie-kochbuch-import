@@ -995,3 +995,36 @@ def test_unit_equal_to_food_and_alias_variants(tmp_path):
     assert (salad["food"]["id"], salad["note"]) == ("food-Zupfsalat", "bunt")
     assert (lamb["food"]["id"], lamb["note"]) == ("food-Lammkotelett", "Stiel")
     assert mealie.created_units == [] and mealie.created_foods == []
+
+
+def test_alias_with_split_adjective_and_hyphen_enumeration(tmp_path):
+    mealie = FakeMealie(existing_foods=("Bio-Zitrone",))
+    parsed = {
+        "1 TL abgeriebene Bio-Zitronenschale": {
+            "quantity": 1,
+            "unit": {"id": "unit-TL", "name": "Teelöffel"},
+            "food": {"id": None, "name": "Bio-Zitronenschale"},
+            "note": "abgeriebene",  # so liefert es Mealies Parser
+        },
+        "75–100 g Somen-, Ramen- oder Udon-Nudeln": {
+            "quantity": 75,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "Somen-, Ramen- oder Udon-Nudeln"},
+            "note": "Ramen- oder Udon-Nudeln",
+        },
+    }
+    aliases = tmp_path / "aliases.csv"
+    aliases.write_text(
+        "name,food,note\nabgeriebene Bio-Zitronenschale,Bio-Zitrone,abgeriebene Schale\n"
+        '"Somen-, Ramen- oder Udon-Nudeln",Somen-Nudeln,oder Ramen- oder Udon-Nudeln\n'
+    )
+    mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
+    original = importer.FOOD_ALIASES_FILE
+    importer.load_food_aliases.__defaults__ = (aliases,)
+    try:
+        lemon, noodles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    finally:
+        importer.load_food_aliases.__defaults__ = (original,)
+    assert (lemon["food"]["id"], lemon["note"]) == ("food-Bio-Zitrone", "abgeriebene Schale")
+    assert noodles["food"]["name"].startswith("Somen-Nudel")
+    assert noodles["note"] == "oder Ramen- oder Udon-Nudeln, 75–100"
