@@ -190,10 +190,41 @@ Ablauf:
 
 ### Phase 4: weitere Bücher
 
-Pro Buch ein Album und ein eigener Ordner unter `data/`, gleicher Ablauf wie Phase 3. Tabellen
-(`food_aliases.csv`, `name_fixes.csv`) wachsen mit und gelten für alle Bücher. Buchspezifisch
-nur `--portionen` (Standard des Buchs) und ggf. Layout-Eigenheiten. Für Bücher, die noch nicht
-fotografiert sind: Doppelseiten fotografieren (siehe oben).
+Pro Buch ein Album und ein eigener Ordner unter `data/`. Tabellen (`food_aliases.csv`,
+`name_fixes.csv`, `approved_foods.csv`) und die Regeln im Code wachsen mit und gelten für alle
+Bücher. Buchspezifisch nur `--portionen` (Standard des Buchs) und ggf. Layout-Eigenheiten. Für
+Bücher, die noch nicht fotografiert sind: Doppelseiten fotografieren (siehe oben).
+
+Ziel (Nutzerwunsch 29.11.2026): weniger Feedbackrunden bis zur Freigabe, danach Batches
+automatisch. In Phase 3 kostete vor allem Zurückbauen und Neuanlegen nach jeder Runde Zeit, und
+fast jedes Problem trat zum ersten Mal auf.
+
+Ablauf:
+
+1. `fetch` / `analyze` / `group` und `recipes.csv` wie in Phase 3.
+2. **Probelauf ohne Anlegen** mit 10-20 Beispielrezepten (Doppelseiten aus verschiedenen
+   Kapiteln): Mealies Parser zerlegt die Zutaten, die Nachbearbeitung läuft, aber in Mealie wird
+   nichts angelegt. Eine Prüfseite zeigt alle Zutatenzeilen, Audit-Funde und neue Lebensmittel
+   mit Vorschlag des Modells.
+3. **Eine, höchstens zwei Freigaberunden**: Nutzer gibt Lebensmittel, Zuordnungen und Einheiten
+   in einer Datei frei; Zerlegungsfehler werden mit Test behoben und der Probelauf wiederholt
+   (nur wenige Cent, kein Rückbau).
+4. **Automatischer Import** aller Batches nacheinander. Neue Lebensmittel werden gesammelt und
+   **einmal am Ende** auf einer Prüfseite freigegeben; betroffene Rezepte werden danach
+   automatisch neu angelegt. Haltepunkt: Hat ein Batch auffällig viele Audit-Funde (z. B. mehr
+   als 3), hält der Lauf an.
+5. Stichprobe durch den Nutzer und `ungeprüft` entfernen wie in Phase 3.
+
+Dafür zu bauen (nach Abschluss von Phase 3):
+
+- Probelauf-Befehl ohne Anlegen in Mealie (Ansatz: `organizer` nur nachschlagen, wie das
+  Prüfskript aus Batch 6).
+- **Parser-Antworten pro Zeile zwischenspeichern** (`data/<buch>/`): Mealies Parser antwortet
+  nicht immer gleich („junge Bundmöhren“ mal ein, mal zwei Lebensmittel). Der Import nimmt die
+  Antwort aus dem Probelauf, damit freigegebenes und importiertes Ergebnis übereinstimmen.
+- Import über alle Batches mit Haltepunkt bei zu vielen Audit-Funden.
+- Gemeinsame Prüfseite am Ende (Zutaten-Prüfung + neue Lebensmittel), Freigabe mit `--apply`
+  legt betroffene Rezepte selbst neu an (bisher `rollback --only` + `import --only` von Hand).
 
 ## Offene Punkte
 
