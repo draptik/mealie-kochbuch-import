@@ -1149,6 +1149,17 @@ def test_unit_after_hyphen_is_its_own_word():
     assert "für Börek" in row["note"]
 
 
+def test_count_times_piece_weight():
+    # Batch 8, R183: Parser liefert ein falsches Lebensmittel (Fischfilet), der Name aus der Zeile
+    # darf nicht "x 80 g Hirschfilet" heißen
+    mealie = FakeMealie(existing_foods=("Fischfilet",))
+    line = "2 x 80 g Hirschfilet"
+    parsed = {"quantity": 2, "unit": None, "food": {"id": "food-Fischfilet", "name": "Fischfilet"}, "note": "je 80 g"}
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed}]
+    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    assert (row["quantity"], row["food"]["name"], row["note"]) == (2, "Hirschfilet", "je 80 g")
+
+
 def test_second_food_in_note_after_descriptor_and_alias():
     # Batch 6, R133: Hinweis "etwas; und Zitronenschalenabrieb" - "etwas" gehört zum Zitronensaft,
     # Zitronenschalenabrieb ist per food_aliases.csv Zitrone

@@ -523,6 +523,9 @@ def _names_food(name: str, line: str) -> bool:
     return re.search(pattern, line, re.IGNORECASE) is not None
 
 
+PIECE_WEIGHT_UNITS = {"g", "kg", "ml", "l", "cl"}
+
+
 def _food_text(line: str, ingredient: dict) -> str:
     """Lebensmittel aus der Zeile: ohne Menge, Einheit, Hinweis und Klammern."""
     text = re.sub(r"\([^)]*\)", " ", line)
@@ -536,6 +539,11 @@ def _food_text(line: str, ingredient: dict) -> str:
     words = text.split()
     while words and QUANTITY.match(words[0]):
         words.pop(0)
+    # "2 x 80 g Hirschfilet": Stückgewicht steht im Hinweis ("je 80 g")
+    if len(words) > 2 and words[0] in ("x", "×") and QUANTITY.match(words[1]):
+        del words[:2]
+        if words[0].casefold().rstrip(".") in PIECE_WEIGHT_UNITS:
+            words.pop(0)
     if words and words[0].casefold().rstrip(".") in unit_words:
         words.pop(0)
     return " ".join(words).strip(" ,;„“\"'")
