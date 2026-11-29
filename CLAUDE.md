@@ -60,25 +60,29 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (2026-11-28) - hier weitermachen
+## Stand (2026-11-29) - hier weitermachen
 
 **Plan** (`docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf -> Phase 2 Rückbau ->
-Phase 2b Stammdaten aufräumen -> **Phase 3 erstes ganzes Buch (läuft)** -> Phase 4 weitere
-Bücher. Phasen 1, 2, 2b sind erledigt (28.11.2026).
+Phase 2b Stammdaten aufräumen -> Phase 3 erstes ganzes Buch -> **Phase 4 weitere Bücher**.
+Phasen 1, 2, 2b, 3 erledigt; Werkzeuge für Phase 4 gebaut (29.11.2026).
 
-Phase 3: Album `Kochbuch Schneller Teller` (421 Fotos inkl. Nachaufnahmen), Ordner
-`data/kochbuch-schneller-teller/`, `--portionen 2`, Tag `Buch: Kochbuch Schneller Teller`.
-`recipes.csv` steht: 190 Rezepte (R126 `skip`, Dublette von R191), 7 Dubletten bestehender
-Mealie-Rezepte (werden nur ergänzt), 5 Fotos von Hand zugeordnet (R034, R036, R070, R167,
-R189). Import in Batches von 25 (`--limit 25`); nach jedem Batch `zutaten.html` und neue
-Lebensmittel mit dem Nutzer durchgehen, Funde an der Ursache beheben (Test dazu).
-**Stand 29.11.2026, 03:50:** Buch komplett importiert und nachbearbeitet (Batches 1–8,
-R001–R191, Schlagwort `Batch N`). Von Hand in Mealie gesetzt (bei erneutem Anlegen wiederholen):
-R172 „150 Kohlrabi“/„150 dicke Möhren“ -> 150 g (Druckfehler im Buch), R185 roter Apfel -> Apfel
-(„rot“). Werkzeuge für Phase 4 gebaut (`refresh`, `line_fixes.csv` - R172 steht drin -,
-Parser-Zwischenspeicher, `import --batch-size`, `check-units`); `check-units --apply` ausgeführt
-(ohne Würfel und Päckchen - Nutzerentscheidung: Nebenwirkung bzw. Dublette von „Pck“). Nächster Schritt: Nutzer prüft stichprobenartig und
-entfernt `ungeprüft`; dann Phase 4 (`docs/strategie.md`). Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
+**Phase 3 (fertig bis auf Nutzerprüfung):** Album `Kochbuch Schneller Teller`, Ordner
+`data/kochbuch-schneller-teller/`, `--portionen 2`. 190 Rezepte importiert und nachbearbeitet
+(R001–R191, R126 `skip`; 7 Dubletten nur ergänzt; Schlagwort `Batch 1`–`Batch 8`). Offen nur:
+Nutzer prüft stichprobenartig und entfernt `ungeprüft` (bis dahin exakt rückbaubar). Bewusst
+gelassene Audit-Funde: „oder“-Essige R152/R165 (Nutzer behält sie als Lebensmittel), „kleine“
+beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter Apfel“ -> Apfel
+über `food_aliases.csv`.
+
+**Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
+(Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
+Rest mit `--batch-size 25`). Vorher vom Nutzer: Albumname, Portionen des Buchs, OK fürs
+OpenAI-Guthaben. Lehren aus Phase 3 und Begründung: `docs/strategie.md`, Phase 4. Wer mit wem
+spricht (intern/extern): `docs/architektur.md`.
+
+Wichtig: Rezeptzeilen nur über `line_fixes.csv` + `refresh` korrigieren, nie von Hand in Mealie
+und nicht per Rückbau + Neuimport. Nach neuer Einheit `refresh --neu-fragen`. Plural als Name
+bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
 

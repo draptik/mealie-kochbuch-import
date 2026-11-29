@@ -3,6 +3,36 @@
 Alles läuft über mise-Tasks (`mise tasks` zeigt alle); mise gibt dabei jeden ausgeführten
 Befehl mit aus. Argumente für das Tool stehen hinter `--`. Beispiel-Album: `Kochbuch: Pilot`.
 
+## Kurzablauf für ein neues Buch (ab Phase 4)
+
+Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z. B.
+`"Kochbuch Pasta"`; `N` = Standard-Portionen des Buchs. 🌐 = schickt Daten nach extern (OpenAI).
+
+| # | Wer | Schritt | Befehl |
+| --- | --- | --- | --- |
+| 0 | Nutzer | Doppelseiten fotografieren, Album in Immich anlegen; Albumname, Portionen und OpenAI-Guthaben nennen | – |
+| 1 | Claude | Fotos laden, Seiten einordnen 🌐, Rezepte bilden 🌐 (Endzeit nennen) | `mise run kochbuch -- run "<album>"` |
+| 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos) | – |
+| 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
+| 4 | Claude | Probelauf: Dubletten, Portionen | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
+| 5 | Claude | **Beispielimport** 10-20 Rezepte aus verschiedenen Kapiteln 🌐 | `… import "<album>" --portionen N --only R003,R017,… --batch 0` |
+| 6 | Claude | Prüfseite erzeugen 🌐, Funde vorsortieren (Ursache im Code? -> Test + Fix, `refresh --dry-run`) | `mise run kochbuch -- review-foods "<album>"` |
+| 7 | Nutzer | `data/<album>/pruefung.html`: Lebensmittel behalten/zuordnen, Zeilen korrigieren, `freigabe.csv` herunterladen | – |
+| 8 | Claude | Freigabe übernehmen; zerlegt betroffene Rezepte selbst neu (`refresh`) | `… review-foods "<album>" --apply ~/Downloads/freigabe.csv` |
+| 9 | beide | Schritte 6-8 höchstens noch einmal; dann Nutzer-OK für den Rest (Guthaben!) | – |
+| 10 | Claude | **Rest automatisch** in Batches, hält bei > 3 Rezepten mit Funden 🌐 | `… import "<album>" --portionen N --batch-size 25 --batch 1` |
+| 11 | beide | einmal am Ende: Schritte 6-8 für alle neuen Lebensmittel und Funde | – |
+| 12 | Nutzer | Stichprobe in Mealie, Tag `ungeprüft` entfernen | – |
+
+Regeln dabei:
+
+- Korrekturen an Rezeptzeilen nur über `line_fixes.csv` (Prüfseite) und `refresh`, nie von Hand
+  in Mealie und nicht per Rückbau + Neuimport (liest das Foto neu, Ergebnis weicht ab).
+- Neue Einheit angelegt? Betroffene Rezepte mit `refresh --only … --neu-fragen`, sonst bleibt die
+  gespeicherte Parser-Antwort (z. B. „Knolle“ statt „Rolle“).
+- Erst `--dry-run`, dann schreiben; destruktive Schritte (`rollback`) nur nach Freigabeliste.
+- Kosten: ca. 1 Cent pro Rezept beim Import, Analyse ca. 0,25 $ pro 400 Fotos.
+
 ## 1. Fotos laden und analysieren
 
 ```sh

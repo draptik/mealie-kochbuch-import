@@ -199,18 +199,18 @@ Ziel (Nutzerwunsch 29.11.2026): weniger Feedbackrunden bis zur Freigabe, danach 
 automatisch. In Phase 3 kostete vor allem Zurückbauen und Neuanlegen nach jeder Runde Zeit, und
 fast jedes Problem trat zum ersten Mal auf.
 
-Ablauf:
+Ablauf (Befehle als Checkliste: `docs/ablauf.md`, „Kurzablauf für ein neues Buch“):
 
 1. `fetch` / `analyze` / `group` und `recipes.csv` wie in Phase 3; `check-units`.
 2. **Beispielimport** von 10-20 Rezepten (Doppelseiten aus verschiedenen Kapiteln, `--only`),
-   danach `zutaten.html` und `review-foods` (Vorschläge des Modells).
+   danach `review-foods` (`pruefung.html`: Funde + neue Lebensmittel mit Vorschlag des Modells).
 3. **Eine, höchstens zwei Freigaberunden**: Nutzer gibt Lebensmittel, Zuordnungen und Einheiten
    in einer Datei frei; `--apply` zerlegt die betroffenen Rezepte neu (`refresh`, kein Rückbau).
    Zerlegungsfehler werden mit Test behoben, `refresh --dry-run` zeigt die Wirkung vorher.
-4. **Automatischer Import** aller Batches nacheinander. Neue Lebensmittel werden gesammelt und
-   **einmal am Ende** auf einer Prüfseite freigegeben; betroffene Rezepte werden danach
-   automatisch neu angelegt. Haltepunkt: Hat ein Batch auffällig viele Audit-Funde (z. B. mehr
-   als 3), hält der Lauf an.
+4. **Automatischer Import** aller Batches nacheinander (`--batch-size 25`). Neue Lebensmittel
+   werden gesammelt und **einmal am Ende** auf `pruefung.html` freigegeben; `--apply` zerlegt
+   betroffene Rezepte neu (`refresh`). Haltepunkt: Hat ein Batch mehr als 3 Rezepte mit Funden
+   (`--halt`), hält der Lauf an.
 5. Stichprobe durch den Nutzer und `ungeprüft` entfernen wie in Phase 3.
 
 Werkzeuge (Stand 29.11.2026; Bedienung in `docs/ablauf.md` und `docs/stammdaten.md`):
