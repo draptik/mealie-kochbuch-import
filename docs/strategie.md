@@ -201,14 +201,12 @@ fast jedes Problem trat zum ersten Mal auf.
 
 Ablauf:
 
-1. `fetch` / `analyze` / `group` und `recipes.csv` wie in Phase 3.
-2. **Probelauf ohne Anlegen** mit 10-20 Beispielrezepten (Doppelseiten aus verschiedenen
-   Kapiteln): Mealies Parser zerlegt die Zutaten, die Nachbearbeitung läuft, aber in Mealie wird
-   nichts angelegt. Eine Prüfseite zeigt alle Zutatenzeilen, Audit-Funde und neue Lebensmittel
-   mit Vorschlag des Modells.
+1. `fetch` / `analyze` / `group` und `recipes.csv` wie in Phase 3; `check-units`.
+2. **Beispielimport** von 10-20 Rezepten (Doppelseiten aus verschiedenen Kapiteln, `--only`),
+   danach `zutaten.html` und `review-foods` (Vorschläge des Modells).
 3. **Eine, höchstens zwei Freigaberunden**: Nutzer gibt Lebensmittel, Zuordnungen und Einheiten
-   in einer Datei frei; Zerlegungsfehler werden mit Test behoben und der Probelauf wiederholt
-   (nur wenige Cent, kein Rückbau).
+   in einer Datei frei; `--apply` zerlegt die betroffenen Rezepte neu (`refresh`, kein Rückbau).
+   Zerlegungsfehler werden mit Test behoben, `refresh --dry-run` zeigt die Wirkung vorher.
 4. **Automatischer Import** aller Batches nacheinander. Neue Lebensmittel werden gesammelt und
    **einmal am Ende** auf einer Prüfseite freigegeben; betroffene Rezepte werden danach
    automatisch neu angelegt. Haltepunkt: Hat ein Batch auffällig viele Audit-Funde (z. B. mehr
