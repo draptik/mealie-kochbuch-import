@@ -71,11 +71,11 @@ Phase 3: Album `Kochbuch Schneller Teller` (421 Fotos inkl. Nachaufnahmen), Ordn
 Mealie-Rezepte (werden nur ergänzt), 5 Fotos von Hand zugeordnet (R034, R036, R070, R167,
 R189). Import in Batches von 25 (`--limit 25`); nach jedem Batch `zutaten.html` und neue
 Lebensmittel mit dem Nutzer durchgehen, Funde an der Ursache beheben (Test dazu).
-**Stand 29.11.2026, 03:30:** Batches 1–7 importiert und nachbearbeitet (R001–R176, Schlagwort
-`Batch N`). R172: Druckfehler im Buch („150 Kohlrabi“, „150 dicke Möhren“ ohne g), beide Zeilen
-in Mealie von Hand auf 150 g gesetzt - bei erneutem Anlegen wiederholen. Weiter mit Batch 8
-(R177–R191). Pro Batch: `review-foods`, Freigabe
-`--apply`, betroffene Rezepte neu anlegen. Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
+**Stand 29.11.2026, 03:50:** Buch komplett importiert und nachbearbeitet (Batches 1–8,
+R001–R191, Schlagwort `Batch N`). Von Hand in Mealie gesetzt (bei erneutem Anlegen wiederholen):
+R172 „150 Kohlrabi“/„150 dicke Möhren“ -> 150 g (Druckfehler im Buch), R185 roter Apfel -> Apfel
+(„rot“). Nächster Schritt: Nutzer prüft stichprobenartig und entfernt `ungeprüft`; danach
+Phase 4 vorbereiten (`docs/strategie.md`: Probelauf, Lehren aus Phase 3). Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
 
