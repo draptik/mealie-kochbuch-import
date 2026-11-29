@@ -47,7 +47,8 @@ mise run kochbuch -- check-units --apply   # anlegen bzw. Plural setzen
 
 `units.csv` ist die Prüfliste typischer Kochbuch-Einheiten (`name,pluralName,abbreviation`).
 Fehlt eine Einheit in Mealie, weicht der Parser auf eine ähnlich klingende aus („1 Rolle
-Blätterteig“ -> Knolle). Vor dem ersten Import eines Buchs laufen lassen; danach betroffene
+Blätterteig“ -> Knolle). Bewusst nicht in der Liste (Nutzer): Würfel („in Würfel geschnitten“) und
+Päckchen (gibt es als „Pck“). Vor dem ersten Import eines Buchs laufen lassen; danach betroffene
 Zeilen mit `refresh --neu-fragen` neu zerlegen.
 
 ## Namen korrigieren (`fix-names`)
