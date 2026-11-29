@@ -885,6 +885,13 @@ def _is_empty(state: dict) -> bool:
     return not state["recipes"] and not state["merged"]
 
 
+def batches(plans: list[Plan], state: dict, size: int) -> list[list[Plan]]:
+    """Noch nicht importierte Rezepte in Batches zu höchstens size Rezepten."""
+    done = set(state["recipes"]) | set(state["merged"])
+    pending = [p for p in plans if p.recipe_id not in done]
+    return [pending[i : i + size] for i in range(0, len(pending), size)]
+
+
 def run(mealie: Mealie, plans: list[Plan], state_file: Path, line_fixes: dict | None = None) -> list[str]:
     """Importiert, was noch fehlt; gibt die Slugs der neu angelegten Rezepte zurück."""
     state = load_state(state_file)

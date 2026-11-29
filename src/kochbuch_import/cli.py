@@ -224,7 +224,7 @@ def cmd_import(settings: Settings, args) -> None:
         plans = [p for p in plans if p.recipe_id in wanted]
     if args.limit:
         plans = plans[: args.limit]
-    if args.batch:  # Schlagwort, um einen Batch in Mealie zu filtern; der Rollback entfernt es wie die anderen
+    if args.batch and not args.batch_size:  # Schlagwort, um einen Batch in Mealie zu filtern; Rollback entfernt es
         for plan in plans:
             plan.tags.append(f"Batch {args.batch}")
     if args.dry_run:
@@ -254,9 +254,13 @@ def cmd_import(settings: Settings, args) -> None:
     # neue Lebensmittel mit Singular/Plural ("Minzeblatt"/"Minzeblätter"), gemerkt für alle Bücher
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
-    print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
-    created = importer.run(mealie, plans, folder / "imported.json", importer.load_line_fixes(folder))
-    print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
+    state_file, line_fixes = folder / "imported.json", importer.load_line_fixes(folder)
+    if args.batch_size:
+        created = _import_batches(settings, mealie, plans, folder, line_fixes, args)
+    else:
+        print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
+        created = importer.run(mealie, plans, state_file, line_fixes)
+        print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
     for slug in created:
         print(f"  {settings.mealie_url}/g/home/r/{slug}")
     for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
@@ -267,6 +271,27 @@ def cmd_import(settings: Settings, args) -> None:
     if fixed:
         print("Namen korrigiert (name_fixes.csv):\n  " + "\n  ".join(fixed))
     _audit(settings, mealie, folder)
+
+
+def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Path, line_fixes: dict, args) -> list:
+    """Alle Batches nacheinander; hält an, wenn ein Batch mehr als --halt Rezepte mit Funden hat."""
+    state_file = folder / "imported.json"
+    chunks = importer.batches(plans, importer.load_state(state_file), args.batch_size)
+    first = int(args.batch or 1)
+    print(f"{sum(map(len, chunks))} Rezepte in {len(chunks)} Batches (ab Batch {first})")
+    created = []
+    for number, chunk in enumerate(chunks, first):
+        for plan in chunk:
+            plan.tags.append(f"Batch {number}")
+        print(f"Batch {number}: {chunk[0].recipe_id}-{chunk[-1].recipe_id}", flush=True)
+        created += importer.run(mealie, chunk, state_file, line_fixes)
+        result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
+        flagged = [r["id"] for r in result["recipes"] if r["findings"]]
+        print(f"  Batch {number}: {len(flagged)} Rezepte mit Funden {' '.join(flagged)}".rstrip(), flush=True)
+        if len(flagged) > args.halt:
+            print(f"Angehalten: mehr als {args.halt} Rezepte mit Funden - erst prüfen (zutaten.html)")
+            break
+    return created
 
 
 def _audit(settings: Settings, mealie: Mealie, folder: Path, only: set[str] | None = None) -> None:
@@ -462,7 +487,16 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--limit", type=int, help="höchstens so viele Rezepte")
-    p.add_argument("--batch", help="zusätzliches Schlagwort 'Batch <wert>', z. B. --batch 3")
+    p.add_argument(
+        "--batch", help="zusätzliches Schlagwort 'Batch <wert>', z. B. --batch 3 (mit --batch-size: erste Nummer)"
+    )
+    p.add_argument("--batch-size", type=int, help="alle Rezepte in Batches dieser Größe nacheinander, z. B. 25")
+    p.add_argument(
+        "--halt",
+        type=int,
+        default=3,
+        help="mit --batch-size: anhalten, wenn ein Batch mehr Rezepte mit Funden hat (Standard 3)",
+    )
     p.add_argument(
         "--portionen",
         type=float,

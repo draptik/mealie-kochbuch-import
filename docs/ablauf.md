@@ -73,6 +73,7 @@ mise run kochbuch -- import "Kochbuch: Pilot" --dry-run       # zeigt, was angel
 mise run kochbuch -- import "Kochbuch: Pilot" --only R001     # erst ein Rezept testen
 mise run kochbuch -- import "Kochbuch: Pilot" --limit 50 --batch 2   # Batch 2 (die ersten 25 sind schon importiert)
 mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiertes wird übersprungen)
+mise run kochbuch -- import "Kochbuch: Pilot" --batch-size 25 --batch 2   # alle übrigen, Batch 2, 3, ...
 ```
 
 Was der Import macht (`importer.py`, `mealie.py`):
@@ -94,7 +95,11 @@ Was der Import macht (`importer.py`, `mealie.py`):
 
 Was schon importiert ist, steht in `data/<album>/imported.json`.
 
-**Batches und lange Läufe:** Große Bücher in Batches von ca. 25 Rezepten importieren. Lange
+**Batches und lange Läufe:** Große Bücher in Batches von ca. 25 Rezepten importieren. Mit
+`--batch-size 25` laufen alle übrigen Rezepte in Batches nacheinander (Schlagwort `Batch N` ab
+`--batch`, Standard 1); nach jedem Batch prüft der Import dessen Zutaten und hält an, wenn mehr
+als `--halt` Rezepte (Standard 3) Funde haben. Neue Lebensmittel danach einmal gesammelt mit
+`review-foods` freigeben. Lange
 Läufe brechen nicht ab, wenn das Claude-Kontingent während des Laufs voll wird: Der Import ist
 ein eigener Prozess und spricht nur mit Mealie und OpenAI, Claude antwortet dann nur nicht, bis
 das Kontingent erneuert ist. Das Terminal mit Claude Code dabei offen lassen. Bricht ein Lauf

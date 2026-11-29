@@ -390,6 +390,15 @@ def test_parse_cache_gives_same_answer_and_current_ids(tmp_path):
     assert len(calls) == 2
 
 
+def test_batches_skip_imported(tmp_path):
+    pages = _pages(tmp_path)
+    plans = [importer.build_plan(_row(recipe_id=f"R00{i}"), "B", tmp_path, pages, {}) for i in range(1, 6)]
+    state = importer.load_state(tmp_path / "fehlt.json")
+    state["recipes"]["R002"] = "x"
+    chunks = importer.batches(plans, state, 2)
+    assert [[p.recipe_id for p in c] for c in chunks] == [["R001", "R003"], ["R004", "R005"]]
+
+
 def test_normal_case():
     assert importer.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
     assert importer.normal_case("BLT") == "BLT"
