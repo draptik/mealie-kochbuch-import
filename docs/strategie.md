@@ -215,16 +215,17 @@ Ablauf:
    als 3), hält der Lauf an.
 5. Stichprobe durch den Nutzer und `ungeprüft` entfernen wie in Phase 3.
 
-Dafür zu bauen (nach Abschluss von Phase 3):
+Werkzeuge (Stand 29.11.2026; Bedienung in `docs/ablauf.md` und `docs/stammdaten.md`):
 
-- Probelauf-Befehl ohne Anlegen in Mealie (Ansatz: `organizer` nur nachschlagen, wie das
-  Prüfskript aus Batch 6).
-- **Parser-Antworten pro Zeile zwischenspeichern** (`data/<buch>/`): Mealies Parser antwortet
-  nicht immer gleich („junge Bundmöhren“ mal ein, mal zwei Lebensmittel). Der Import nimmt die
-  Antwort aus dem Probelauf, damit freigegebenes und importiertes Ergebnis übereinstimmen.
-- Import über alle Batches mit Haltepunkt bei zu vielen Audit-Funden.
-- Gemeinsame Prüfseite am Ende (Zutaten-Prüfung + neue Lebensmittel); Freigabe mit `--apply`
-  bringt betroffene Rezepte selbst in Ordnung (bisher `rollback --only` + `import --only` von Hand).
+- Erledigt: `refresh` (Zutaten an Ort und Stelle neu zerlegen, `--dry-run` legt nichts an),
+  `review-foods --apply` ruft es für die betroffenen Rezepte auf; Zeilenkorrekturen
+  `data/<buch>/line_fixes.csv`; Parser-Zwischenspeicher `data/parser-cache.json` (für alle
+  Bücher); `import --batch-size 25 --halt 3`; Einheiten-Prüfliste `check-units` (`units.csv`).
+- Probelauf: Ein echter Probelauf ohne Anlegen geht nicht, weil Mealies KI-Import aus Fotos das
+  Rezept immer anlegt. Stattdessen werden die 10-20 Beispielrezepte normal importiert (Tag
+  `ungeprüft`, jederzeit zurückbaubar), Freigaberunden laufen danach nur noch über `refresh`.
+- Offen: gemeinsame Prüfseite (Zutaten-Prüfung + neue Lebensmittel auf einer Seite); bisher
+  zwei Seiten (`zutaten.html`, `neue-lebensmittel.html`).
 
 Lehren aus Phase 3 (Batches 7 und 8, 29.11.2026):
 
@@ -232,7 +233,7 @@ Lehren aus Phase 3 (Batches 7 und 8, 29.11.2026):
   Rückbau und Neuimport lesen das Foto neu: Das Bildmodell liest jedes Mal etwas anders (R172
   „150 Kohlrabi“ beim zweiten Mal ohne „g“), zwischen Löschen und Neuanlegen fehlen die Rezepte
   (ein Abbruch ließ 6 Rezepte verschwinden), Handkorrekturen gehen verloren. Stattdessen die
-  Zeilen der betroffenen Rezepte in Mealie neu zerlegen (Ansatz: `reparse`): schneller, fast
+  Zeilen der betroffenen Rezepte in Mealie neu zerlegen (gebaut: `refresh`): schneller, fast
   kostenlos, Rezepttext und Bild bleiben.
 - **Nichts in Mealie an der Buchhaltung des Tools vorbei ändern.** Ein von Hand gelöschtes
   Lebensmittel ließ den Rückbau abbrechen (inzwischen abgefangen). Stattdessen Korrekturen pro

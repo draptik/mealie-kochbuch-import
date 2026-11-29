@@ -74,8 +74,10 @@ Lebensmittel mit dem Nutzer durchgehen, Funde an der Ursache beheben (Test dazu)
 **Stand 29.11.2026, 03:50:** Buch komplett importiert und nachbearbeitet (Batches 1–8,
 R001–R191, Schlagwort `Batch N`). Von Hand in Mealie gesetzt (bei erneutem Anlegen wiederholen):
 R172 „150 Kohlrabi“/„150 dicke Möhren“ -> 150 g (Druckfehler im Buch), R185 roter Apfel -> Apfel
-(„rot“). Nächster Schritt: Nutzer prüft stichprobenartig und entfernt `ungeprüft`; danach
-Phase 4 vorbereiten (`docs/strategie.md`: Probelauf, Lehren aus Phase 3). Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
+(„rot“). Werkzeuge für Phase 4 gebaut (`refresh`, `line_fixes.csv` - R172 steht drin -,
+Parser-Zwischenspeicher, `import --batch-size`, `check-units`); `check-units --apply` wartet auf
+Freigabe der Liste durch den Nutzer. Nächster Schritt: Nutzer prüft stichprobenartig und
+entfernt `ungeprüft`; dann Phase 4 (`docs/strategie.md`). Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
 
