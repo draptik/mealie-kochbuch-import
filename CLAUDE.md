@@ -74,6 +74,11 @@ gelassene Audit-Funde: „oder“-Essige R152/R165 (Nutzer behält sie als Leben
 beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter Apfel“ -> Apfel
 über `food_aliases.csv`.
 
+**Phase 4, Buch 2 begonnen:** Album `Kochbuch Japanische Küche` (123 Fotos), Ordner
+`data/kochbuch-japanische-kueche/`. Schritt 1 der Checkliste erledigt (29.11.2026, 04:27,
+ca. 0,09 $): 64 Rezepte, 12 zu prüfen, 1 Foto ohne Rezept. **Weiter mit Schritt 2:** Nutzer
+prüft `review.html`; Portionen des Buchs erfragen; noch nichts in Mealie.
+
 **Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
 (Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
 Rest mit `--batch-size 25`). Vorher vom Nutzer: Albumname, Portionen des Buchs, OK fürs
