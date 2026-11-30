@@ -66,6 +66,14 @@ class Mealie:
         )
         response.raise_for_status()
 
+    def image_bytes(self, recipe_id: str) -> bytes | None:
+        """Bisheriges Bild (Original) fürs Backup; None, wenn das Rezept keins hat."""
+        response = self._http.get(f"/media/recipes/{recipe_id}/images/original.webp")
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        return response.content
+
     def tag(self, name: str) -> dict:
         """Vorhandenen Tag holen (ohne Rücksicht auf Groß-/Kleinschreibung) oder anlegen."""
         if self._tags is None:

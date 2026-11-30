@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | check-units | fix-names | review-names | merge | reparse
+"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | sync | check-units | fix-names | review-names | merge | reparse
 
 Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
@@ -11,7 +11,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import activity, audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten, units
+from . import activity, audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten, sync, units
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -212,11 +212,13 @@ def cmd_group(settings: Settings, args) -> None:
     for warning in review.apply_corrections(result, csv_target, by_label):
         print(f"Warnung: {warning}")
     review.write_html(result, by_label, args.album, folder / "review.html")
+    flagged = review.write_notes_html(result, by_label, args.album, folder / "notizen.html")
 
     print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
     print(f"Foto-Zuordnung (neue Anfragen): {_cost(result.match_usage)}")
     print(f"Notizen nachgelesen (neue Anfragen): {_cost(notes_usage)}")
     print(f"Prüfseite: {(folder / 'review.html').resolve()}")
+    print(f"Notizen-Prüfseite ({flagged} Rezepte mit Hinweisen): {(folder / 'notizen.html').resolve()}")
 
 
 def cmd_import(settings: Settings, args) -> None:
@@ -348,6 +350,20 @@ def cmd_refresh(settings: Settings, args) -> None:
         raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
     _refresh(settings, folder, only, args.dry_run, args.neu_fragen)
+
+
+def cmd_sync(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    if not (folder / "imported.json").exists():
+        raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
+    only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
+    if args.foto and not only:
+        raise SystemExit("--foto nur zusammen mit --only (Bilder werden immer neu hochgeladen)")
+    plans = importer.load_plans(args.album, folder, args.portionen)
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    print("\n".join(sync.sync(mealie, folder / "imported.json", plans, only, args.foto, args.force, args.dry_run)))
+    if args.dry_run:
+        print("(Probelauf, nichts geändert)")
 
 
 def cmd_review_foods(settings: Settings, args) -> None:
@@ -552,6 +568,19 @@ def main() -> None:
         action="store_true",
         help="Parser neu fragen statt gespeicherter Antwort (z. B. nach neuer Einheit)",
     )
+    p = sub.add_parser(
+        "sync", help="Notizen, Portionen (und mit --foto das Bild) aus recipes.csv in importierte Rezepte nachtragen"
+    )
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
+    p.add_argument("--foto", action="store_true", help="auch das Bild neu setzen (nur mit --only)")
+    p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne Tag 'ungeprüft') ändern")
+    p.add_argument(
+        "--portionen",
+        type=float,
+        help="Standard des Buchs wie beim Import; ohne: nur Portionen aus der Spalte servings bzw. der Seite",
+    )
     p = sub.add_parser("check-units", help="typische Kochbuch-Einheiten (units.csv) gegen Mealie prüfen")
     p.add_argument("--apply", action="store_true", help="fehlende Einheiten anlegen, fehlende Plurale setzen")
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
@@ -582,6 +611,7 @@ def main() -> None:
         "import": cmd_import,
         "rollback": cmd_rollback,
         "refresh": cmd_refresh,
+        "sync": cmd_sync,
         "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,

@@ -101,18 +101,19 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | --- | --- | --- | --- | --- | --- |
 | `albums`, `fetch` | Album lesen, Vorschaubilder laden | – | – | `previews/`, `assets.json` | – |
 | `analyze` | – | 🌐 **Bild** (detail high): Seite einordnen | – | `analysis/*.json` | ca. 0,06 Cent/Foto |
-| `group` | – | 🌐 **Bild**: Foto zu Rezept (detail low), Post-it-Notizen lesen (high) | – | `pages.json`, `groups.json`, `matches.json`, `crops/`, `review.html`, `recipes.suggested.csv`, `answers/` | wenige Cent/Buch |
+| `group` | – | 🌐 **Bild**: Foto zu Rezept (detail low), Post-it-Notizen lesen (high) | – | `pages.json`, `groups.json`, `matches.json`, `crops/`, `review.html`, `notizen.html`, `recipes.suggested.csv`, `answers/` | wenige Cent/Buch |
 | `import` | – | 🌐 **Text**: Singular/Plural neuer Lebensmittel | Rezept aus Textseiten-Bildern (🌐 **Mealie → OpenAI Bild**), Zutaten-Parser (🌐 **Mealie → OpenAI Text**), Zuschnitt hochladen, Tags, Notizen, Lebensmittel/Einheiten anlegen | `imported.json`, `baseline.json`, `parser-cache.json`, `noun-forms.json` | ca. 1 Cent/Rezept |
 | `audit` | – | – | nur lesen | `audit.json`, `zutaten.html` | – |
 | `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
 | `review-foods --apply` | – | ggf. 🌐 **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
 | `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
+| `sync` | – | – | Notizen, Portionen, mit `--foto` Bild schreiben | `sync-backup.json`, `sync-backup/` | – |
 | `rollback` | – | – | Rezepte löschen, Dubletten zurücksetzen, Unbenutztes löschen, mit `baseline.json` vergleichen | `imported.json` | – |
 | `check-units` | – | – | Einheiten lesen, mit `--apply` anlegen | – | – |
 | `fix-names`, `merge` | – | – | Namen ändern, zusammenführen | `name-fixes-backup.json` | – |
 | `review-names`, `reparse` | – | 🌐 **Text** (Stammdaten-Vorschläge) | lesen, mit `--apply` schreiben | `stammdaten/` | wenige Cent |
 
-`--dry-run` gibt es bei `import`, `rollback`, `refresh`, `fix-names`, `merge`: dann wird in
+`--dry-run` gibt es bei `import`, `rollback`, `refresh`, `sync`, `fix-names`, `merge`: dann wird in
 Mealie nichts geändert (`refresh --dry-run` fragt den Parser trotzdem, legt aber nichts an).
 
 ## Ein Rezept beim Import

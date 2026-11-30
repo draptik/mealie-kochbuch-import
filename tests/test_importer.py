@@ -6,7 +6,7 @@ import json
 import httpx
 import pytest
 
-from kochbuch_import import importer
+from kochbuch_import import importer, sync
 from kochbuch_import.mealie import Mealie
 
 
@@ -172,7 +172,18 @@ class FakeMealie:
 
     def recipe(self, slug):
         r = self.recipes[slug]
-        return copy.deepcopy({"tags": [{"id": self.tags[n], "name": n} for n in r["tags"]], "notes": r["notes"]})
+        return copy.deepcopy(
+            {
+                "id": f"id-{slug}",
+                "image": "img" if r["photo"] else None,
+                "recipeServings": r.get("servings"),
+                "tags": [{"id": self.tags[n], "name": n} for n in r["tags"]],
+                "notes": r["notes"],
+            }
+        )
+
+    def image_bytes(self, recipe_id):
+        return b"altes-bild"
 
     def set_tags_and_notes(self, slug, tags, notes):
         self.recipes[slug]["tags"] = [t["name"] for t in tags]
@@ -1395,3 +1406,63 @@ def test_note_phrase_and_scattered_note_stay_out_of_the_food():
     # "nach Belieben" ist nie eine zweite Zutat, auch wenn es versehentlich als Lebensmittel existiert
     mealie = FakeMealie(existing_foods=("Salz", "nach Belieben"))
     assert importer._note_foods("nach Belieben", mealie) is None
+
+
+def test_inferred_page_number_from_both_neighbours():
+    def page(number):
+        return {"analysis": {"printed_page_number": number}}
+
+    # Buch 2: S. 134 (Karaage), zwei Fotoseiten, S. 137 (Saibling-Karaage)
+    pages = {"P067": page(134), "P068": page(None), "P069": page(None), "P070": page(137)}
+    assert importer.inferred_page_number("P068", pages) == 135
+    assert importer.inferred_page_number("P069", pages) == 136
+    pages["P070"] = page(140)  # Lücke oder Doppelaufnahme dazwischen: lieber keine Zahl
+    assert importer.inferred_page_number("P069", pages) is None
+
+
+def _synced(tmp_path, **row_changes):
+    """Ein importiertes Rezept mit Infokasten von Mealie vor unseren Notizen."""
+    pages = _pages(tmp_path)
+    mealie, state = FakeMealie(), tmp_path / "imported.json"
+    importer.run(mealie, [importer.build_plan(_row(), "B", tmp_path, pages, {})], state)
+    mealie.recipes["rezept-1"]["notes"].insert(0, {"title": "", "text": "Infokasten aus dem Buch"})
+    plan = importer.build_plan(_row(**row_changes), "B", tmp_path, pages, {})
+    return mealie, state, plan
+
+
+def test_sync_replaces_only_our_notes_and_sets_servings(tmp_path):
+    mealie, state, plan = _synced(tmp_path, notes="Zubereitung: länger köcheln | Zubereitung: mehr Salz", servings="4")
+    before = copy.deepcopy(mealie.recipes["rezept-1"])
+    log = sync.sync(mealie, state, [plan], None, dry_run=True)
+    assert mealie.recipes["rezept-1"] == before and "R001 rezept-1: würde geändert" in log
+    assert "  Portionen: 4" in log
+
+    sync.sync(mealie, state, [plan], None)
+    recipe = mealie.recipes["rezept-1"]
+    assert recipe["notes"] == [
+        {"title": "", "text": "Infokasten aus dem Buch"},  # Mealies eigene Notiz bleibt
+        {"title": "Quelle", "text": "B, S. 45"},
+        {"title": "Zubereitung", "text": "- länger köcheln\n- mehr Salz"},
+    ]
+    assert recipe["servings"] == 4 and recipe["photo"] == tmp_path / "crops/a1.jpg"  # Foto nur mit photo=True
+    backup = json.loads((tmp_path / "sync-backup.json").read_text())
+    assert backup[0]["notes"] == before["notes"] and backup[0]["servings"] is None
+    assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]  # zweiter Lauf: nichts mehr
+
+
+def test_sync_photo_backs_up_old_image(tmp_path):
+    mealie, state, plan = _synced(tmp_path, photo_page="P003")
+    sync.sync(mealie, state, [plan], {"R001"}, photo=True)
+    assert mealie.recipes["rezept-1"]["photo"] == tmp_path / "previews/a3.jpg"
+    backup = json.loads((tmp_path / "sync-backup.json").read_text())
+    assert (tmp_path / backup[0]["image"]).read_bytes() == b"altes-bild"
+
+
+def test_sync_leaves_checked_recipes_alone(tmp_path):
+    mealie, state, plan = _synced(tmp_path, notes="Zubereitung: anders")
+    mealie.recipes["rezept-1"]["tags"].remove("ungeprüft")
+    before = copy.deepcopy(mealie.recipes["rezept-1"])
+    assert "geprüft" in sync.sync(mealie, state, [plan], None)[0]
+    assert mealie.recipes["rezept-1"] == before
+    sync.sync(mealie, state, [plan], None, force=True)
+    assert mealie.recipes["rezept-1"]["notes"][-1] == {"title": "Zubereitung", "text": "anders"}

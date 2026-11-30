@@ -12,7 +12,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | --- | --- | --- | --- |
 | 0 | Nutzer | Doppelseiten fotografieren, Album in Immich anlegen; Albumname, Portionen und OpenAI-Guthaben nennen | – |
 | 1 | Claude | Fotos laden, Seiten einordnen 🌐, Rezepte bilden 🌐 (Endzeit nennen) | `mise run kochbuch -- run "<album>"` |
-| 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos) | – |
+| 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
 | 4 | Claude | Probelauf: Dubletten, Portionen | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
 | 5 | Claude | **Beispielimport** 10-20 Rezepte aus verschiedenen Kapiteln 🌐 | `… import "<album>" --portionen N --only R003,R017,… --batch 0` |
@@ -28,6 +28,8 @@ Regeln dabei:
 
 - Korrekturen an Rezeptzeilen nur über `line_fixes.csv` (Prüfseite) und `refresh`, nie von Hand
   in Mealie und nicht per Rückbau + Neuimport (liest das Foto neu, Ergebnis weicht ab).
+- Notizen, Portionen oder Foto nach dem Import korrigiert? In `recipes.csv` ändern und mit `sync`
+  nachtragen, nicht von Hand in Mealie.
 - Neue Einheit angelegt? Betroffene Rezepte mit `refresh --only … --neu-fragen`, sonst bleibt die
   gespeicherte Parser-Antwort (z. B. „Knolle“ statt „Rolle“).
 - Erst `--dry-run`, dann schreiben; destruktive Schritte (`rollback`) nur nach Freigabeliste.
@@ -51,7 +53,7 @@ kostenlos übernommen (`from_other_album`). Läuft mit 4 Anfragen parallel, ca. 
 ## 2. Zuordnen und prüfen
 
 ```sh
-mise run kochbuch -- group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html
+mise run kochbuch -- group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html, notizen.html
 ```
 
 `group` bildet die Rezepte und ordnet die Gerichtsfotos zu (gedruckte Seitenzahl, Titel auf der
@@ -83,6 +85,14 @@ Existiert `recipes.csv` schon, schreibt `group` den neuen Vorschlag nach
 den Stand von `recipes.csv` (ausgelassene Rezepte grau, getauschte Fotos „per Hand“); nach einer
 Korrektur also `group` erneut laufen lassen (kostet dank Zwischenspeicher nichts). Passt der
 Titel einer Zeile nicht mehr zum Vorschlag, wird sie mit Warnung nicht angezeigt.
+
+**Notizen gegenlesen (`notizen.html`):** Handschrift liest das Bildmodell oft falsch (Buch 2:
+„Seelachs-“ statt „Seehasenrogen“, „Hlg.“ statt „Allg.“, „8“ statt „4 Pers.“). Die Seite zeigt
+die Notizen jedes Rezepts so, wie sie nach Mealie gehen, neben den Fotos von Text- und
+Bildseite, und markiert typische Lesefehler: unleserliche Stellen, Personenzahl (gehört in
+`servings`), unbekannte Abkürzungen, Zahl vor einem Symbol (oft nur ein Strich). Inhaltliche
+Lesefehler findet keine Regel - deshalb jede Notiz kurz am Foto vergleichen. Korrekturen vor
+dem Import in `recipes.csv` (`notes`, `servings`), dann `group` erneut.
 
 ### Zuschnitt (`crop.py`)
 
@@ -178,6 +188,26 @@ mise run kochbuch -- refresh "Kochbuch: Pilot" --only R166 --neu-fragen # Parser
   `refresh` ändert nur, was die Freigabe betrifft. Gespeicherte IDs werden über den Namen neu
   nachgeschlagen. Nach einer neuen Einheit `--neu-fragen` (sonst bleibt z. B. „Knolle“ statt
   „Rolle“).
+
+## 6. Notizen, Portionen, Foto nachtragen (`sync`)
+
+Für Korrekturen nach dem Import (falsch gelesene Notiz, Portionen aus einer Notiz, vertauschtes
+Foto): erst `recipes.csv` ändern, dann nachtragen - kein Rückbau, die Zutaten bleiben.
+
+```sh
+mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --dry-run            # zeigt Unterschiede
+mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R008
+mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R036,R037 --foto  # Bild neu setzen
+```
+
+- Ersetzt die Notizen ab der letzten „Quelle“ (Quelle + handschriftliche Notizen); was Mealie
+  davor aus dem Buch übernommen hat (Infokasten, Tipp), bleibt. Gleiche Überschriften werden
+  eine Notiz mit Aufzählung.
+- Portionen wie beim Import (`servings` vor Seite vor `--portionen`). Bild nur mit `--foto` und
+  `--only`. Bei geändertem Foto wird die Fotoseitenzahl der Quelle aus den Nachbarseiten
+  erschlossen.
+- Nur Rezepte mit Tag `ungeprüft`; geprüfte nur mit `--force`.
+- Alter Stand vorher in `data/<album>/sync-backup.json`, ein ersetztes Bild in `sync-backup/`.
 
 ## Rückgängig machen
 

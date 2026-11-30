@@ -25,7 +25,7 @@ Prüfseite, auf der nur die unsicheren Fälle von Hand geklärt werden.
 mise run kochbuch -- fetch   "Kochbuch: Pilot"     # Vorschaubilder laden
 mise run kochbuch -- analyze "Kochbuch: Pilot"     # Seiten mit dem Bildmodell lesen (ca. 0,25 $ / 400 Fotos)
 mise run kochbuch -- group   "Kochbuch: Pilot"     # Rezepte + Fotos zuordnen, Prüfseite review.html
-# review.html prüfen, unscharfe Seiten neu fotografieren, Korrekturen in recipes.csv
+# review.html und notizen.html prüfen, unscharfe Seiten neu fotografieren, Korrekturen in recipes.csv
 mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --dry-run
 mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --limit 25 --batch 1   # dann --limit 50 --batch 2 …
 # nach jedem Batch: zutaten.html und die neuen Lebensmittel ansehen

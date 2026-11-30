@@ -2,10 +2,11 @@
 
 import csv
 import html
+import re
 from pathlib import Path
 
 from .group import Page, Result
-from .importer import SKIP_STATUS
+from .importer import SKIP_STATUS, parse_notes
 
 CSV_FIELDS = [
     "recipe_id",
@@ -67,21 +68,8 @@ figure.photo img { outline:3px solid var(--ok); }
 @media (max-width:640px) { .card { grid-template-columns:1fr; } figure img { height:160px; } }
 """
 
-# Filter (zu prüfen, ohne Foto, mit Notizen, Titelsuche) und große Ansicht der Bilder
-SCRIPT = """
-const boxes = [...document.querySelectorAll('.filters input[type=checkbox]')];
-const search = document.querySelector('.filters input[type=search]');
-function update() {
-  const want = boxes.filter(b => b.checked).map(b => b.value);
-  const q = search.value.trim().toLowerCase();
-  let shown = 0;
-  document.querySelectorAll('.card').forEach(c => {
-    const ok = want.every(w => c.dataset[w] === '1') && (!q || c.textContent.toLowerCase().includes(q));
-    c.hidden = !ok; shown += ok;
-  });
-  document.getElementById('shown').textContent = shown;
-}
-boxes.concat(search).forEach(i => i.addEventListener('input', update));
+# Große Ansicht der Bilder (Klick aufs Vorschaubild, Esc oder Klick schließt)
+LIGHTBOX_SCRIPT = """
 document.addEventListener('click', e => {
   const a = e.target.closest('figure a');
   const box = document.getElementById('lightbox');
@@ -97,6 +85,23 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.getElementById('lightbox')?.remove();
 });
+"""
+
+# Filter (zu prüfen, ohne Foto, mit Notizen, Titelsuche)
+SCRIPT = """
+const boxes = [...document.querySelectorAll('.filters input[type=checkbox]')];
+const search = document.querySelector('.filters input[type=search]');
+function update() {
+  const want = boxes.filter(b => b.checked).map(b => b.value);
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('.card').forEach(c => {
+    const ok = want.every(w => c.dataset[w] === '1') && (!q || c.textContent.toLowerCase().includes(q));
+    c.hidden = !ok; shown += ok;
+  });
+  document.getElementById('shown').textContent = shown;
+}
+boxes.concat(search).forEach(i => i.addEventListener('input', update));
 """
 
 
@@ -254,8 +259,98 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         {k: f"gleiche Seite wie {v}" for k, v in result.duplicates.items()},
     )
     section("Keine Rezeptseiten", result.other_pages)
-    parts.append(f"<script>{SCRIPT}</script></body></html>")
+    parts.append(f"<script>{SCRIPT}{LIGHTBOX_SCRIPT}</script></body></html>")
     target.write_text("\n".join(parts))
+
+
+# Typische Lesefehler bei Handschrift (Buch 2): unleserliche Stellen, Personenzahl (gehört in
+# servings), unbekannte Abkürzungen („Hlg.“ statt „Allg.“), Strich vor Symbol als Zahl gelesen.
+ILLEGIBLE = re.compile(r"\[(?:unleserlich|illegible)[^\]]*\]", re.IGNORECASE)
+PERSONS = re.compile(r"(\d+)\s*(?:Pers\b\.?|Personen|Portionen|Port\.)", re.IGNORECASE)
+ABBREVIATION = re.compile(r"(?<![\w.])([A-ZÄÖÜa-zäöü][a-zäöü]{0,4}\.)(?=[\s:]|$)")
+KNOWN_ABBREVIATIONS = {
+    "evtl.", "vlt.", "vllt.", "ca.", "bzw.", "ggf.", "z.", "b.", "pers.", "msp.", "max.", "min.",
+    "st.", "pck.", "pkg.", "s.", "tl.", "el.", "f.", "u.", "usw.", "etc.", "inkl.", "allg.", "std.",
+}  # fmt: skip
+NUMBER_BEFORE_SYMBOL = re.compile(r"(?<![\w.,])\d+\s*\[[^\]]+\]")
+
+
+def note_hints(notes: list[dict], servings: int | None) -> list[str]:
+    """Hinweise zu den Notizen eines Rezepts, die man vor dem Import am Foto prüfen sollte."""
+    hints = []
+    text = " | ".join(n["text"] for n in notes)
+    if ILLEGIBLE.search(text):
+        hints.append("unleserliche Stelle – am Foto ergänzen")
+    persons = {int(m.group(1)) for m in PERSONS.finditer(text)}
+    for number in sorted(persons - {servings}):
+        hints.append(f"nennt {number} Personen/Portionen – Spalte servings auf {number} setzen?")
+    odd = sorted({m.group(1) for m in ABBREVIATION.finditer(text) if m.group(1).casefold() not in KNOWN_ABBREVIATIONS})
+    if odd:
+        hints.append(f"Abkürzung {', '.join(f'„{a}“' for a in odd)} – richtig gelesen?")
+    if NUMBER_BEFORE_SYMBOL.search(text):
+        hints.append("Zahl vor einem Symbol – vielleicht nur ein Strich?")
+    return hints
+
+
+NOTES_STYLE = """
+.hints { color:var(--warn); margin:6px 0 0; padding-left:18px; }
+.mealie { margin:6px 0 0; } .mealie dt { font-weight:600; margin-top:4px; }
+.mealie dd { margin:0 0 0 12px; white-space:pre-line; }
+.thumbs figure img { height:300px; }
+"""
+
+
+def write_notes_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> int:
+    """Notizen-Prüfseite: Notizen so, wie sie nach Mealie gehen, neben den Fotos der Zettel.
+
+    Gibt die Zahl der Rezepte mit Hinweisen zurück."""
+    recipes = sorted(
+        (r for r in result.recipes if r.notes and r.status != SKIP_STATUS),
+        key=lambda r: (r.page_number is None, r.page_number or 0, r.time_index),
+    )
+    cards, flagged = [], 0
+    for r in recipes:
+        hints = note_hints(r.notes, r.servings)
+        flagged += bool(hints)
+        notes = parse_notes(" | ".join(_note_text(n) for n in r.notes))
+        shown = "".join(f"<dt>{html.escape(n['title'])}</dt><dd>{html.escape(n['text'])}</dd>" for n in notes)
+        labels = list(dict.fromkeys(r.text_pages + ([r.photo_page] if r.photo_page else [])))
+        figures = "".join(_figure(pages[label]) for label in labels if label in pages)
+        servings = f"{r.servings} Portionen (recipes.csv)" if r.servings else "Portionen: Standard des Buchs"
+        hint_list = "".join(f"<li>{html.escape(h)}</li>" for h in hints)
+        cards.append(
+            f"<div class='card{' check' if hints else ''}' data-check='{int(bool(hints))}'>"
+            f"<div class='meta'><span class='id'>{r.id}</span><br><b>{html.escape(r.title)}</b><br>"
+            f"S. {r.page_number if r.page_number is not None else '?'} · {servings}"
+            f"{f'<ul class=hints>{hint_list}</ul>' if hint_list else ''}<dl class='mealie'>{shown}</dl></div>"
+            f"<div class='thumbs'>{figures}</div></div>"
+        )
+    parts = [
+        (
+            "<!doctype html><html lang='de'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Notizen {html.escape(album)}</title><style>{STYLE}{NOTES_STYLE}</style></head><body>"
+        ),
+        f"<h1>Notizen – {html.escape(album)}</h1>",
+        (
+            f"<p class='summary'>{len(recipes)} Rezepte mit handschriftlichen Notizen, <b>{flagged} mit Hinweisen</b>. "
+            "Text so, wie er nach Mealie geht; Fotos anklicken für die große Ansicht.</p>"
+        ),
+        (
+            "<p class='summary'>Korrekturen vor dem Import in <code>recipes.csv</code> (Spalten <code>notes</code> "
+            "und <code>servings</code>), dann <code>kochbuch group</code> erneut – kostet nichts, die Antworten "
+            "des Bildmodells sind gespeichert.</p>"
+        ),
+        "<div class='filters'><label><input type=checkbox id=only> nur mit Hinweisen</label></div>",
+        *cards,
+        (
+            "<script>document.getElementById('only').addEventListener('input', e => document.querySelectorAll('.card')"
+            ".forEach(c => c.hidden = e.target.checked && c.dataset.check !== '1'));"
+            f"{LIGHTBOX_SCRIPT}</script></body></html>"
+        ),
+    ]
+    target.write_text("\n".join(parts))
+    return flagged
 
 
 def write_csv(result: Result, target: Path) -> None:

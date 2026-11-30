@@ -157,6 +157,24 @@ def _photo_for(page: dict, folder: Path) -> Path:
     return crop.crop_dish(folder / page["preview"], dish, target, page["analysis"].get("photo_bbox"))
 
 
+def inferred_page_number(label: str, pages: dict[str, dict]) -> int | None:
+    """Seitenzahl einer Bildseite (meist ohne gedruckte Zahl) aus der nächsten Seite mit Zahl davor
+    und danach (Labels P001… in Aufnahmereihenfolge); nur wenn beide Richtungen übereinstimmen."""
+    own = pages[label]["analysis"].get("printed_page_number")
+    if own is not None:
+        return own
+    index, guesses = int(label[1:]), set()
+    for step in (-1, 1):
+        other = index + step
+        while f"P{other:03d}" in pages:
+            number = pages[f"P{other:03d}"]["analysis"].get("printed_page_number")
+            if number is not None:
+                guesses.add(number - (other - index))
+                break
+            other += step
+    return guesses.pop() if len(guesses) == 1 else None
+
+
 def load_plans(album: str, folder: Path, default_servings: float | None = None) -> list[Plan]:
     assets = {e["asset_id"]: e for e in json.loads((folder / "assets.json").read_text())}
     pages = {}
@@ -168,11 +186,12 @@ def load_plans(album: str, folder: Path, default_servings: float | None = None) 
     original_photo = {r["id"]: (r["photo_page"], r["photo_page_number"]) for r in groups["recipes"]}
     with (folder / "recipes.csv").open(newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["status"] != SKIP_STATUS]
-    photo_numbers = {
-        r["recipe_id"]: original_photo[r["recipe_id"]][1]
-        for r in rows
-        if r["recipe_id"] in original_photo and original_photo[r["recipe_id"]][0] == r["photo_page"]
-    }
+    photo_numbers = {}
+    for r in rows:
+        if r["recipe_id"] in original_photo and original_photo[r["recipe_id"]][0] == r["photo_page"]:
+            photo_numbers[r["recipe_id"]] = original_photo[r["recipe_id"]][1]
+        elif r["photo_page"] in pages:  # Foto von Hand geändert: Seitenzahl aus den Nachbarseiten
+            photo_numbers[r["recipe_id"]] = inferred_page_number(r["photo_page"], pages)
     printed = {r["id"]: r.get("servings") for r in groups["recipes"]}
     return [
         build_plan(r, album, folder, pages, photo_numbers, default_servings, printed.get(r["recipe_id"])) for r in rows

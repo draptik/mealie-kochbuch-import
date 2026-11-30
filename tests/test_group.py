@@ -364,3 +364,33 @@ def test_review_ignores_corrections_for_other_recipe(tmp_path):
     warnings = review.apply_corrections(result, tmp_path / "recipes.csv", {p.label: p for p in pages})
     assert len(warnings) == 1 and "Gulasch alt" in warnings[0]
     assert gulasch.status == "check"
+
+
+def test_note_hints_flag_typical_misreadings():
+    notes = [
+        {"kind": "rating", "text": "1 [Smiley]"},
+        {"kind": "ingredients", "text": "Hlg. Mengenangaben eher für 4 Portionen"},
+        {"kind": "ingredients", "text": "Evtl. mehr Salz; Raclette → [unleserlich]"},
+    ]
+    hints = review.note_hints(notes, None)
+    assert "unleserliche Stelle – am Foto ergänzen" in hints
+    assert "nennt 4 Personen/Portionen – Spalte servings auf 4 setzen?" in hints
+    assert "Abkürzung „Hlg.“ – richtig gelesen?" in hints  # „Evtl.“ ist bekannt
+    assert "Zahl vor einem Symbol – vielleicht nur ein Strich?" in hints
+    assert review.note_hints([{"kind": "other", "text": "Menge f. 4 Personen"}], 4) == []  # schon gesetzt
+    assert review.note_hints([{"kind": "rating", "text": "[Smiley] lecker"}], None) == []
+
+
+def test_notes_page_shows_notes_as_in_mealie(tmp_path):
+    pages, _, result = build()
+    cake = next(r for r in result.recipes if r.title == "Zitronenkuchen")
+    cake.notes = [
+        {"kind": "rating", "text": "[Smiley]", "verdict": "good", "person": None},
+        {"kind": "ingredients", "text": "Menge f. 4 Personen", "verdict": None, "person": None},
+        {"kind": "ingredients", "text": "weniger Zucker", "verdict": None, "person": None},
+    ]
+    flagged = review.write_notes_html(result, {p.label: p for p in pages}, "Test", tmp_path / "notizen.html")
+    page = (tmp_path / "notizen.html").read_text()
+    assert flagged == 1
+    assert "<dt>Zutaten</dt><dd>- Menge f. 4 Personen\n- weniger Zucker</dd>" in page  # wie parse_notes
+    assert "Spalte servings auf 4 setzen?" in page
