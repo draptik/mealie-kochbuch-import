@@ -85,11 +85,21 @@ bei allen 243 importierten Rezepten entfernt (Tags vorher in `data/<buch>/ungepr
 Folge: `refresh` und `rollback` (ohne `--force`) lassen diese Rezepte jetzt in Ruhe.
 Seit 30.11.: Notizen gleicher Überschrift werden beim Import zu einer Notiz zusammengefasst.
 
-**Weiter mit:** nächstes Buch (unten).
+**Neu für Buch 3 (30.11.2026, Lehren aus Buch 2):** `group` schreibt zusätzlich `notizen.html`
+(Notizen neben dem Zettel-Foto, Hinweise auf typische Lesefehler und Portionen aus Notizen) -
+in Schritt 2 mit dem Nutzer durchgehen, Korrekturen vor dem Import in `recipes.csv`. Nach dem
+Import korrigierte Notizen/Portionen/Fotos nur über `recipes.csv` + `sync` nachtragen (keine
+Einmal-Skripte mehr), siehe `docs/ablauf.md` Abschnitt 6. Erster echter `sync`-Lauf: R021,
+R022, R029, R030 (Fotoseite in der Quelle ergänzt), Buch 2 passt danach vollständig.
+
+**Weiter mit:** nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
 
 **Offen (Code):** Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter
 (z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick
 behalten. Zwei Fotoseiten hintereinander (R036/R037) ordnet `group.py` falsch zu.
+`notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“). Bild-Backup von
+`sync --foto` (`Mealie.image_bytes`) ist gegen das echte Mealie noch ungetestet - beim ersten
+Einsatz prüfen.
 
 **Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
 (Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
