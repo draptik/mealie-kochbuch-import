@@ -77,18 +77,11 @@ beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter 
 **Phase 4, Buch 2 importiert:** Album `Kochbuch Japanische Küche`, Ordner
 `data/kochbuch-japanische-kueche/`, `--portionen 2` (gedruckte Angabe hat Vorrang). 60 Rezepte
 in Mealie (Batch 0: 15, Batch 1: 25, Batch 2: 20); `skip`: R001, R002, R031, R052. Freigaben
-für Batch 0 und 1 sind übernommen und committet. Korrekturen in `line_fixes.csv` (lokal):
+für alle drei Batches sind übernommen und committet (30.11.2026). Korrekturen in `line_fixes.csv` (lokal):
 „Reis- oder Weißweinessig“-Zeilen (R010/R012/R017/R037/R057), R030 Knoblauch, R043 Rindfleisch.
 
-**Weiter mit:**
-1. Nutzer prüft `pruefung.html` für Batch 2 (13 neue Lebensmittel, u. a. Gomasio,
-   Nori-Blätter, Hackfleisch vom Schwein, „schwarzer oder heller Sesam“, „Yakisoba- oder
-   Mie-Bratnudeln“) und lädt die Freigabe herunter - neueste `~/Downloads/freigabe*.csv` nehmen
-   (`freigabe.csv` und `freigabe(1).csv` sind die alten von Batch 0/1).
-2. `review-foods "Kochbuch Japanische Küche" --apply <datei>`, Funde prüfen, committen
-   (`🔧 chore: Lebensmittel aus Batch 2 der Japanischen Küche freigegeben`), pushen.
-3. Schlussprüfung (Schritt 11/12), R046 (unscharfe Seite) gezielt ansehen; Nutzer prüft
-   stichprobenartig und entfernt `ungeprüft`.
+**Weiter mit:** Schlussprüfung (Schritt 11/12), R046 (unscharfe Seite) gezielt ansehen;
+Nutzer prüft stichprobenartig und entfernt `ungeprüft`.
 Bewusst gelassen: Plural bei Weißer Rettich, „Salat – Mischung“, „oder“-Essige R014/R022/R025/R049.
 
 **Achtung Buch 1:** Ein `refresh` über ganz Buch 1 würde ~68 Rezepte ändern, teils schlechter
