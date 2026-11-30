@@ -71,12 +71,28 @@ def normal_case(title: str) -> str:
 
 
 def parse_notes(value: str) -> list[dict]:
-    """ "Bewertung (K): lecker | Zutaten: weniger Zucker" -> Mealie-Notizen {title, text}."""
-    notes = []
+    """ "Bewertung (K): lecker | Zutaten: weniger Zucker" -> Mealie-Notizen {title, text}.
+
+    Einträge mit gleicher Überschrift werden eine Notiz (Markdown-Aufzählung), in der Reihenfolge
+    ihres ersten Auftretens."""
+    texts: dict[str, list[str]] = {}
     for part in filter(None, (p.strip() for p in value.split(" | "))):
         title, sep, text = part.partition(": ")
-        notes.append({"title": title, "text": text} if sep else {"title": "Notiz", "text": part})
-    return notes
+        if not sep:
+            title, text = "Notiz", part
+        texts.setdefault(title, []).append(text.strip())
+    return [{"title": title, "text": _note_text(items)} for title, items in texts.items()]
+
+
+def _note_text(items: list[str]) -> str:
+    """Ein Eintrag bleibt wie er ist; mehrere werden Aufzählungspunkte (Folgezeilen eingerückt)."""
+    if len(items) == 1:
+        return items[0]
+    bullets = []
+    for item in items:
+        first, *rest = item.removeprefix("- ").split("\n")
+        bullets.append("\n".join([f"- {first}"] + [f"  {line.strip()}" for line in rest]))
+    return "\n".join(bullets)
 
 
 def servings_for(row: dict, printed: int | None, default: float | None) -> tuple[float | None, str]:

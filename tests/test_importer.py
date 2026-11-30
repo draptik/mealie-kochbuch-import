@@ -19,6 +19,14 @@ def test_parse_notes():
     assert importer.parse_notes("von Hand ergänzt") == [{"title": "Notiz", "text": "von Hand ergänzt"}]
 
 
+def test_parse_notes_merges_same_title():
+    value = "Bewertung: [Smiley] | Zutaten: - 100g Zuckerschoten\n200g weglassen | Bewertung: lecker | Zutaten: Mangold"
+    assert importer.parse_notes(value) == [
+        {"title": "Bewertung", "text": "- [Smiley]\n- lecker"},
+        {"title": "Zutaten", "text": "- 100g Zuckerschoten\n  200g weglassen\n- Mangold"},
+    ]
+
+
 def _row(**changes):
     row = {
         "recipe_id": "R001",
