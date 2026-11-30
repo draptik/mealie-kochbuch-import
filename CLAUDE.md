@@ -66,27 +66,30 @@ Wenn nichts passt: fragen statt raten.
 Phase 2b Stammdaten aufräumen -> Phase 3 erstes ganzes Buch -> **Phase 4 weitere Bücher**.
 Phasen 1, 2, 2b, 3 erledigt; Werkzeuge für Phase 4 gebaut (29.11.2026).
 
-**Phase 3 (fertig bis auf Nutzerprüfung):** Album `Kochbuch Schneller Teller`, Ordner
+**Phase 3 (fertig):** Album `Kochbuch Schneller Teller`, Ordner
 `data/kochbuch-schneller-teller/`, `--portionen 2`. 190 Rezepte importiert und nachbearbeitet
-(R001–R191, R126 `skip`; 7 Dubletten nur ergänzt; Schlagwort `Batch 1`–`Batch 8`). Offen nur:
-Nutzer prüft stichprobenartig und entfernt `ungeprüft` (bis dahin exakt rückbaubar). Bewusst
+(R001–R191, R126 `skip`; 7 Dubletten nur ergänzt; Schlagwort `Batch 1`–`Batch 8`). Bewusst
 gelassene Audit-Funde: „oder“-Essige R152/R165 (Nutzer behält sie als Lebensmittel), „kleine“
 beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter Apfel“ -> Apfel
 über `food_aliases.csv`.
 
-**Phase 4, Buch 2 importiert:** Album `Kochbuch Japanische Küche`, Ordner
-`data/kochbuch-japanische-kueche/`, `--portionen 2` (gedruckte Angabe hat Vorrang). 60 Rezepte
-in Mealie (Batch 0: 15, Batch 1: 25, Batch 2: 20); `skip`: R001, R002, R031, R052. Freigaben
-für alle drei Batches sind übernommen und committet (30.11.2026). Korrekturen in `line_fixes.csv` (lokal):
-„Reis- oder Weißweinessig“-Zeilen (R010/R012/R017/R037/R057), R030 Knoblauch, R043 Rindfleisch.
+**Phase 4, Buch 2 (fertig):** Album `Kochbuch Japanische Küche`, Ordner
+`data/kochbuch-japanische-kueche/`, `--portionen 2` (R004/R026/R045: 4 laut Notiz). 60 Rezepte
+(Batch 0–2), `skip`: R001, R002, R031, R052. Korrekturen in `line_fixes.csv` (lokal); Notizen
+R004/R008/R043/R045/R046 und Fotos R036/R037 von Hand nach Nutzerangabe korrigiert (auch in
+`recipes.csv`). Bewusst gelassen: Plural bei Weißer Rettich, „Salat – Mischung“, „oder“-Essige
+R014/R022/R025/R049.
 
-**Weiter mit:** Schlussprüfung (Schritt 11/12), R046 (unscharfe Seite) gezielt ansehen;
-Nutzer prüft stichprobenartig und entfernt `ungeprüft`.
-Bewusst gelassen: Plural bei Weißer Rettich, „Salat – Mischung“, „oder“-Essige R014/R022/R025/R049.
+**Beide Bücher abgeschlossen (30.11.2026):** Nutzer hat stichprobenartig geprüft; `ungeprüft`
+bei allen 243 importierten Rezepten entfernt (Tags vorher in `data/<buch>/ungeprueft-backup.json`).
+Folge: `refresh` und `rollback` (ohne `--force`) lassen diese Rezepte jetzt in Ruhe.
+Seit 30.11.: Notizen gleicher Überschrift werden beim Import zu einer Notiz zusammengefasst.
 
-**Achtung Buch 1:** Ein `refresh` über ganz Buch 1 würde ~68 Rezepte ändern, teils schlechter
-(z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“). Nur mit `--only` und `--dry-run`
-vorher, nie ungeprüft komplett.
+**Weiter mit:** nächstes Buch (unten).
+
+**Offen (Code):** Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter
+(z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick
+behalten. Zwei Fotoseiten hintereinander (R036/R037) ordnet `group.py` falsch zu.
 
 **Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
 (Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
