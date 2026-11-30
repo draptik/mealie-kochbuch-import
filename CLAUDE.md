@@ -60,7 +60,7 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (2026-11-29) - hier weitermachen
+## Stand (2026-11-30) - hier weitermachen
 
 **Plan** (`docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf -> Phase 2 Rückbau ->
 Phase 2b Stammdaten aufräumen -> Phase 3 erstes ganzes Buch -> **Phase 4 weitere Bücher**.
@@ -74,10 +74,26 @@ gelassene Audit-Funde: „oder“-Essige R152/R165 (Nutzer behält sie als Leben
 beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter Apfel“ -> Apfel
 über `food_aliases.csv`.
 
-**Phase 4, Buch 2 begonnen:** Album `Kochbuch Japanische Küche` (123 Fotos), Ordner
-`data/kochbuch-japanische-kueche/`. Schritt 1 der Checkliste erledigt (29.11.2026, 04:27,
-ca. 0,09 $): 64 Rezepte, 12 zu prüfen, 1 Foto ohne Rezept. **Weiter mit Schritt 2:** Nutzer
-prüft `review.html`; Portionen des Buchs erfragen; noch nichts in Mealie.
+**Phase 4, Buch 2 importiert:** Album `Kochbuch Japanische Küche`, Ordner
+`data/kochbuch-japanische-kueche/`, `--portionen 2` (gedruckte Angabe hat Vorrang). 60 Rezepte
+in Mealie (Batch 0: 15, Batch 1: 25, Batch 2: 20); `skip`: R001, R002, R031, R052. Freigaben
+für Batch 0 und 1 sind übernommen und committet. Korrekturen in `line_fixes.csv` (lokal):
+„Reis- oder Weißweinessig“-Zeilen (R010/R012/R017/R037/R057), R030 Knoblauch, R043 Rindfleisch.
+
+**Weiter mit:**
+1. Nutzer prüft `pruefung.html` für Batch 2 (13 neue Lebensmittel, u. a. Gomasio,
+   Nori-Blätter, Hackfleisch vom Schwein, „schwarzer oder heller Sesam“, „Yakisoba- oder
+   Mie-Bratnudeln“) und lädt die Freigabe herunter - neueste `~/Downloads/freigabe*.csv` nehmen
+   (`freigabe.csv` und `freigabe(1).csv` sind die alten von Batch 0/1).
+2. `review-foods "Kochbuch Japanische Küche" --apply <datei>`, Funde prüfen, committen
+   (`🔧 chore: Lebensmittel aus Batch 2 der Japanischen Küche freigegeben`), pushen.
+3. Schlussprüfung (Schritt 11/12), R046 (unscharfe Seite) gezielt ansehen; Nutzer prüft
+   stichprobenartig und entfernt `ungeprüft`.
+Bewusst gelassen: Plural bei Weißer Rettich, „Salat – Mischung“, „oder“-Essige R014/R022/R025/R049.
+
+**Achtung Buch 1:** Ein `refresh` über ganz Buch 1 würde ~68 Rezepte ändern, teils schlechter
+(z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“). Nur mit `--only` und `--dry-run`
+vorher, nie ungeprüft komplett.
 
 **Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
 (Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
