@@ -79,6 +79,14 @@ Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `description
 geht für diese Bücher nicht mehr; lokal bleiben die Vorschaubilder in `data/` (restic-Sicherung,
 `mise run backup-data`). Fehlt etwas, fotografiert der Nutzer die Seite neu (Bücher vorhanden).
 
+**Buch 4 in Arbeit:** „Kochbuch Simple & Clever Cooking“ (`kochbuch-simple-clever-cooking`, 2 Portionen,
+Autor Stevan Paul). Schritte 1-1c erledigt (02.12.2026), wartet auf Schritt 2 (Nutzer prüft
+`review.html`/`notizen.html`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
+mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`), Randspalten als Notiz. Von Hand
+in `recipes.csv`: Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos (R047-R063), Pizza als
+ein Rezept R100 (R099 skip), Randspalte Kartoffeln R005-R008, Seiten R044-R049 und R058-R060.
+Bewusst nicht fotografiert (keine Rezepte zum Import): S. 42/43, 46/47, 58-75, 154/155, 167, 210/211.
+
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
 OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
