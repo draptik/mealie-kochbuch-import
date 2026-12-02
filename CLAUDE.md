@@ -97,8 +97,8 @@ Ordner `data/kochbuch-meine-gruene-japanische-kueche/`, `--portionen 2` (gedruck
 Vorrang). 80 Rezepte (Batch 0–3) + Shabu Shabu/Sukiyaki als Dubletten ergänzt; `skip`: R005,
 R022, R042. Pluralform „Weißer Rettich“ auf Nutzerwunsch korrigiert (02.12., `name_fixes.csv`:
 zeigt jetzt „300 Gramm Weißer Rettich“). Bewusst gelassen: R020 „1
-Teelöffelspitze“ im Hinweis, R056 Druckfehler „Shitake“. **Offen: Stichprobe durch den Nutzer,
-danach `ungeprüft` entfernen** (wie bei Buch 1/2: Tags vorher sichern).
+Teelöffelspitze“ im Hinweis, R056 Druckfehler „Shitake“. **Abgeschlossen 02.12.2026:** Stichprobe
+passt, `ungeprüft` mit `freigeben` entfernt (Tags in `ungeprueft-backup.json`).
 
 **Neu seit 01.12.2026 (alle drei Bücher nachgetragen):** Tags `Kapitel: …` (`chapters.csv`) und
 `Autor: Stevan Paul` (`authors.txt`); Beschreibung = gedruckter Einleitungstext
@@ -108,8 +108,7 @@ danach `ungeprüft` entfernen** (wie bei Buch 1/2: Tags vorher sichern).
 vorher im Probelauf testen. Gelesene Einleitungen haben Lesefehler (bei Buch 1 öfter als
 Mealies KI): Wortunterschiede immer gegen das Seitenfoto prüfen.
 
-**Weiter mit:** Buch 3 abschließen (Stichprobe, `ungeprüft` entfernen), dann nächstes Buch
-(unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
+**Weiter mit:** nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
 
 **Offen (Code):** Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter
 (z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick

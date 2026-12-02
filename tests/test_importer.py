@@ -1731,3 +1731,14 @@ def test_approximate_single_amount_drops_ca():
     assert importer._with_range("ca.", "ca. 150 g Bayonne-Schinken") == ""
     assert importer._with_range("ca. 400, Bratpaprika", line) == "Bratpaprika"
     assert importer._with_range("ca. 3–4", "ca. 3–4 Limetten") == "ca. 3–4"  # Spanne wie bisher
+
+
+def test_mark_checked_removes_unchecked_tag_with_backup(tmp_path):
+    mealie, state, _ = _synced(tmp_path)
+    assert importer.mark_checked(mealie, state, dry_run=True) == ["R001 rezept-1: würde freigegeben"]
+    assert "ungeprüft" in mealie.recipes["rezept-1"]["tags"]
+    importer.mark_checked(mealie, state)
+    assert "ungeprüft" not in mealie.recipes["rezept-1"]["tags"] and "Buch: B" in mealie.recipes["rezept-1"]["tags"]
+    backup = json.loads((tmp_path / "ungeprueft-backup.json").read_text())
+    assert "ungeprüft" in [t["name"] for t in backup["rezept-1"]]
+    assert importer.mark_checked(mealie, state) == []

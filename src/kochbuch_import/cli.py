@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | sync | descriptions | check-units | fix-names | review-names | merge | reparse
+"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | sync | descriptions | freigeben | check-units | fix-names | review-names | merge | reparse
 
 Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
@@ -383,6 +383,16 @@ def _foreign_chapters(settings: Settings, folder: Path) -> dict[str, set[str]]:
     return result
 
 
+def cmd_mark_checked(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    if not (folder / "imported.json").exists():
+        raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    log = importer.mark_checked(mealie, folder / "imported.json", args.dry_run)
+    print("\n".join(log) or "nichts zu tun - kein Rezept hat noch den Tag 'ungeprüft'")
+    print(f"{len(log)} Rezepte" + (" (Probelauf, nichts geändert)" if args.dry_run else ""))
+
+
 def cmd_sync(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "imported.json").exists():
@@ -711,6 +721,9 @@ def main() -> None:
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002 (nur Prüfseite, CSV bleibt)")
     p.add_argument("--neu-lesen", action="store_true", help="auch schon gelesene Texte neu lesen lassen")
+    p = sub.add_parser("freigeben", help="nach der Stichprobe: Tag 'ungeprüft' von allen Rezepten des Buchs nehmen")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
     p = sub.add_parser("check-units", help="typische Kochbuch-Einheiten (units.csv) gegen Mealie prüfen")
     p.add_argument("--apply", action="store_true", help="fehlende Einheiten anlegen, fehlende Plurale setzen")
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
@@ -743,6 +756,7 @@ def main() -> None:
         "refresh": cmd_refresh,
         "sync": cmd_sync,
         "descriptions": cmd_descriptions,
+        "freigeben": cmd_mark_checked,
         "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,

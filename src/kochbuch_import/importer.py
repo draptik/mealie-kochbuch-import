@@ -1201,6 +1201,29 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path, line_fixes: dict | 
     return created
 
 
+def mark_checked(mealie: Mealie, state_file: Path, dry_run: bool = False) -> list[str]:
+    """Buch nach der Stichprobe des Nutzers freigeben: Tag 'ungeprüft' von allen importierten
+    Rezepten nehmen. Die Tags vorher in ungeprueft-backup.json (Slug -> Tags, wird ergänzt).
+    Danach lassen refresh, sync und rollback die Rezepte ohne --force in Ruhe."""
+    state, log = load_state(state_file), []
+    backup_file = state_file.with_name("ungeprueft-backup.json")
+    backup = json.loads(backup_file.read_text()) if backup_file.exists() else {}
+    for recipe_id, slug in state["recipes"].items():
+        if not mealie.exists(slug):
+            log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
+            continue
+        tags = mealie.recipe(slug).get("tags") or []
+        if UNCHECKED_TAG.casefold() not in {t["name"].casefold() for t in tags}:
+            continue
+        log.append(f"{recipe_id} {slug}: {'würde freigegeben' if dry_run else 'freigegeben'}")
+        if dry_run:
+            continue
+        backup[slug] = tags
+        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        mealie.remove_tags_and_notes(slug, [UNCHECKED_TAG], [])
+    return log
+
+
 def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: bool, dry_run: bool) -> list[str]:
     """Löscht importierte Rezepte wieder; geprüfte (ohne Tag "ungeprüft") nur mit force.
 
