@@ -1548,3 +1548,48 @@ def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     assert web == original
     assert "Kapitel: Snacks, Salate, Starter" not in mealie.tags
     assert log[-1].startswith("Ausgangszustand vollständig wiederhergestellt")
+
+
+def test_suspended_hyphen_is_written_out_for_the_parser():
+    assert importer.expand_suspended_hyphen("Daikon- und Shiso-Kresse") == "Daikon-Kresse und Shiso-Kresse"
+    assert importer.expand_suspended_hyphen("Somen-, Ramen- oder Udon-Nudeln") == "Somen-, Ramen- oder Udon-Nudeln"
+    mealie = FakeMealie(existing_foods=("Daikon-Kresse", "Shiso-Kresse"))
+    seen = []
+
+    def parse(lines):
+        seen.extend(lines)
+        food = {"id": "food-Daikon-Kresse", "name": "Daikon-Kresse"}
+        return [
+            {"input": lines[0], "ingredient": {"quantity": 0, "unit": None, "food": food, "note": "und Shiso-Kresse"}}
+        ]
+
+    mealie.parse_ingredients = parse
+    rows = importer.structured_ingredients(mealie, [{"note": "Daikon- und Shiso-Kresse"}])
+    assert seen == ["Daikon-Kresse und Shiso-Kresse"]
+    assert [r["food"]["name"] for r in rows] == ["Daikon-Kresse", "Shiso-Kresse"]
+    assert {r["originalText"] for r in rows} == {"Daikon- und Shiso-Kresse"}  # Buchtext bleibt
+
+
+def test_optional_range_and_leftover_hyphen_of_lieblings():
+    mealie = FakeMealie(existing_foods=())
+    parsed = {
+        "optional: 2–3 Tropfen Knoblauchöl": {
+            "quantity": 2,
+            "unit": {"id": "unit-tr", "name": "Tropfen"},
+            "food": {"id": None, "name": "Knoblauchöl"},
+            "note": "optional",
+        },
+        "Lieblings-Tsukemono (z. B. Menma)": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": "-Tsukemono"},
+            "note": "z. B. Menma",
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    oil, pickles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (oil["quantity"], oil["note"]) == (2, "optional, 2–3")
+    assert pickles["food"]["name"] == "Tsukemono"
+    parsed["Lieblings-Tsukemono (z. B. Menma)"]["food"] = {"id": "food--Tsukemono", "name": "-Tsukemono"}
+    _, pickles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert pickles["food"]["name"] == "Tsukemono"  # kaputter Name aus einem früheren Lauf gilt nicht

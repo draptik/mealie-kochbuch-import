@@ -291,6 +291,9 @@ def split_descriptors(name: str) -> tuple[str, str]:
     if words and words[0].casefold().startswith("lieblings") and len(words[0]) > len("lieblings"):
         rest = words[0][len("lieblings") :]  # "Lieblings-" ist kein Hinweis zur Zutat, nur Tonfall des Buchs
         words[0] = rest[:1].upper() + rest[1:]
+    if words and words[0].startswith("-") and len(words[0]) > 1:
+        rest = words[0].lstrip("-")  # Parser hat "Lieblings" schon abgetrennt: "-Tsukemono"
+        words[0] = rest[:1].upper() + rest[1:]
     return " ".join(words), " ".join(prefix)
 
 
@@ -587,7 +590,7 @@ def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[d
 
 
 NUMBER = r"[\d½¼¾⅓⅔⅛.,/]+"
-RANGE = re.compile(r"^\s*((?:ca\.\s*)?" + NUMBER + r"\s*[–-]\s*" + NUMBER + r")(?=\s|$)")
+RANGE = re.compile(r"^\s*(?:optional:?\s*)?((?:ca\.\s*)?" + NUMBER + r"\s*[–-]\s*" + NUMBER + r")(?=\s|$)")
 INNER_RANGE = re.compile(r"(\d+)\s*[–-]\s*(\d+)")
 
 
@@ -842,14 +845,32 @@ def _without_name_words(note: str, food: dict | None) -> str:
     return ", ".join(parts)
 
 
+# "Daikon- und Shiso-Kresse": Ergänzungsstrich vor "und" - ausgeschrieben zerlegt der Parser die
+# Zeile richtig ("Daikon-Kresse und Shiso-Kresse"); bei "oder" greift _with_alternative
+SUSPENDED_HYPHEN = re.compile(r"\b([A-ZÄÖÜ][\wäöüß]*)-\s+und\s+([A-ZÄÖÜ][\wäöüß]*)-([\wäöüß][\wäöüß-]*)")
+
+
+def expand_suspended_hyphen(line: str) -> str:
+    return SUSPENDED_HYPHEN.sub(r"\1-\3 und \2-\3", line)
+
+
 def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     """Zerlegt die Zutaten-Textzeilen des KI-Imports in Menge, Einheit, Lebensmittel und Hinweis.
 
     Zwischenüberschriften (title) bleiben erhalten, die Originalzeile steht in originalText.
     """
-    lines = [
+    book = [
         (i.get("note") or i.get("display") or i.get("originalText") or "").strip().translate(LIGATURES) for i in current
     ]
+    lines = [expand_suspended_hyphen(line) for line in book]
+    result = _structured(mealie, current, lines)
+    written = {line: original for line, original in zip(lines, book) if line != original}
+    for row in result:  # originalText wie im Buch, auch wenn ausgeschrieben zerlegt wurde
+        row["originalText"] = written.get(row.get("originalText") or "", row.get("originalText"))
+    return result
+
+
+def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[dict]:
     to_parse = [line for line in lines if line]
     parsed = iter(_parse(mealie, to_parse)) if to_parse else iter(())
     result, aliases = [], load_food_aliases()
@@ -884,6 +905,8 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
             # "1 Lorbeerblatt", "12 kleine Minzeblätter": Parser hält das Lebensmittel für die Einheit
             name = unit["name"] if not unit.get("id") else _food_text(line, {"note": note})
             food, unit = {"id": None, "name": name}, None
+        if food and food.get("id") and food["name"].startswith("-"):  # "-Tsukemono" (Lieblings- abgetrennt)
+            food = {"id": None, "name": food["name"]}  # auch wenn es den kaputten Namen schon gibt
         if food and not food.get("id"):
             full, alternative = _without_alternative(_drop_unit_word(food["name"], unit))
             if alternative.casefold() not in note.casefold():

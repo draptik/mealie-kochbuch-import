@@ -88,3 +88,8 @@ def test_book_spelling_of_unit_is_no_lost_text():
     line = "1 Tröpfchen Reis- oder Weißweinessig"
     rows = [_row(line, "Weißweinessig", 1, "Tropfen", note="oder Reisessig")]
     assert audit.line_problems(line, rows) == []
+
+
+def test_lieblings_is_not_lost_text():
+    line = "200 g Lieblings-Ramen-Nudeln"
+    assert audit.line_problems(line, [_row(line, "Ramen-Nudeln", 200, "Gramm", plural="Ramen-Nudeln")]) == []

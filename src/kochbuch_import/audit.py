@@ -58,7 +58,8 @@ def line_problems(line: str, rows: list[dict], alias_names: dict[str, list[str]]
     shown = [show(row) for row in rows]
     shown += [n for food in foods for n in alias_names.get((food.get("name") or "").strip().casefold(), [])]
     shown += [w for row in rows for w in unit_words(row.get("unit"))]  # "Tröpfchen" ist Einheit Tropfen
-    if coverage(line, shown) < MIN_COVERAGE:
+    # "Lieblings-Ramen-Nudeln" -> Ramen-Nudeln: "Lieblings" ist Tonfall des Buchs, kein verlorener Text
+    if coverage(re.sub(r"\bLieblings-?", "", line, flags=re.IGNORECASE), shown) < MIN_COVERAGE:
         problems.append("Text verloren")
     if ALTERNATIVE.search(line) and not ALTERNATIVE.search(notes) and len(rows) == 1:
         problems.append("Alternative fehlt")
