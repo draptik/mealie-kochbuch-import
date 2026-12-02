@@ -389,8 +389,9 @@ def cmd_mark_checked(settings: Settings, args) -> None:
         raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     log = importer.mark_checked(mealie, folder / "imported.json", args.dry_run)
-    print("\n".join(log) or "nichts zu tun - kein Rezept hat noch den Tag 'ungeprüft'")
-    print(f"{len(log)} Rezepte" + (" (Probelauf, nichts geändert)" if args.dry_run else ""))
+    print("\n".join(log) or "nichts zu tun - kein Rezept hat noch 'ungeprüft' oder 'Batch N'")
+    count = sum(1 for line in log if "entfernt: " in line)
+    print(f"{count} Rezepte" + (" (Probelauf, nichts geändert)" if args.dry_run else ""))
 
 
 def cmd_sync(settings: Settings, args) -> None:
@@ -721,7 +722,9 @@ def main() -> None:
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002 (nur Prüfseite, CSV bleibt)")
     p.add_argument("--neu-lesen", action="store_true", help="auch schon gelesene Texte neu lesen lassen")
-    p = sub.add_parser("freigeben", help="nach der Stichprobe: Tag 'ungeprüft' von allen Rezepten des Buchs nehmen")
+    p = sub.add_parser(
+        "freigeben", help="nach der Stichprobe: Tags 'ungeprüft' und 'Batch N' von allen Rezepten des Buchs nehmen"
+    )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
     p = sub.add_parser("check-units", help="typische Kochbuch-Einheiten (units.csv) gegen Mealie prüfen")

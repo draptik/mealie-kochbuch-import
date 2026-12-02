@@ -74,6 +74,12 @@ class Mealie:
         response.raise_for_status()
         return response.content
 
+    def tag_ids(self) -> set[str]:
+        """IDs aller Tags, die es in Mealie gibt (frisch gelesen)."""
+        response = self._http.get("/organizers/tags", params={"perPage": -1})
+        response.raise_for_status()
+        return {t["id"] for t in response.json()["items"]}
+
     def tag(self, name: str) -> dict:
         """Vorhandenen Tag holen (ohne Rücksicht auf Groß-/Kleinschreibung) oder anlegen."""
         if self._tags is None:

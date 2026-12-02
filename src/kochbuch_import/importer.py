@@ -1201,26 +1201,65 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path, line_fixes: dict | 
     return created
 
 
+BATCH_TAG = re.compile(r"^Batch \d+$")  # Teilmenge eines Importlaufs, nach der Freigabe überflüssig
+
+
 def mark_checked(mealie: Mealie, state_file: Path, dry_run: bool = False) -> list[str]:
-    """Buch nach der Stichprobe des Nutzers freigeben: Tag 'ungeprüft' von allen importierten
-    Rezepten nehmen. Die Tags vorher in ungeprueft-backup.json (Slug -> Tags, wird ergänzt).
-    Danach lassen refresh, sync und rollback die Rezepte ohne --force in Ruhe."""
+    """Buch nach der Stichprobe des Nutzers freigeben: Tag 'ungeprüft' und die Tags 'Batch N' von
+    allen Rezepten nehmen (Batch auch bei ergänzten Dubletten, deren Rollback-Fingerabdruck wird
+    nachgeführt), danach leere 'Batch N'-Tags löschen. Die Tags vorher in ungeprueft-backup.json
+    (Slug -> Tags; ein älterer Eintrag bleibt). Danach lassen refresh, sync und rollback die
+    Rezepte ohne --force in Ruhe."""
     state, log = load_state(state_file), []
     backup_file = state_file.with_name("ungeprueft-backup.json")
     backup = json.loads(backup_file.read_text()) if backup_file.exists() else {}
-    for recipe_id, slug in state["recipes"].items():
+    entries = [(rid, slug, None) for rid, slug in state["recipes"].items()]
+    entries += [(rid, m["slug"], m) for rid, m in state["merged"].items()]
+    for recipe_id, slug, merged in entries:
         if not mealie.exists(slug):
             log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
             continue
         tags = mealie.recipe(slug).get("tags") or []
-        if UNCHECKED_TAG.casefold() not in {t["name"].casefold() for t in tags}:
+        names = [t["name"] for t in tags]
+        drop = [n for n in names if BATCH_TAG.match(n) or (merged is None and n.casefold() == UNCHECKED_TAG.casefold())]
+        if not drop:
             continue
-        log.append(f"{recipe_id} {slug}: {'würde freigegeben' if dry_run else 'freigegeben'}")
+        log.append(f"{recipe_id} {slug}: {'würde entfernt' if dry_run else 'entfernt'}: {', '.join(drop)}")
         if dry_run:
             continue
-        backup[slug] = tags
+        backup.setdefault(slug, tags)
         backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
-        mealie.remove_tags_and_notes(slug, [UNCHECKED_TAG], [])
+        mealie.remove_tags_and_notes(slug, drop, [])
+        if merged is not None and merged.get("after"):
+            merged["after"] = fingerprint(mealie.recipe(slug))  # Rollback erkennt die Ergänzung weiter als unsere
+            save_state(state_file, state)
+    if not dry_run:
+        for tag in mealie.empty_tags():
+            if BATCH_TAG.match(tag["name"]):
+                mealie.delete_tag(tag["id"])
+                log.append(f"Tag '{tag['name']}' gelöscht (hängt an keinem Rezept mehr)")
+        log += _refresh_stale_fingerprints(mealie, state, state_file)
+    return log
+
+
+def _refresh_stale_fingerprints(mealie: Mealie, state: dict, state_file: Path) -> list[str]:
+    """Ergänzte Dublette, deren Batch-Tag schon die Freigabe eines anderen Buchs gelöscht hat:
+    Fingerabdruck nachführen, wenn der einzige Unterschied Tags sind, die es nicht mehr gibt.
+    Andere Abweichungen (Handänderung) bleiben sichtbar, rollback meldet sie weiter."""
+    log, existing = [], None
+    for recipe_id, merged in state["merged"].items():
+        if not merged.get("after") or not mealie.exists(merged["slug"]):
+            continue
+        current = fingerprint(mealie.recipe(merged["slug"]))
+        if current == merged["after"]:
+            continue
+        old, new = json.loads(merged["after"]), json.loads(current)
+        existing = existing if existing is not None else mealie.tag_ids()
+        missing = set(old["tags"]) - set(new["tags"])
+        if old["notes"] == new["notes"] and set(new["tags"]) <= set(old["tags"]) and not missing & existing:
+            merged["after"] = current
+            save_state(state_file, state)
+            log.append(f"{recipe_id} {merged['slug']}: Rollback-Fingerabdruck nachgeführt (gelöschte Tags)")
     return log
 
 

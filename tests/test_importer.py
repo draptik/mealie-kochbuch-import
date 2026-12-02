@@ -231,6 +231,9 @@ class FakeMealie:
     def delete_tag(self, tag_id):
         self.tags = {n: i for n, i in self.tags.items() if i != tag_id}
 
+    def tag_ids(self):
+        return set(self.tags.values())
+
 
 def test_run_is_idempotent(tmp_path):
     plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
@@ -1733,12 +1736,52 @@ def test_approximate_single_amount_drops_ca():
     assert importer._with_range("ca. 3–4", "ca. 3–4 Limetten") == "ca. 3–4"  # Spanne wie bisher
 
 
-def test_mark_checked_removes_unchecked_tag_with_backup(tmp_path):
+def test_mark_checked_removes_unchecked_and_batch_tags_with_backup(tmp_path):
     mealie, state, _ = _synced(tmp_path)
-    assert importer.mark_checked(mealie, state, dry_run=True) == ["R001 rezept-1: würde freigegeben"]
+    mealie.tags["Batch 1"] = "id-batch-1"
+    mealie.recipes["rezept-1"]["tags"].append("Batch 1")
+    assert importer.mark_checked(mealie, state, dry_run=True) == ["R001 rezept-1: würde entfernt: ungeprüft, Batch 1"]
     assert "ungeprüft" in mealie.recipes["rezept-1"]["tags"]
     importer.mark_checked(mealie, state)
-    assert "ungeprüft" not in mealie.recipes["rezept-1"]["tags"] and "Buch: B" in mealie.recipes["rezept-1"]["tags"]
+    tags = mealie.recipes["rezept-1"]["tags"]
+    assert "ungeprüft" not in tags and "Batch 1" not in tags and "Buch: B" in tags
+    assert "Batch 1" not in mealie.tags  # leerer Batch-Tag gelöscht
     backup = json.loads((tmp_path / "ungeprueft-backup.json").read_text())
-    assert "ungeprüft" in [t["name"] for t in backup["rezept-1"]]
+    assert {"ungeprüft", "Batch 1"} <= {t["name"] for t in backup["rezept-1"]}
     assert importer.mark_checked(mealie, state) == []
+
+
+def test_mark_checked_on_merged_duplicate_keeps_exact_rollback(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan.tags.append("Batch 2")
+    importer.run(mealie, [plan], state)
+    assert "Batch 2" in web["tags"]
+    importer.mark_checked(mealie, state)
+    assert "Batch 2" not in web["tags"]
+    importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert web == original
+
+
+def test_mark_checked_refreshes_fingerprint_after_other_book_removed_batch_tag(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan.tags.append("Batch 3")
+    importer.run(mealie, [plan], state)
+    web["tags"].remove("Batch 3")  # Freigabe des anderen Buchs hat ihn schon entfernt
+    log = importer.mark_checked(mealie, state)  # löscht den leeren Tag, führt den Fingerabdruck nach
+    assert any("nachgeführt" in line for line in log)
+    importer.rollback(mealie, state, None, force=False, dry_run=False)
+    assert web == original
+
+
+def test_mark_checked_keeps_stale_fingerprint_after_manual_change(tmp_path):
+    mealie, web = _with_web_recipe()
+    state = tmp_path / "imported.json"
+    importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
+    web["notes"].append({"title": "", "text": "von Hand"})
+    assert not any("nachgeführt" in line for line in importer.mark_checked(mealie, state))

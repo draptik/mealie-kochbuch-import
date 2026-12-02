@@ -24,7 +24,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 9 | beide | Schritte 6-8 höchstens noch einmal; dann Nutzer-OK für den Rest (Guthaben!) | – |
 | 10 | Claude | **Rest automatisch** in Batches, hält bei > 3 Rezepten mit Funden 🌐 | `… import "<album>" --portionen N --batch-size 25 --batch 1` |
 | 11 | beide | einmal am Ende: Schritte 6-8 für alle neuen Lebensmittel und Funde | – |
-| 12 | Nutzer, Claude | Nutzer: Stichprobe in Mealie. Passt sie, nimmt Claude `ungeprüft` von allen Rezepten (Tags vorher in `ungeprueft-backup.json`) | `mise run kochbuch -- freigeben "<album>" --dry-run`, dann ohne |
+| 12 | Nutzer, Claude | Nutzer: Stichprobe in Mealie. Passt sie, nimmt Claude `ungeprüft` und `Batch N` von allen Rezepten (Tags vorher in `ungeprueft-backup.json`, leere Batch-Tags werden gelöscht, Rollback-Fingerabdrücke der Dubletten nachgeführt) | `mise run kochbuch -- freigeben "<album>" --dry-run`, dann ohne |
 
 Regeln dabei:
 

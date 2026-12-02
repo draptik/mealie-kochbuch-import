@@ -98,7 +98,8 @@ Vorrang). 80 Rezepte (Batch 0–3) + Shabu Shabu/Sukiyaki als Dubletten ergänzt
 R022, R042. Pluralform „Weißer Rettich“ auf Nutzerwunsch korrigiert (02.12., `name_fixes.csv`:
 zeigt jetzt „300 Gramm Weißer Rettich“). Bewusst gelassen: R020 „1
 Teelöffelspitze“ im Hinweis, R056 Druckfehler „Shitake“. **Abgeschlossen 02.12.2026:** Stichprobe
-passt, `ungeprüft` mit `freigeben` entfernt (Tags in `ungeprueft-backup.json`).
+passt, `ungeprüft` mit `freigeben` entfernt (Tags in `ungeprueft-backup.json`). Danach bei allen
+drei Büchern die Tags `Batch N` entfernt und gelöscht (`freigeben`, nach Mealie-Backup).
 
 **Neu seit 01.12.2026 (alle drei Bücher nachgetragen):** Tags `Kapitel: …` (`chapters.csv`) und
 `Autor: Stevan Paul` (`authors.txt`); Beschreibung = gedruckter Einleitungstext
