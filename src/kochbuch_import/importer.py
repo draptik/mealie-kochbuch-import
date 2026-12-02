@@ -294,6 +294,8 @@ def split_descriptors(name: str) -> tuple[str, str]:
     if words and words[0].startswith("-") and len(words[0]) > 1:
         rest = words[0].lstrip("-")  # Parser hat "Lieblings" schon abgetrennt: "-Tsukemono"
         words[0] = rest[:1].upper() + rest[1:]
+    while words and words[0] in (":", ";"):  # "optional: geröstetes Knoblauchöl" -> ": geröstetes Knoblauchöl"
+        words.pop(0)
     return " ".join(words), " ".join(prefix)
 
 
@@ -364,11 +366,23 @@ def _with_alias_note(alias_note: str, note: str) -> str:
     return ", ".join(filter(None, [alias_note, *rest]))
 
 
+# "helle oder hellbraune Miso-Paste": zwei Beiwörter teilen sich ein Lebensmittel
+SHARED_NOUN = re.compile(r"^([a-zäöüß]+e)\s+oder\s+([a-zäöüß]+e)\s+([A-ZÄÖÜ][\wäöüß-]*)$")
+
+
 def _without_alternative(name: str) -> tuple[str, str]:
     """ "Bittersalat, z. B. Rauke oder Frisèe" -> ("Bittersalat", "z. B. Rauke oder Frisèe"): der
     Nebensatz mit der Alternative gehört in den Hinweis, nicht in den Namen."""
     clause = re.search(r"(?<!-),([^,]*" + ALTERNATIVE_WORDS + r".*)$", name, re.IGNORECASE)  # nicht "Somen-, …"
-    return (name[: clause.start()].strip(), clause.group(1).strip()) if clause else (name, "")
+    if clause:
+        return name[: clause.start()].strip(), clause.group(1).strip()
+    shared = SHARED_NOUN.match(name)
+    if shared:  # "rote oder braune Miso-Paste" -> Miso-Paste, Hinweis "rote oder braune"
+        return shared.group(3), f"{shared.group(1)} oder {shared.group(2)}"
+    # "Wasabi-Salat oder Mizuna-Salat" (ausgeschriebener Ergänzungsstrich): zweite Sorte in den Hinweis;
+    # "Yakisoba- oder Mie-Bratnudeln" bleibt (Strich vor "oder")
+    plain = re.match(r"^(.*[^\s-])\s+(oder\s+\S.*)$", name, re.IGNORECASE)
+    return (plain.group(1).strip(), plain.group(2).strip()) if plain else (name, "")
 
 
 def _alias_with_words_before(line: str, name: str, aliases: dict) -> tuple[tuple[str, str] | None, set[str]]:
@@ -845,13 +859,16 @@ def _without_name_words(note: str, food: dict | None) -> str:
     return ", ".join(parts)
 
 
-# "Daikon- und Shiso-Kresse": Ergänzungsstrich vor "und" - ausgeschrieben zerlegt der Parser die
-# Zeile richtig ("Daikon-Kresse und Shiso-Kresse"); bei "oder" greift _with_alternative
-SUSPENDED_HYPHEN = re.compile(r"\b([A-ZÄÖÜ][\wäöüß]*)-\s+und\s+([A-ZÄÖÜ][\wäöüß]*)-([\wäöüß][\wäöüß-]*)")
+# "Daikon- und Shiso-Kresse", "Wasabi- oder Mizuna-Salat": Ergänzungsstrich - ausgeschrieben zerlegt
+# der Parser die Zeile richtig ("Wasabi-Salat oder Mizuna-Salat", die Alternative kommt in den
+# Hinweis). Aufzählungen mit Komma ("Somen-, Ramen- oder Udon-Nudeln") behandelt _with_alternative.
+SUSPENDED_HYPHEN = re.compile(
+    r"(?<!-,\s)(?<!-,)\b([A-ZÄÖÜ][\wäöüß]*)-\s+(und|oder)\s+([A-ZÄÖÜ][\wäöüß]*)-([\wäöüß][\wäöüß-]*)"
+)
 
 
 def expand_suspended_hyphen(line: str) -> str:
-    return SUSPENDED_HYPHEN.sub(r"\1-\3 und \2-\3", line)
+    return SUSPENDED_HYPHEN.sub(r"\1-\4 \2 \3-\4", line)
 
 
 def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
@@ -905,10 +922,13 @@ def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[d
             # "1 Lorbeerblatt", "12 kleine Minzeblätter": Parser hält das Lebensmittel für die Einheit
             name = unit["name"] if not unit.get("id") else _food_text(line, {"note": note})
             food, unit = {"id": None, "name": name}, None
-        if food and food.get("id") and food["name"].startswith("-"):  # "-Tsukemono" (Lieblings- abgetrennt)
+        if food and food.get("id") and food["name"].startswith(("-", ":")):  # "-Tsukemono", ": Knoblauchöl"
             food = {"id": None, "name": food["name"]}  # auch wenn es den kaputten Namen schon gibt
         if food and not food.get("id"):
-            full, alternative = _without_alternative(_drop_unit_word(food["name"], unit))
+            whole = _drop_unit_word(food["name"], unit)
+            full, alternative = _without_alternative(whole)
+            if alternative:  # Bruchstücke, die schon aus der Zeile im Hinweis stehen ("oder hellbraune Miso-Paste")
+                note = ", ".join(x for x in note.split(", ") if x and x.casefold() not in whole.casefold())
             if alternative.casefold() not in note.casefold():
                 note = merge_note("", f"{note}, {alternative}".strip(", "))
             full, part = _part_of(full)

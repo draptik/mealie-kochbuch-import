@@ -1350,6 +1350,8 @@ def test_alternative_clause_not_in_name_or_twice_in_note():
     assert (row["unit"]["name"], row["food"]["name"]) == ("Zweig", "Bittersalat")
     assert row["note"] == "einige, z. B. Rauke oder Frisèe"
     assert importer._without_alternative("Somen-, Ramen- oder Udon-Nudeln") == ("Somen-, Ramen- oder Udon-Nudeln", "")
+    assert importer._without_alternative("Wasabi-Salat oder Mizuna-Salat") == ("Wasabi-Salat", "oder Mizuna-Salat")
+    assert importer._without_alternative("Yakisoba- oder Mie-Bratnudeln") == ("Yakisoba- oder Mie-Bratnudeln", "")
 
 
 def test_young_is_descriptor_but_young_cheese_is_a_variety():
@@ -1553,6 +1555,9 @@ def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
 def test_suspended_hyphen_is_written_out_for_the_parser():
     assert importer.expand_suspended_hyphen("Daikon- und Shiso-Kresse") == "Daikon-Kresse und Shiso-Kresse"
     assert importer.expand_suspended_hyphen("Somen-, Ramen- oder Udon-Nudeln") == "Somen-, Ramen- oder Udon-Nudeln"
+    assert importer.expand_suspended_hyphen("einige Zweige Wasabi- oder Mizuna-Salat") == (
+        "einige Zweige Wasabi-Salat oder Mizuna-Salat"
+    )
     mealie = FakeMealie(existing_foods=("Daikon-Kresse", "Shiso-Kresse"))
     seen = []
 
@@ -1593,3 +1598,25 @@ def test_optional_range_and_leftover_hyphen_of_lieblings():
     parsed["Lieblings-Tsukemono (z. B. Menma)"]["food"] = {"id": "food--Tsukemono", "name": "-Tsukemono"}
     _, pickles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert pickles["food"]["name"] == "Tsukemono"  # kaputter Name aus einem früheren Lauf gilt nicht
+
+
+def test_shared_noun_alternative_and_leading_colon():
+    mealie = FakeMealie(existing_foods=("Miso-Paste",))
+    parsed = {
+        "100 g helle oder hellbraune Miso-Paste": {
+            "quantity": 100,
+            "unit": {"id": "unit-g", "name": "Gramm"},
+            "food": {"id": None, "name": "helle oder hellbraune Miso-Paste"},  # so liefert es der Parser
+        },
+        "optional: Mayu-Testöl (s. S. 103)": {
+            "quantity": 0,
+            "unit": None,
+            "food": {"id": None, "name": ": Mayu-Testöl"},
+            "note": "optional, Mayu, s. S. 103",
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    miso, oil = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (miso["food"]["name"], miso["note"]) == ("Miso-Paste", "helle oder hellbraune")
+    assert importer._without_alternative("rote oder braune Miso-Paste") == ("Miso-Paste", "rote oder braune")
+    assert oil["food"]["name"] == "Mayu-Testöl"  # Name nicht in food_aliases.csv
