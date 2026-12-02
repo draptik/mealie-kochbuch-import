@@ -77,7 +77,7 @@ beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter 
 `data/kochbuch-japanische-kueche/`, `--portionen 2` (R004/R026/R045: 4 laut Notiz). 60 Rezepte
 (Batch 0–2), `skip`: R001, R002, R031, R052. Korrekturen in `line_fixes.csv` (lokal); Notizen
 R004/R008/R043/R045/R046 und Fotos R036/R037 von Hand nach Nutzerangabe korrigiert (auch in
-`recipes.csv`). Bewusst gelassen: Plural bei Weißer Rettich, „Salat – Mischung“, „oder“-Essige
+`recipes.csv`). Bewusst gelassen: „Salat – Mischung“, „oder“-Essige
 R014/R022/R025/R049.
 
 **Beide Bücher abgeschlossen (30.11.2026):** Nutzer hat stichprobenartig geprüft; `ungeprüft`
@@ -95,7 +95,8 @@ R022, R029, R030 (Fotoseite in der Quelle ergänzt), Buch 2 passt danach vollst�
 **Phase 4, Buch 3 (importiert 02.12.2026):** Album `Kochbuch Meine Grüne Japanische Küche`,
 Ordner `data/kochbuch-meine-gruene-japanische-kueche/`, `--portionen 2` (gedruckte Angabe hat
 Vorrang). 80 Rezepte (Batch 0–3) + Shabu Shabu/Sukiyaki als Dubletten ergänzt; `skip`: R005,
-R022, R042. Bewusst gelassen: Plural „Weißer Rettich“ (R018/R029/R051/R071), R020 „1
+R022, R042. Pluralform „Weißer Rettich“ auf Nutzerwunsch korrigiert (02.12., `name_fixes.csv`:
+zeigt jetzt „300 Gramm Weißer Rettich“). Bewusst gelassen: R020 „1
 Teelöffelspitze“ im Hinweis, R056 Druckfehler „Shitake“. **Offen: Stichprobe durch den Nutzer,
 danach `ungeprüft` entfernen** (wie bei Buch 1/2: Tags vorher sichern).
 
