@@ -76,6 +76,17 @@ def line_problems(line: str, rows: list[dict], alias_names: dict[str, list[str]]
     return problems
 
 
+def parts(row: dict) -> dict:
+    """Menge, Einheit, Lebensmittel, Hinweis einer zerlegten Zutat - zum Anzeigen."""
+    quantity = row.get("quantity") or 0
+    return {
+        "quantity": f"{quantity:g}" if quantity else "",
+        "unit": (row.get("unit") or {}).get("name") or "",
+        "food": (row.get("food") or {}).get("name") or "",
+        "note": row.get("note") or "",
+    }
+
+
 def recipe_findings(recipe: dict, alias_names: dict[str, list[str]] | None = None) -> list[dict]:
     """Funde eines Rezepts, je Originalzeile einer; Zwischenüberschriften zählen nicht."""
     lines: dict[str, list[dict]] = {}
@@ -87,7 +98,14 @@ def recipe_findings(recipe: dict, alias_names: dict[str, list[str]] | None = Non
     for line, rows in lines.items():
         problems = line_problems(line, rows, alias_names)
         if problems:
-            findings.append({"line": line, "rows": [show(row) for row in rows], "problems": problems})
+            findings.append(
+                {
+                    "line": line,
+                    "rows": [show(row) for row in rows],
+                    "parts": [parts(row) for row in rows],
+                    "problems": problems,
+                }
+            )
     return findings
 
 

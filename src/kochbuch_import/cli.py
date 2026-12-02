@@ -377,10 +377,12 @@ def cmd_review_foods(settings: Settings, args) -> None:
         with open(args.apply, newline="", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
         names = {f["name"].strip().casefold() for f in mealie.organizers("foods")}
-        kept, mapped = newfoods.apply(rows, names)
+        kept, mapped, renamed = newfoods.apply(rows, names)
         fixed = newfoods.apply_line_fixes(rows, folder / importer.LINE_FIXES_FILE)
         print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")
         print(f"Zugeordnet ({len(mapped)}, food_aliases.csv): {', '.join(mapped) or '-'}")
+        print(f"Name korrigiert ({len(renamed)}, food_aliases.csv): {', '.join(renamed) or '-'}")
+        mapped = mapped + renamed
         print(f"Zeilen korrigiert (line_fixes.csv) in: {', '.join(fixed) or '-'}")
         items = json.loads(items_file.read_text()) if items_file.exists() else []
         redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]} | set(fixed))
@@ -401,12 +403,14 @@ def cmd_review_foods(settings: Settings, args) -> None:
             "name": r["name"],
             "line": f["line"],
             "now": " + ".join(f["rows"]),
+            "parts": f.get("parts", []),
             "problems": f["problems"],
         }
         for r in result["recipes"]
         for f in r["findings"]
     ]
-    newfoods.write_review(items, proposals, all_foods, args.album, folder / REVIEW_PAGE, findings)
+    hints = newfoods.load_finding_hints(folder / newfoods.FINDING_HINTS_FILE)
+    newfoods.write_review(items, proposals, all_foods, args.album, folder / REVIEW_PAGE, findings, hints)
     mapped = sum(p["action"] == "map" for p in proposals.values())
     print(f"{len(findings)} Zeilen mit Funden")
     print(f"{len(items)} neue Lebensmittel offen, Vorschlag: {mapped} zuordnen, {len(items) - mapped} behalten")

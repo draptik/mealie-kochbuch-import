@@ -62,8 +62,8 @@ def test_apply_writes_tables_once(tmp_path):
         {"decision": "map", "name": "mildes Currypulver", "target": "Currypulver", "note": "mild"},
     ]
     names = {"currypulver"}
-    assert newfoods.apply(rows, names, approved, aliases) == (["Saftorange"], ["mildes Currypulver"])
-    assert newfoods.apply(rows, names, approved, aliases) == ([], [])  # zweimal übernehmen schreibt nichts doppelt
+    assert newfoods.apply(rows, names, approved, aliases) == (["Saftorange"], ["mildes Currypulver"], [])
+    assert newfoods.apply(rows, names, approved, aliases) == ([], [], [])  # zweimal übernehmen: nichts doppelt
     with aliases.open() as f:
         assert list(csv.DictReader(f)) == [{"name": "mildes Currypulver", "food": "Currypulver", "note": "mild"}]
     assert newfoods.load_approved(approved) == {"saftorange"}
@@ -83,8 +83,11 @@ def test_review_page_preselects_proposal(tmp_path):
     proposals = {"Tahin": {"action": "map", "target": "Tahini", "note": "", "reason": "Schreibweise"}}
     newfoods.write_review(items, proposals, ["Tahini"], "Buch", tmp_path / "p.html")
     page = (tmp_path / "p.html").read_text()
-    assert 'value="map" checked' in page and '<option value="Tahini" selected>' in page
-    assert "Zuordnung ohne Ziel" in page  # Herunterladen bricht ab, wenn bei „zuordnen“ das Ziel fehlt
+    assert 'value="map" checked> Dasselbe wie ein vorhandenes Lebensmittel:<span class="badge">Vorschlag' in page
+    assert '<option value="Tahini" selected>' in page
+    assert 'value="rename"' in page  # dritte Antwort: Name korrigieren
+    assert "vorhandenes Lebensmittel fehlt" in page  # Herunterladen bricht ab, wenn bei „zuordnen“ das Ziel fehlt
+    assert "Noch ${open} von ${items.length} offen" in page  # Fortschritt: Vorschlag gilt erst nach Klick
 
 
 def test_review_page_has_findings_with_fix_field(tmp_path):
@@ -99,7 +102,9 @@ def test_review_page_has_findings_with_fix_field(tmp_path):
     ]
     newfoods.write_review([], {}, [], "Buch", tmp_path / "p.html", findings)
     page = (tmp_path / "p.html").read_text()
-    assert 'data-recipe="R172" data-line="150 dicke Möhren"' in page and "Menge fehlt" in page
+    assert 'data-recipe="R172" data-line="150 dicke Möhren"' in page
+    assert "in Mealie steht keine Menge" in page  # Fund in Alltagssprache
+    assert 'class="fix wide" value="150 dicke Möhren"' in page  # Korrekturfeld mit der Buchzeile vorbefüllt
     assert "'fix'" in page  # Korrekturen gehen mit in die Freigabedatei
 
 
@@ -116,3 +121,42 @@ def test_apply_line_fixes(tmp_path):
         "recipe,line,replacement",
         "R172,150 dicke Möhren,150 g dicke Möhren",  # zweimal freigegeben: nur einmal eingetragen
     ]
+
+
+def test_apply_rename_maps_and_approves_new_name(tmp_path):
+    approved, aliases = tmp_path / "approved.csv", tmp_path / "aliases.csv"
+    approved.write_text("name\n")
+    aliases.write_text("name,food,note\n")
+    rows = [{"decision": "rename", "name": "-Tsukemono", "target": "Tsukemono", "note": ""}]
+    assert newfoods.apply(rows, set(), approved, aliases) == ([], [], ["-Tsukemono"])  # Ziel muss es nicht geben
+    with aliases.open() as f:
+        assert list(csv.DictReader(f)) == [{"name": "-Tsukemono", "food": "Tsukemono", "note": ""}]
+    assert newfoods.load_approved(approved) == {"tsukemono"}  # taucht nicht wieder als neu auf
+    with pytest.raises(SystemExit):
+        newfoods.apply([{"decision": "rename", "name": "X", "target": " ", "note": ""}], set(), approved, aliases)
+
+
+def test_review_page_shows_parts_and_preselects_hint(tmp_path):
+    line = "1–2 TL Chili-Ingwer-Paste oder Rayu-Chili-Öl"
+    findings = [
+        {
+            "recipe": "R049",
+            "name": "Tantanmen",
+            "line": line,
+            "now": "1 Teelöffel Chili-Ingwer-Paste – 1–2",
+            "parts": [{"quantity": "1", "unit": "Teelöffel", "food": "Chili-Ingwer-Paste", "note": "1–2"}],
+            "problems": ["Alternative fehlt"],
+        }
+    ]
+    hints_file = tmp_path / "finding_hints.csv"
+    hints_file.write_text(
+        "recipe,line,decision,replacement,reason\n"
+        f'r049,{line},fix,"1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)",Alternative ging verloren\n'
+    )
+    hints = newfoods.load_finding_hints(hints_file)
+    newfoods.write_review([], {}, [], "Buch", tmp_path / "p.html", findings, hints)
+    page = (tmp_path / "p.html").read_text()
+    assert "<td><b>Chili-Ingwer-Paste</b></td>" in page  # Ergebnis als Tabelle, nicht als Kurzform
+    assert 'value="fix" checked' in page and 'value="1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)"' in page
+    assert "Alternative ging verloren" in page
+    assert newfoods.load_finding_hints(tmp_path / "fehlt.csv") == {}

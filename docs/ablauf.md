@@ -17,8 +17,8 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
 | 4 | Claude | Probelauf: Dubletten, Portionen | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
 | 5 | Claude | **Beispielimport** 10-20 Rezepte aus verschiedenen Kapiteln 🌐 | `… import "<album>" --portionen N --only R003,R017,… --batch 0` |
-| 6 | Claude | Prüfseite erzeugen 🌐, Funde vorsortieren (Ursache im Code? -> Test + Fix, `refresh --dry-run`) | `mise run kochbuch -- review-foods "<album>"` |
-| 7 | Nutzer | `data/<album>/pruefung.html`: Lebensmittel behalten/zuordnen, Zeilen korrigieren, `freigabe.csv` herunterladen | – |
+| 6 | Claude | Prüfseite erzeugen 🌐, Funde vorsortieren (Ursache im Code? -> Test + Fix, `refresh --dry-run`); Empfehlung je Zeile in `data/<album>/finding_hints.csv` (`recipe,line,decision,replacement,reason`, decision `ok`/`fix`), dann Seite neu erzeugen | `mise run kochbuch -- review-foods "<album>"` |
+| 7 | Nutzer | `data/<album>/pruefung.html`: auffällige Zeilen „passt so“/korrigieren, neue Lebensmittel neu anlegen/zuordnen/Name korrigieren (Fortschritt oben), `freigabe.csv` herunterladen | – |
 | 8 | Claude | Freigabe übernehmen; zerlegt betroffene Rezepte selbst neu (`refresh`) | `… review-foods "<album>" --apply ~/Downloads/freigabe.csv` |
 | 9 | beide | Schritte 6-8 höchstens noch einmal; dann Nutzer-OK für den Rest (Guthaben!) | – |
 | 10 | Claude | **Rest automatisch** in Batches, hält bei > 3 Rezepten mit Funden 🌐 | `… import "<album>" --portionen N --batch-size 25 --batch 1` |

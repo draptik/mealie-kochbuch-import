@@ -3,8 +3,8 @@
 collect(): die noch nicht freigegebenen neuen Lebensmittel mit ihren Rezeptzeilen und ähnlichen
 vorhandenen Einträgen. propose(): Vorschlag des Sprachmodells (gecacht). write_review(): lokale
 Prüfseite, Freigabe als CSV in den Downloadordner. apply(): Freigabe übernehmen -
-`approved_foods.csv` (behalten) bzw. `food_aliases.csv` (zuordnen); die betroffenen Rezepte
-werden danach mit rollback/import --only neu angelegt.
+`approved_foods.csv` (behalten) bzw. `food_aliases.csv` (zuordnen, Name korrigieren); die
+betroffenen Rezepte werden danach mit refresh neu zerlegt.
 """
 
 import csv
@@ -15,12 +15,33 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from .audit import PROBLEMS
 from .importer import FOOD_ALIASES_FILE, LIGATURES, load_food_aliases
 from .mealie import Mealie
 from .reparse import show
 
 APPROVED_FILE = Path(__file__).with_name("approved_foods.csv")  # vom Nutzer behaltene neue Lebensmittel
 MAX_CANDIDATES = 8
+# Erklärung der Prüffunde in Alltagssprache (Kürzel aus audit.PROBLEMS)
+PROBLEM_TEXT = {
+    **PROBLEMS,
+    "Text verloren": "Ein Teil der Buchzeile fehlt in Mealie",
+    "Alternative fehlt": "Die Alternative („oder …“) fehlt in Mealie",
+    "Spanne fehlt": "Die Spanne (z. B. „1–2“) fehlt in Mealie",
+    "Menge fehlt": "Die Zeile beginnt mit einer Zahl, in Mealie steht keine Menge",
+}
+
+
+# Claudes Vorsortierung der auffälligen Zeilen (Schritt 6): recipe,line,decision(ok|fix),replacement,reason
+FINDING_HINTS_FILE = "finding_hints.csv"
+
+
+def load_finding_hints(path: Path) -> dict[tuple[str, str], dict]:
+    """(Rezept, Buchzeile) -> {decision, replacement, reason}; leer ohne Datei."""
+    if not path.exists():
+        return {}
+    with path.open(newline="", encoding="utf-8") as f:
+        return {(r["recipe"].strip().upper(), r["line"].strip()): r for r in csv.DictReader(f)}
 
 
 def load_approved(path: Path = APPROVED_FILE) -> set[str]:
@@ -127,66 +148,246 @@ def propose(items: list[dict], ask, cache_dir: Path) -> dict[str, dict]:
 
 
 STYLE = """
-:root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --line:#d2d2d7; --accent:#0a66c2; }
+:root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --line:#d2d2d7; --accent:#0a66c2;
+        --ok:#1a7f37; --okbg:#e8f5ec; --warn:#9a6700; --warnbg:#fff4d6; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --line:#3a3a3c; --accent:#4ea1ff; }
+  :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --line:#3a3a3c; --accent:#4ea1ff;
+          --ok:#3fb950; --okbg:#12261a; --warn:#d29922; --warnbg:#2b2210; }
 }
 [hidden] { display:none !important; }
-body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; margin:0 auto;
-       padding:16px; max-width:1000px; }
-h1 { font-size:1.4rem; } .muted, small { color:var(--muted); }
-#bar { position:sticky; top:0; z-index:1; background:var(--bg); padding:8px 0;
-       border-bottom:1px solid var(--line); display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-.card { background:var(--card); border-radius:10px; padding:10px 12px; margin:10px 0; }
-.card h2 { font-size:1.05rem; margin:0 0 4px; }
-.lines { margin:4px 0 8px; padding-left:18px; }
-.choice { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.choice label { cursor:pointer; }
-input[type=text], select { padding:3px 6px; border-radius:6px; border:1px solid var(--line);
-       background:var(--bg); color:var(--fg); max-width:100%; }
-.why { color:var(--accent); font-size:.9rem; }
-h2.section { font-size:1.15rem; margin:22px 0 4px; }
-.fix { background:var(--card); border-radius:10px; padding:8px 12px; margin:8px 0; }
-.fix .problem { color:var(--accent); font-size:.9rem; }
-.fix input { width:100%; box-sizing:border-box; margin-top:4px; }
+body { background:var(--bg); color:var(--fg); font:15px/1.45 system-ui,sans-serif; margin:0 auto;
+       padding:0 16px 80px; max-width:980px; }
+h1 { font-size:1.4rem; margin:18px 0 6px; } small, .muted { color:var(--muted); }
+.steps { background:var(--card); border-radius:12px; padding:12px 16px 12px 36px; margin:10px 0 16px; }
+.steps li { margin:3px 0; }
+#bar { position:sticky; top:0; z-index:2; background:var(--bg); padding:10px 0; border-bottom:1px solid var(--line);
+       display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+#progress { font-weight:600; } #progress.done { color:var(--ok); }
+button { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card);
+         color:var(--fg); cursor:pointer; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+#done { background:var(--okbg); border:1px solid var(--ok); border-radius:10px; padding:10px 14px; margin:12px 0; }
+h2.section { font-size:1.2rem; margin:26px 0 2px; }
+h2.section .count { font-weight:400; color:var(--muted); font-size:1rem; }
+.intro { color:var(--muted); margin:2px 0 10px; }
+.item { border:2px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0; }
+.item.decided { border-color:var(--ok); }
+.item.decided .state::before { content:"✓ erledigt"; color:var(--ok); font-weight:600; }
+.item:not(.decided) .state::before { content:"offen"; color:var(--warn); font-weight:600; }
+.head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+.head h3 { margin:0; font-size:1.1rem; }
+.compare { display:grid; grid-template-columns:max-content 1fr; gap:2px 10px; margin:8px 0; }
+.compare dt { color:var(--muted); } .compare dd { margin:0; }
+.problem { background:var(--warnbg); color:var(--warn); border-radius:6px; padding:2px 8px; display:inline-block;
+           margin:2px 0 6px; font-size:.92rem; }
+.question { font-weight:600; margin:10px 0 4px; }
+.option { display:block; border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:6px 0;
+          cursor:pointer; }
+.option:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.option .extra { margin:6px 0 0 24px; display:none; gap:8px; flex-wrap:wrap; align-items:center; }
+.option:has(input:checked) .extra { display:flex; }
+.badge { background:var(--accent); color:#fff; border-radius:6px; padding:0 6px; font-size:.8rem; margin-left:6px; }
+.why { color:var(--muted); font-size:.9rem; margin-top:6px; }
+input[type=text], select { font:inherit; padding:4px 8px; border-radius:6px; border:1px solid var(--line);
+       background:var(--bg); color:var(--fg); }
+input.wide { width:100%; box-sizing:border-box; }
+.uses { margin:6px 0; padding-left:0; list-style:none; }
+.label { color:var(--muted); font-size:.85rem; margin:8px 0 2px; }
+.bookline { font-size:1.02rem; }
+table.parts { border-collapse:collapse; font-size:.95rem; }
+table.parts th { text-align:left; color:var(--muted); font-weight:400; font-size:.85rem; padding:0 14px 0 0; }
+table.parts td { padding:2px 14px 2px 0; vertical-align:top; }
+.advice { background:var(--card); border-radius:8px; padding:6px 10px; margin:8px 0 2px; }
+.option small { flex-basis:100%; }
+.uses li { margin:3px 0; }
 """
 
 SCRIPT = """
-const cards = [...document.querySelectorAll('.card')];
-function sync(card) {
-  const map = card.querySelector('input[value=map]').checked;
-  card.querySelectorAll('.target, .note').forEach(e => e.disabled = !map);
+const KEY = 'pruefung:' + document.body.dataset.album;
+const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+const items = [...document.querySelectorAll('.item')];
+function choice(item) { const r = item.querySelector('input[type=radio]:checked'); return r ? r.value : null; }
+function save() {
+  const state = {};
+  items.forEach(item => {
+    state[item.dataset.key] = {
+      decided: item.classList.contains('decided'), choice: choice(item),
+      values: [...item.querySelectorAll('input[type=text], select')].map(e => e.value),
+    };
+  });
+  localStorage.setItem(KEY, JSON.stringify(state));
 }
-cards.forEach(card => {
-  card.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => sync(card)));
-  const select = card.querySelector('select');
-  const other = card.querySelector('input.other');
-  const showOther = () => { other.hidden = select.value !== '__other'; };
-  select.addEventListener('change', showOther);
-  showOther();  // "anderes …" kann schon vorausgewählt sein
-  sync(card);
+function update() {
+  const open = items.filter(i => !i.classList.contains('decided')).length;
+  const p = document.getElementById('progress');
+  p.textContent = open ? `Noch ${open} von ${items.length} offen` : `Alle ${items.length} erledigt`;
+  p.classList.toggle('done', !open);
+  items.forEach(item => {
+    const select = item.querySelector('select.target');
+    if (select) item.querySelector('input.other').hidden = select.value !== '__other';
+  });
+  save();
+}
+items.forEach(item => {
+  const old = saved[item.dataset.key];
+  if (old && old.decided) {  // nur echte Entscheidungen; sonst gilt der (vielleicht neue) Vorschlag
+    if (old.choice) { const r = item.querySelector(`input[type=radio][value="${old.choice}"]`); if (r) r.checked = true; }
+    item.querySelectorAll('input[type=text], select').forEach((e, n) => { if (old.values[n] !== undefined) e.value = old.values[n]; });
+    item.classList.toggle('decided', old.decided);
+  }
+  item.querySelectorAll('input, select').forEach(e => {
+    e.addEventListener('change', () => { item.classList.add('decided'); update(); });
+    e.addEventListener('input', () => { item.classList.add('decided'); update(); });
+  });
 });
+document.getElementById('all').onclick = () => {
+  items.forEach(i => i.classList.add('decided')); update();
+};
+function target(item) {
+  const select = item.querySelector('select.target');
+  return select.value === '__other' ? item.querySelector('input.other').value.trim() : select.value;
+}
 document.getElementById('dl').onclick = () => {
+  const open = items.filter(i => !i.classList.contains('decided')).length;
+  if (open && !confirm(`${open} noch offen. Für diese die Vorschläge übernehmen und herunterladen?`)) return;
+  const rows = [], errors = [];
+  items.forEach(item => {
+    const name = item.dataset.name, c = choice(item);
+    if (item.dataset.kind === 'fix') {
+      const value = item.querySelector('input.fix').value.trim();
+      if (c === 'fix' && value && value !== item.dataset.line) rows.push(['fix', item.dataset.line, value, item.dataset.recipe]);
+      return;
+    }
+    if (c === 'keep') rows.push(['keep', name, '', '']);
+    if (c === 'map') {
+      const t = target(item);
+      if (!t) errors.push(`„${name}“: vorhandenes Lebensmittel fehlt`);
+      rows.push(['map', name, t, item.querySelector('input.note').value.trim()]);
+    }
+    if (c === 'rename') {
+      const t = item.querySelector('input.rename').value.trim();
+      if (!t || t === name) errors.push(`„${name}“: neuen Namen eintragen`);
+      rows.push(['rename', name, t, '']);
+    }
+  });
+  if (errors.length) { alert('Bitte noch ergänzen:\\n' + errors.join('\\n')); return; }
   const q = v => /[",\\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  const rows = cards.map(card => {
-    const map = card.querySelector('input[value=map]').checked;
-    const select = card.querySelector('select');
-    const target = select.value === '__other' ? card.querySelector('input.other').value.trim() : select.value;
-    return [map ? 'map' : 'keep', card.dataset.name, map ? target : '', map ? card.querySelector('input.note').value.trim() : ''];
-  });
-  document.querySelectorAll('.fix').forEach(fix => {
-    const value = fix.querySelector('input').value.trim();
-    if (value && value !== fix.dataset.line) rows.push(['fix', fix.dataset.line, value, fix.dataset.recipe]);
-  });
-  const missing = rows.filter(r => r[0] === 'map' && !r[2]).map(r => r[1]);
-  if (missing.length) { alert('Zuordnung ohne Ziel: ' + missing.join(', ')); return; }
   const csv = 'decision,name,target,note\\n' + rows.map(r => r.map(q).join(',')).join('\\n') + '\\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
   a.download = 'freigabe.csv';
   a.click();
+  document.getElementById('done').hidden = false;
+  document.getElementById('done').scrollIntoView({behavior: 'smooth'});
 };
+update();
 """
+
+
+def _option(group: str, value: str, label: str, checked: bool, proposed: bool, extra: str = "") -> str:
+    badge = '<span class="badge">Vorschlag</span>' if proposed else ""
+    return (
+        f'<label class="option"><input type="radio" name="{group}" value="{value}"{" checked" if checked else ""}> '
+        f"{label}{badge}{f'<span class=extra>{extra}</span>' if extra else ''}</label>"
+    )
+
+
+def _parts_table(parts: list[dict]) -> str:
+    esc = html.escape
+    head = "<tr><th>Menge</th><th>Einheit</th><th>Lebensmittel</th><th>Hinweis</th></tr>"
+    body = "".join(
+        f"<tr><td>{esc(p['quantity']) or '–'}</td><td>{esc(p['unit']) or '–'}</td>"
+        f"<td><b>{esc(p['food']) or '–'}</b></td><td>{esc(p['note']) or '–'}</td></tr>"
+        for p in parts
+    )
+    return f'<table class="parts">{head}{body}</table>'
+
+
+def _fix_item(n: int, f: dict, hint: dict | None) -> str:
+    esc = html.escape
+    problems = "".join(f'<span class="problem">{esc(PROBLEM_TEXT.get(p, p))}</span> ' for p in f["problems"])
+    group = f"f{n}"
+    fix = bool(hint and hint.get("decision") == "fix" and hint.get("replacement"))
+    replacement = hint["replacement"] if fix else f["line"]
+    result = _parts_table(f["parts"]) if f.get("parts") else f"<p>{esc(f['now'])}</p>"
+    advice = (
+        f'<div class="advice"><b>Empfehlung:</b> '
+        f"{'neu zerlegen mit der geänderten Zeile' if fix else 'so lassen'} – {esc(hint.get('reason') or '')}</div>"
+        if hint
+        else ""
+    )
+    return (
+        f'<div class="item" data-kind="fix" data-key="fix:{esc(f["recipe"])}:{esc(f["line"])}" '
+        f'data-recipe="{esc(f["recipe"])}" data-line="{esc(f["line"])}">'
+        f'<div class="head"><h3>{esc(f["recipe"])} · {esc(f["name"])}</h3><span class="state"></span></div>'
+        f'<div class="label">Zeile im Buch</div><div class="bookline">{esc(f["line"])}</div>'
+        f'<div class="label">So steht sie jetzt in Mealie</div>{result}'
+        f'<div class="label">Auffällig</div>{problems}{advice}'
+        f'<div class="question">Was soll passieren?</div>'
+        + _option(group, "ok", "So lassen – das Ergebnis oben ist in Ordnung", not fix, hint is not None and not fix)
+        + _option(
+            group,
+            "fix",
+            "Neu zerlegen mit dieser geänderten Zeile:",
+            fix,
+            fix,
+            f'<input type="text" class="fix wide" value="{esc(replacement)}">'
+            f"<small>Die Zeile wird dann so gelesen, als stünde sie so im Buch. Schreib sie so, dass "
+            f"vorne Menge und Einheit stehen, dann das Lebensmittel und Zusätze in Klammern, z. B. "
+            f"„1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)“. Im Rezept bleibt der Buchtext sichtbar.</small>",
+        )
+        + "</div>"
+    )
+
+
+def _food_item(n: int, item: dict, proposal: dict) -> str:
+    esc = html.escape
+    action = proposal["action"]
+    group = f"d{n}"
+    options = [
+        f'<option value="{esc(c)}"{" selected" if c == proposal.get("target") else ""}>{esc(c)}</option>'
+        for c in item["candidates"]
+    ]
+    options.append('<option value="__other">anderes …</option>')
+    uses = "".join(
+        f"<li><small>{esc(x['recipe'])}</small> {esc(x['line'])}<br><small>→ in Mealie: {esc(x['now'])}</small></li>"
+        for x in item["lines"]
+    )
+    plural = (
+        f" <small>(Mehrzahl: {esc(item['plural'])})</small>"
+        if item.get("plural") and item["plural"] != item["name"]
+        else ""
+    )
+    target = esc(proposal.get("target") or "") if action == "map" else ""
+    reason = esc(proposal.get("reason") or "")
+    why = f"Vorschlag: {'dasselbe wie „' + target + '“' if action == 'map' else 'neu anlegen'} – {reason}"
+    map_extra = (
+        f'<select class="target">{"".join(options)}</select>'
+        f'<input type="text" class="other" list="foods" placeholder="Name des vorhandenen Lebensmittels" hidden>'
+        f"<small>Hinweis an der Zutat (optional):</small>"
+        f'<input type="text" class="note" placeholder="z. B. gelb" value="{esc(proposal.get("note") or "")}">'
+    )
+    return (
+        f'<div class="item" data-kind="food" data-key="food:{esc(item["name"])}" data-name="{esc(item["name"])}">'
+        f'<div class="head"><h3>„{esc(item["name"])}“{plural}</h3><span class="state"></span></div>'
+        f'<ul class="uses">{uses}</ul>'
+        f'<div class="question">Was ist „{esc(item["name"])}“?</div>'
+        + _option(
+            group, "keep", "Ein eigenes Lebensmittel – so anlegen, wie es heißt", action == "keep", action == "keep"
+        )
+        + _option(
+            group, "map", "Dasselbe wie ein vorhandenes Lebensmittel:", action == "map", action == "map", map_extra
+        )
+        + _option(
+            group,
+            "rename",
+            "Ein eigenes Lebensmittel, aber der Name ist falsch – richtig heißt es:",
+            False,
+            False,
+            f'<input type="text" class="rename" placeholder="z. B. Tsukemono" value="{esc(item["name"])}">',
+        )
+        + f'<div class="why">{why}</div></div>'
+    )
 
 
 def write_review(
@@ -196,60 +397,46 @@ def write_review(
     album: str,
     target: Path,
     findings: list[dict] | None = None,
+    hints: dict[tuple[str, str], dict] | None = None,
 ) -> None:
     """Gemeinsame Prüfseite: Zutaten mit Funden (Zeile korrigieren -> line_fixes.csv) und neue
-    Lebensmittel (behalten/zuordnen); eine Freigabedatei für beides."""
+    Lebensmittel (neu anlegen/zuordnen/Name korrigieren); eine Freigabedatei für beides."""
     esc = html.escape
+    findings = findings or []
+    default = {"action": "keep", "target": None, "note": "", "reason": ""}
+    hints = hints or {}
     fixes = "".join(
-        f'<div class="fix" data-recipe="{esc(f["recipe"])}" data-line="{esc(f["line"])}">'
-        f"<small>{esc(f['recipe'])} {esc(f['name'])}</small><br>{esc(f['line'])} <small>→ {esc(f['now'])}</small>"
-        f' <span class="problem">{esc(", ".join(f["problems"]))}</span>'
-        f'<input type="text" placeholder="Zeile korrigieren (leer lassen = so lassen)"></div>'
-        for f in findings or []
+        _fix_item(n, f, hints.get((f["recipe"].upper(), f["line"].strip()))) for n, f in enumerate(findings)
     )
-    cards = []
-    for n, item in enumerate(items):
-        proposal = proposals.get(item["name"], {"action": "keep", "target": None, "note": "", "reason": ""})
-        mapped = proposal["action"] == "map"
-        options = [
-            f'<option value="{esc(c)}"{" selected" if c == proposal["target"] else ""}>{esc(c)}</option>'
-            for c in item["candidates"]
-        ]
-        options.append('<option value="__other">anderes …</option>')
-        lines = "".join(
-            f"<li><small>{esc(x['recipe'])}</small> {esc(x['line'])} <small>→ {esc(x['now'])}</small></li>"
-            for x in item["lines"]
-        )
-        plural = (
-            f" <small>(Plural: {esc(item['plural'])})</small>"
-            if item.get("plural") and item["plural"] != item["name"]
-            else ""
-        )
-        cards.append(
-            f'<div class="card" data-name="{esc(item["name"])}"><h2>{esc(item["name"])}{plural}</h2>'
-            f'<ul class="lines">{lines}</ul>'
-            f'<div class="choice"><label><input type="radio" name="d{n}" value="keep"{"" if mapped else " checked"}> behalten</label>'
-            f'<label><input type="radio" name="d{n}" value="map"{" checked" if mapped else ""}> zuordnen zu</label>'
-            f'<select class="target">{"".join(options)}</select>'
-            f'<input type="text" class="target other" list="foods" placeholder="Lebensmittel" hidden>'
-            f'<input type="text" class="note" placeholder="Hinweis, z. B. gelb" value="{esc(proposal.get("note") or "")}"></div>'
-            f'<div class="why">Vorschlag: {"zuordnen zu " + esc(proposal["target"] or "") if mapped else "behalten"}'
-            f" – {esc(proposal.get('reason') or '')}</div></div>"
-        )
+    cards = "".join(_food_item(n, item, proposals.get(item["name"], default)) for n, item in enumerate(items))
     datalist = "".join(f'<option value="{esc(f)}">' for f in all_foods)
+    steps = (
+        '<ol class="steps">'
+        "<li><b>Auffällige Zeilen</b>: Buchzeile und Ergebnis in Mealie vergleichen. Zu jeder steht eine "
+        "Empfehlung, die schon angekreuzt ist – passt sie, genügt ein Klick darauf.</li>"
+        "<li><b>Neue Lebensmittel</b>: Für jedes eine der Antworten wählen. Der Vorschlag ist schon "
+        "angekreuzt – passt er, genügt ein Klick darauf. Erledigte Karten werden grün.</li>"
+        "<li><b>Freigabe herunterladen</b> (Knopf oben) und Claude Bescheid sagen. Claude trägt alles ein "
+        "und zerlegt die betroffenen Rezepte neu.</li></ol>"
+    )
     target.write_text(
         f'<!doctype html><html lang="de"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Prüfung</title><style>{STYLE}</style></head><body>"
-        f"<h1>Prüfung – {esc(album)}</h1>"
-        f'<div id="bar"><span>{len(findings or [])} Zeilen mit Funden, {len(items)} neue Lebensmittel.</span>'
-        f'<button id="dl">Freigabe herunterladen</button></div>'
-        f'<h2 class="section">Zutaten mit Funden</h2><p class="muted">Korrigierte Zeile eintragen, wenn das '
-        f"Buch oder das Bildmodell sich verlesen hat (z. B. „150 g Kohlrabi“); sie wird bei jedem Import "
-        f"und refresh statt der Originalzeile zerlegt. Leer lassen, wenn es so passt.</p>{fixes or '<p>keine</p>'}"
-        f'<h2 class="section">Neue Lebensmittel</h2><p class="muted">Vorschlag ist vorausgewählt; „zuordnen“ '
-        f"schreibt eine Zeile in food_aliases.csv, „behalten“ gibt das Lebensmittel frei.</p>"
-        f'{"".join(cards) or "<p>keine</p>"}<datalist id="foods">{datalist}</datalist><script>{SCRIPT}</script></body></html>'
+        f"<title>Prüfung {esc(album)}</title><style>{STYLE}</style></head>"
+        f'<body data-album="{esc(album)}">'
+        f"<h1>Prüfung: {esc(album)}</h1>{steps}"
+        f'<div id="bar"><span id="progress"></span>'
+        f'<button id="all">Übrige Vorschläge übernehmen</button>'
+        f'<button id="dl" class="primary">Freigabe herunterladen</button></div>'
+        f'<div id="done" hidden><b>Fertig:</b> <code>freigabe.csv</code> liegt im Downloadordner. '
+        f"Sag Claude jetzt „Freigabe ist da“. Deine Auswahl bleibt auf dieser Seite gespeichert.</div>"
+        f'<h2 class="section">1. Auffällige Zeilen <span class="count">({len(findings)})</span></h2>'
+        f'<p class="intro">Die automatische Prüfung hat in diesen Zeilen etwas gefunden, z. B. fehlenden Text. '
+        f"Eine geänderte Zeile gilt auch bei jedem späteren Neuzerlegen.</p>{fixes or '<p>keine</p>'}"
+        f'<h2 class="section">2. Neue Lebensmittel <span class="count">({len(items)})</span></h2>'
+        f'<p class="intro">Diese Lebensmittel gab es vorher nicht in Mealie. Darunter steht jeweils, aus '
+        f"welcher Zeile sie stammen.</p>{cards or '<p>keine</p>'}"
+        f'<datalist id="foods">{datalist}</datalist><script>{SCRIPT}</script></body></html>'
     )
 
 
@@ -278,13 +465,18 @@ def apply(
     food_names: set[str],
     approved_file: Path = APPROVED_FILE,
     aliases_file: Path = FOOD_ALIASES_FILE,
-) -> tuple[list[str], list[str]]:
-    """Freigabe übernehmen; gibt (behalten, zugeordnet) zurück. Ziel muss es in Mealie geben."""
+) -> tuple[list[str], list[str], list[str]]:
+    """Freigabe übernehmen; gibt (behalten, zugeordnet, umbenannt) zurück. Ziel einer Zuordnung muss
+    es in Mealie geben; ein neuer Name (rename) wird als Zuordnung eingetragen und gleich freigegeben,
+    das Lebensmittel entsteht beim Neuzerlegen."""
     approved, aliases = load_approved(approved_file), load_food_aliases(aliases_file)
     bad = [r["name"] for r in rows if r["decision"] == "map" and r["target"].strip().casefold() not in food_names]
     if bad:
         raise SystemExit("Zuordnung auf unbekanntes Lebensmittel: " + ", ".join(bad))
-    kept, mapped = [], []
+    empty = [r["name"] for r in rows if r["decision"] == "rename" and not r["target"].strip()]
+    if empty:
+        raise SystemExit("Neuer Name fehlt: " + ", ".join(empty))
+    kept, mapped, renamed = [], [], []
     with (
         approved_file.open("a", newline="", encoding="utf-8") as keep_f,
         aliases_file.open("a", newline="", encoding="utf-8") as alias_f,
@@ -292,10 +484,18 @@ def apply(
         keep_w, alias_w = csv.writer(keep_f, lineterminator="\n"), csv.writer(alias_f, lineterminator="\n")
         for row in rows:
             name = row["name"].strip().translate(LIGATURES)  # so heißt es beim nächsten Import
+            target = row["target"].strip()
             if row["decision"] == "keep" and name.casefold() not in approved:
                 keep_w.writerow([name])
+                approved.add(name.casefold())
                 kept.append(name)
             elif row["decision"] == "map" and name.casefold() not in aliases:
-                alias_w.writerow([name, row["target"].strip(), row["note"].strip()])
+                alias_w.writerow([name, target, row["note"].strip()])
                 mapped.append(name)
-    return kept, mapped
+            elif row["decision"] == "rename" and name.casefold() not in aliases:
+                alias_w.writerow([name, target, ""])
+                if target.casefold() not in approved:
+                    keep_w.writerow([target])
+                    approved.add(target.casefold())
+                renamed.append(name)
+    return kept, mapped, renamed
