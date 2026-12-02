@@ -83,6 +83,11 @@ abweichen). Gezählte Blätter sind eigene Lebensmittel (Minzeblatt, Salatblatt)
 `name_fixes.csv`. Einheiten mit Singular/Plural (Zweig/Zweige, Scheibe/Scheiben, Blatt/Blätter,
 Kugel, Kapsel, Korn usw.).
 
+**Fund „Plural zweifelhaft“:** nicht als „so lassen“ empfehlen, sondern die Pluralform des
+Lebensmittels prüfen und falls nötig über `name_fixes.csv` + `fix-names` korrigieren. Beispiel:
+„300 g weißer Rettich“ zeigte „300 Gramm Weiße Rettiche“; abgewogene Ware bekommt auch im Plural
+die Einzahlform (`foods,Weißer Rettich,pluralName,Weißer Rettich`, Nutzer 02.12.2026).
+
 ## Freigegebene neue Lebensmittel aus dem Testlauf
 
 Werden beim Import ohne erneute Freigabe angelegt (30): Ananasringe, Bandnudeln, Beeren,
