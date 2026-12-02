@@ -84,6 +84,7 @@ class FakeMealie:
         self.created = 0
         self.foods = {name: f"food-{name}" for name in existing_foods}
         self.created_foods, self.created_units = [], []
+        self.ai_tags = []
 
     def exists(self, slug):
         return slug in self.recipes
@@ -96,7 +97,7 @@ class FakeMealie:
         self.recipes[slug] = {
             "images": images,
             "photo": None,
-            "tags": [],
+            "tags": list(self.ai_tags),  # Mealies KI wählt aus vorhandenen Tags
             "notes": [],
             "ingredients": lines,
             "steps": steps,
@@ -1696,7 +1697,28 @@ def test_sync_keeps_chapter_and_author_tags_of_other_books(tmp_path):
         mealie.tags[tag] = f"id-{tag}"
         recipe["tags"].append(tag)
     plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS, authors=["Stevan Paul"])
-    log = sync.sync(mealie, state, [plan], None, book_only=True)
+    log = sync.sync(mealie, state, [plan], None, book_only=True, foreign_chapters={"rezept-1": {"Kapitel: Aus Buch 2"}})
     assert "  - Tag Kapitel: Sushi & Rice Dishes" in log  # anderes Kapitel dieses Buchs: korrigiert
     assert "Kapitel: Aus Buch 2" in recipe["tags"] and "Autor: Andere Autorin" in recipe["tags"]
     assert {"Kapitel: Snacks, Salate, Starter", "Autor: Stevan Paul"} <= set(recipe["tags"])
+
+
+def test_import_drops_chapter_tags_chosen_by_mealies_ai(tmp_path):
+    mealie = FakeMealie(existing_tags=("Kapitel: 30 Minuten", "Dashi"))
+    mealie.ai_tags = ["Kapitel: 30 Minuten", "Dashi"]
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    importer.run(mealie, [plan], tmp_path / "imported.json")
+    tags = mealie.recipes["rezept-1"]["tags"]
+    assert "Kapitel: 30 Minuten" not in tags and "Kapitel: Snacks, Salate, Starter" in tags
+    assert "Dashi" in tags  # andere Schlagworte der KI bleiben
+
+
+def test_sync_removes_stray_chapter_of_other_book_from_own_recipe(tmp_path):
+    mealie, state, _ = _synced(tmp_path)
+    recipe = mealie.recipes["rezept-1"]
+    mealie.tags["Kapitel: 30 Minuten"] = "id-30"
+    recipe["tags"].append("Kapitel: 30 Minuten")  # von Mealies KI beim Import gewählt
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    log = sync.sync(mealie, state, [plan], None, book_only=True, foreign_chapters={})
+    assert "  - Tag Kapitel: 30 Minuten" in log
+    assert "Kapitel: 30 Minuten" not in recipe["tags"]

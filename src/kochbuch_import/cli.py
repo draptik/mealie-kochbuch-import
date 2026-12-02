@@ -367,6 +367,18 @@ def cmd_refresh(settings: Settings, args) -> None:
     _refresh(settings, folder, only, args.dry_run, args.neu_fragen)
 
 
+def _foreign_chapters(settings: Settings, folder: Path) -> dict[str, set[str]]:
+    """Slug -> Kapitel-Tags anderer Bücher, die dieses Rezept als Dublette ergänzt haben."""
+    result: dict[str, set[str]] = {}
+    for other in settings.data_dir.iterdir():
+        if other == folder or not (other / "imported.json").exists():
+            continue
+        tags = {importer.CHAPTER_PREFIX + name for _, name in importer.load_chapters(other)}
+        for entry in importer.load_state(other / "imported.json")["merged"].values():
+            result.setdefault(entry["slug"], set()).update(tags)
+    return result
+
+
 def cmd_sync(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "imported.json").exists():
@@ -377,7 +389,15 @@ def cmd_sync(settings: Settings, args) -> None:
     plans = importer.load_plans(args.album, folder, args.portionen)
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     log = sync.sync(
-        mealie, folder / "imported.json", plans, only, args.foto, args.force, args.dry_run, args.nur_buchdaten
+        mealie,
+        folder / "imported.json",
+        plans,
+        only,
+        args.foto,
+        args.force,
+        args.dry_run,
+        args.nur_buchdaten,
+        _foreign_chapters(settings, folder),
     )
     print("\n".join(log))
     if args.dry_run:

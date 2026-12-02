@@ -243,9 +243,12 @@ mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R036,R037 --fot
 - Portionen wie beim Import (`servings` vor Seite vor `--portionen`). Bild nur mit `--foto` und
   `--only`. Bei geändertem Foto wird die Fotoseitenzahl der Quelle aus den Nachbarseiten
   erschlossen.
-- Buchdaten: Kapitel-Tag (fehlender kommt dazu, ein anderes Kapitel desselben Buchs geht -
-  Kapitel anderer Bücher bleiben, ein Rezept kann in zwei Büchern stehen), Autor-Tags (nur
-  ergänzt, nie entfernt) und Beschreibung aus `descriptions.csv`. Ohne die Dateien bleibt alles.
+- Buchdaten: Kapitel-Tag (fehlender kommt dazu; jedes andere Kapitel geht - auch eins, das
+  Mealies KI beim Import aus den vorhandenen Tags gewählt hat -, außer Kapiteln von Büchern, die
+  das Rezept als Dublette ergänzt haben; bei einer ergänzten Dublette gehen nur andere Kapitel
+  des eigenen Buchs), Autor-Tags (nur ergänzt, nie entfernt) und Beschreibung aus
+  `descriptions.csv`. Ohne die Dateien bleibt alles. Der Import entfernt von der KI gewählte
+  Kapitel-/Autor-Tags gleich selbst.
 - Nur Rezepte mit Tag `ungeprüft`; geprüfte nur mit `--force`. Ausnahme `--nur-buchdaten`
   (alter Name `--nur-kapitel`): ändert nur Buchdaten, auch bei geprüften Rezepten; bei ergänzten
   Dubletten nur die Tags, nicht ihre Beschreibung (Rollback bleibt exakt, neue Tags räumt

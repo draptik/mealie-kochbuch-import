@@ -1179,6 +1179,13 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path, line_fixes: dict | 
                 mealie.set_description(slug, plan.description)  # gelesener Einleitungstext statt KI-Text
             if plan.photo:
                 mealie.set_image(slug, plan.photo)
+            stray = [  # Mealies KI wählt auch aus vorhandenen Kapitel-/Autor-Tags ("Kapitel: 30 Minuten")
+                t
+                for t in mealie.tag_names(slug)
+                if t.startswith((CHAPTER_PREFIX, AUTHOR_PREFIX)) and t not in plan.tags
+            ]
+            if stray:
+                mealie.remove_tags_and_notes(slug, stray, [])
             mealie.add_tags_and_notes(slug, plan.tags, plan.notes)
         finally:
             _remember_created(mealie, state)  # auch bei Abbruch: Angelegtes bleibt rückrollbar
