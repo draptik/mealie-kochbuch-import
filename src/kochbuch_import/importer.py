@@ -20,6 +20,8 @@ FOOD_ALIASES_FILE = Path(__file__).with_name("food_aliases.csv")  # vom Nutzer f
 APPROVED_FOODS_FILE = Path(__file__).with_name("approved_foods.csv")  # vom Nutzer behaltene neue Lebensmittel
 UNCHECKED_TAG = "ungeprüft"
 SKIP_STATUS = "skip"  # in recipes.csv als status eintragen, um ein Rezept auszulassen
+CHAPTER_PREFIX = "Kapitel: "  # Tag aus der Kapitel-Kopfzeile, Seitenbereiche in chapters.csv
+CHAPTERS_FILE = "chapters.csv"
 
 
 @dataclass
@@ -33,6 +35,7 @@ class Plan:
     notes: list[dict] = field(default_factory=list)
     servings: float | None = None
     servings_source: str = ""  # recipes.csv | Seite | Buch-Standard | "" (nicht gesetzt)
+    chapter: str | None = None  # None: Buch ohne chapters.csv oder Seite vor dem ersten Kapitel
 
 
 # kleine Wörter in Großbuchstaben-Titeln ("SHISHITO- UND SHIITAKE-TERIYAKI"), sonst Kürzel wie BLT
@@ -95,6 +98,27 @@ def _note_text(items: list[str]) -> str:
     return "\n".join(bullets)
 
 
+def load_chapters(folder: Path) -> list[tuple[int, str]]:
+    """chapters.csv (first_page, chapter): Kapitel gilt ab first_page bis zum nächsten; [] ohne Datei."""
+    path = folder / CHAPTERS_FILE
+    if not path.exists():
+        return []
+    with path.open(newline="") as f:
+        chapters = [(int(row["first_page"]), row["chapter"].strip()) for row in csv.DictReader(f)]
+    return sorted(chapters)
+
+
+def chapter_for(page: str, chapters: list[tuple[int, str]]) -> str | None:
+    """Kapitel zur gedruckten Seitenzahl; None ohne Seitenzahl oder vor dem ersten Kapitel."""
+    if not page.strip().isdigit():
+        return None
+    found = None
+    for first_page, name in chapters:
+        if int(page) >= first_page:
+            found = name
+    return found
+
+
 def servings_for(row: dict, printed: int | None, default: float | None) -> tuple[float | None, str]:
     """Portionen: recipes.csv (Korrektur) vor Angabe auf der Seite vor Standard des Buchs."""
     value = (row.get("servings") or "").strip().replace(",", ".")
@@ -114,6 +138,7 @@ def build_plan(
     photo_numbers: dict,
     default_servings: float | None = None,
     printed_servings: int | None = None,
+    chapters: list[tuple[int, str]] = (),
 ) -> Plan:
     """pages: Label -> {"preview", "analysis", "asset_id"}; photo_numbers: Rezept-ID -> erschlossene Fotoseite."""
     text_labels = row["text_pages"].split()
@@ -132,10 +157,14 @@ def build_plan(
         "Notizen und Post-its nicht übernehmen."
     )
     tags = [f"Buch: {album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
+    chapter = chapter_for(row["page"], chapters)
+    if chapter:
+        tags.append(CHAPTER_PREFIX + chapter)
     servings, servings_source = servings_for(row, printed_servings, default_servings)
     return Plan(
         servings=servings,
         servings_source=servings_source,
+        chapter=chapter,
         recipe_id=row["recipe_id"],
         title=row["title"],
         text_images=[folder / pages[label]["preview"] for label in text_labels],
@@ -193,8 +222,10 @@ def load_plans(album: str, folder: Path, default_servings: float | None = None) 
         elif r["photo_page"] in pages:  # Foto von Hand geändert: Seitenzahl aus den Nachbarseiten
             photo_numbers[r["recipe_id"]] = inferred_page_number(r["photo_page"], pages)
     printed = {r["id"]: r.get("servings") for r in groups["recipes"]}
+    chapters = load_chapters(folder)
     return [
-        build_plan(r, album, folder, pages, photo_numbers, default_servings, printed.get(r["recipe_id"])) for r in rows
+        build_plan(r, album, folder, pages, photo_numbers, default_servings, printed.get(r["recipe_id"]), chapters)
+        for r in rows
     ]
 
 

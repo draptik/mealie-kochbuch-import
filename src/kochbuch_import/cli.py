@@ -361,7 +361,10 @@ def cmd_sync(settings: Settings, args) -> None:
         raise SystemExit("--foto nur zusammen mit --only (Bilder werden immer neu hochgeladen)")
     plans = importer.load_plans(args.album, folder, args.portionen)
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
-    print("\n".join(sync.sync(mealie, folder / "imported.json", plans, only, args.foto, args.force, args.dry_run)))
+    log = sync.sync(
+        mealie, folder / "imported.json", plans, only, args.foto, args.force, args.dry_run, args.nur_kapitel
+    )
+    print("\n".join(log))
     if args.dry_run:
         print("(Probelauf, nichts geändert)")
 
@@ -569,13 +572,19 @@ def main() -> None:
         help="Parser neu fragen statt gespeicherter Antwort (z. B. nach neuer Einheit)",
     )
     p = sub.add_parser(
-        "sync", help="Notizen, Portionen (und mit --foto das Bild) aus recipes.csv in importierte Rezepte nachtragen"
+        "sync",
+        help="Notizen, Portionen, Kapitel (und mit --foto das Bild) aus recipes.csv in importierte Rezepte nachtragen",
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
     p.add_argument("--foto", action="store_true", help="auch das Bild neu setzen (nur mit --only)")
     p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne Tag 'ungeprüft') ändern")
+    p.add_argument(
+        "--nur-kapitel",
+        action="store_true",
+        help="nur Kapitel-Tags aus chapters.csv abgleichen, auch bei geprüften Rezepten und Dubletten",
+    )
     p.add_argument(
         "--portionen",
         type=float,

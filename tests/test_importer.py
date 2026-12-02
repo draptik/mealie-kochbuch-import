@@ -44,7 +44,7 @@ def _row(**changes):
 
 
 def _pages(tmp_path):
-    (tmp_path / "crops").mkdir()
+    (tmp_path / "crops").mkdir(exist_ok=True)
     (tmp_path / "crops" / "a1.jpg").write_bytes(b"jpg")
     return {
         "P001": {"asset_id": "a1", "preview": "previews/a1.jpg", "analysis": {"dish_bbox": None}},
@@ -1466,3 +1466,85 @@ def test_sync_leaves_checked_recipes_alone(tmp_path):
     assert mealie.recipes["rezept-1"] == before
     sync.sync(mealie, state, [plan], None, force=True)
     assert mealie.recipes["rezept-1"]["notes"][-1] == {"title": "Zubereitung", "text": "anders"}
+
+
+CHAPTERS = [(16, "Snacks, Salate, Starter"), (76, "Sushi & Rice Dishes")]
+
+
+def test_load_chapters_and_chapter_for(tmp_path):
+    assert importer.load_chapters(tmp_path) == []  # Buch ohne chapters.csv
+    (tmp_path / "chapters.csv").write_text('first_page,chapter\n76,Sushi & Rice Dishes\n16,"Snacks, Salate, Starter"\n')
+    chapters = importer.load_chapters(tmp_path)
+    assert chapters == CHAPTERS  # nach Seite sortiert
+    assert importer.chapter_for("16", chapters) == "Snacks, Salate, Starter"
+    assert importer.chapter_for("75", chapters) == "Snacks, Salate, Starter"
+    assert importer.chapter_for("76", chapters) == "Sushi & Rice Dishes"
+    assert importer.chapter_for("12", chapters) is None  # vor dem ersten Kapitel
+    assert importer.chapter_for("", chapters) is None  # Seitenzahl unbekannt
+
+
+def test_build_plan_adds_chapter_tag(tmp_path):
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    assert plan.chapter == "Snacks, Salate, Starter"
+    assert plan.tags == ["Buch: B", "ungeprüft", "lecker", "Kapitel: Snacks, Salate, Starter"]
+    assert importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}).chapter is None
+
+
+def test_sync_chapter_only_also_for_checked_recipes(tmp_path):
+    mealie, state, _ = _synced(tmp_path)
+    mealie.recipes["rezept-1"]["tags"].remove("ungeprüft")  # Buch abgeschlossen
+    notes = copy.deepcopy(mealie.recipes["rezept-1"]["notes"])
+    plan = importer.build_plan(
+        _row(notes="Zubereitung: anders"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS
+    )
+
+    log = sync.sync(mealie, state, [plan], None, chapters_only=True, dry_run=True)
+    assert log == ["R001 rezept-1: würde geändert", "  + Tag Kapitel: Snacks, Salate, Starter"]
+    assert "Kapitel: Snacks, Salate, Starter" not in mealie.recipes["rezept-1"]["tags"]
+
+    sync.sync(mealie, state, [plan], None, chapters_only=True)
+    recipe = mealie.recipes["rezept-1"]
+    assert recipe["tags"] == ["Buch: B", "lecker", "Kapitel: Snacks, Salate, Starter"]
+    assert recipe["notes"] == notes  # Notizen bleiben trotz anderer Notiz in recipes.csv
+    assert "Kapitel: Snacks, Salate, Starter" in json.loads(state.read_text())["created_tags"]
+    backup = json.loads((tmp_path / "sync-backup.json").read_text())
+    assert [t["name"] for t in backup[0]["tags"]] == ["Buch: B", "lecker"]
+    assert sync.sync(mealie, state, [plan], None, chapters_only=True) == ["R001 rezept-1: passt"]
+
+    # Kapitel in chapters.csv korrigiert: alter Kapitel-Tag geht, neuer kommt
+    moved = importer.build_plan(_row(page="80"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    sync.sync(mealie, state, [moved], None, chapters_only=True)
+    assert recipe["tags"] == ["Buch: B", "lecker", "Kapitel: Sushi & Rice Dishes"]
+
+
+def test_sync_without_chapters_leaves_chapter_tags(tmp_path):
+    mealie, state, plan = _synced(tmp_path)
+    mealie.tags["Kapitel: von Hand"] = "id-hand"
+    mealie.recipes["rezept-1"]["tags"].append("Kapitel: von Hand")
+    assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]
+    assert "kein Kapitel" in sync.sync(mealie, state, [plan], None, chapters_only=True)[0]
+    assert "Kapitel: von Hand" in mealie.recipes["rezept-1"]["tags"]
+
+
+def test_sync_adds_chapter_tag_with_notes(tmp_path):
+    mealie, state, _ = _synced(tmp_path)
+    plan = importer.build_plan(_row(servings="4"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    log = sync.sync(mealie, state, [plan], None)
+    assert "  + Tag Kapitel: Snacks, Salate, Starter" in log and "  Portionen: 4" in log
+    assert mealie.recipes["rezept-1"]["tags"][-1] == "Kapitel: Snacks, Salate, Starter"
+
+
+def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
+
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    sync.sync(mealie, state, [plan], None, chapters_only=True)
+    assert web["tags"][-1] == "Kapitel: Snacks, Salate, Starter"
+
+    log = importer.rollback(mealie, state, None, force=False, dry_run=False)  # ohne force: gilt als unsere Ergänzung
+    assert web == original
+    assert "Kapitel: Snacks, Salate, Starter" not in mealie.tags
+    assert log[-1].startswith("Ausgangszustand vollständig wiederhergestellt")

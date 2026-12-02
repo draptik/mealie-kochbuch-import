@@ -12,6 +12,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | --- | --- | --- | --- |
 | 0 | Nutzer | Doppelseiten fotografieren, Album in Immich anlegen; Albumname, Portionen und OpenAI-Guthaben nennen | – |
 | 1 | Claude | Fotos laden, Seiten einordnen 🌐, Rezepte bilden 🌐 (Endzeit nennen) | `mise run kochbuch -- run "<album>"` |
+| 1b | Claude | `data/<album>/chapters.csv` aus den Kapitel-Kopfzeilen anlegen (Vorschaubilder ansehen, kostenlos) | – |
 | 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
 | 4 | Claude | Probelauf: Dubletten, Portionen | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
@@ -189,10 +190,28 @@ mise run kochbuch -- refresh "Kochbuch: Pilot" --only R166 --neu-fragen # Parser
   nachgeschlagen. Nach einer neuen Einheit `--neu-fragen` (sonst bleibt z. B. „Knolle“ statt
   „Rolle“).
 
-## 6. Notizen, Portionen, Foto nachtragen (`sync`)
+## Kapitel (`chapters.csv`)
+
+Steht oben auf den Rezeptseiten das Kapitel („Snacks, Salate, Starter“), bekommt jedes Rezept
+den Tag `Kapitel: <Name>`. Die Seitenbereiche stehen in `data/<album>/chapters.csv`:
+
+```csv
+first_page,chapter
+16,"Snacks, Salate, Starter"
+76,Sushi & Rice Dishes
+```
+
+Ein Kapitel gilt ab `first_page` bis zum nächsten; maßgeblich ist die Spalte `page` in
+`recipes.csv` (Rezepte ohne Seitenzahl bekommen keins). Anlegen: Kopfzeilen der Textseiten
+ansehen (Claude liest die Vorschaubilder, kostet nichts). Ohne Datei: kein Kapitel-Tag.
+Buch 1 (Schneller Teller) hat keine Kapitel-Kopfzeilen, ist aber nach Zubereitungszeit sortiert
+(„15 Minuten · Fisch, Snack“ über jedem Rezept): dort sind die Kapitel `15 Minuten` … `35 Minuten`.
+
+## 6. Notizen, Portionen, Kapitel, Foto nachtragen (`sync`)
 
 Für Korrekturen nach dem Import (falsch gelesene Notiz, Portionen aus einer Notiz, vertauschtes
-Foto): erst `recipes.csv` ändern, dann nachtragen - kein Rückbau, die Zutaten bleiben.
+Foto, Kapitel): erst `recipes.csv` bzw. `chapters.csv` ändern, dann nachtragen - kein Rückbau,
+die Zutaten bleiben.
 
 ```sh
 mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --dry-run            # zeigt Unterschiede
@@ -206,7 +225,11 @@ mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R036,R037 --fot
 - Portionen wie beim Import (`servings` vor Seite vor `--portionen`). Bild nur mit `--foto` und
   `--only`. Bei geändertem Foto wird die Fotoseitenzahl der Quelle aus den Nachbarseiten
   erschlossen.
-- Nur Rezepte mit Tag `ungeprüft`; geprüfte nur mit `--force`.
+- Kapitel-Tag: fehlender kommt dazu, ein anderer `Kapitel: …` geht; ohne `chapters.csv` bleibt
+  alles, wie es ist.
+- Nur Rezepte mit Tag `ungeprüft`; geprüfte nur mit `--force`. Ausnahme `--nur-kapitel`: ändert
+  nur Kapitel-Tags, auch bei geprüften Rezepten und ergänzten Dubletten (deren Rollback bleibt
+  exakt, neue Kapitel-Tags räumt `rollback` mit ab).
 - Alter Stand vorher in `data/<album>/sync-backup.json`, ein ersetztes Bild in `sync-backup/`.
 
 ## Rückgängig machen
