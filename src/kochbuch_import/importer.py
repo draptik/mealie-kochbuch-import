@@ -22,6 +22,9 @@ UNCHECKED_TAG = "ungeprüft"
 SKIP_STATUS = "skip"  # in recipes.csv als status eintragen, um ein Rezept auszulassen
 CHAPTER_PREFIX = "Kapitel: "  # Tag aus der Kapitel-Kopfzeile, Seitenbereiche in chapters.csv
 CHAPTERS_FILE = "chapters.csv"
+AUTHOR_PREFIX = "Autor: "  # Tag pro Autor des Buchs, Namen in authors.txt (einer pro Zeile)
+AUTHORS_FILE = "authors.txt"
+DESCRIPTIONS_FILE = "descriptions.csv"  # recipe_id, description: gedruckter Einleitungstext (Befehl descriptions)
 
 
 @dataclass
@@ -36,6 +39,9 @@ class Plan:
     servings: float | None = None
     servings_source: str = ""  # recipes.csv | Seite | Buch-Standard | "" (nicht gesetzt)
     chapter: str | None = None  # None: Buch ohne chapters.csv oder Seite vor dem ersten Kapitel
+    book_chapters: list[str] = field(default_factory=list)  # alle Kapitel dieses Buchs (chapters.csv)
+    authors: list[str] = field(default_factory=list)  # leer: Buch ohne authors.txt, Tags bleiben, wie sie sind
+    description: str | None = None  # None: kein Eintrag in descriptions.csv, Beschreibung bleibt
 
 
 # kleine Wörter in Großbuchstaben-Titeln ("SHISHITO- UND SHIITAKE-TERIYAKI"), sonst Kürzel wie BLT
@@ -108,6 +114,23 @@ def load_chapters(folder: Path) -> list[tuple[int, str]]:
     return sorted(chapters)
 
 
+def load_authors(folder: Path) -> list[str]:
+    """authors.txt: ein Autor pro Zeile; [] ohne Datei."""
+    path = folder / AUTHORS_FILE
+    if not path.exists():
+        return []
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def load_descriptions(folder: Path) -> dict[str, str]:
+    """descriptions.csv (recipe_id, description) -> {Rezept-ID: Text}; {} ohne Datei."""
+    path = folder / DESCRIPTIONS_FILE
+    if not path.exists():
+        return {}
+    with path.open(newline="", encoding="utf-8") as f:
+        return {row["recipe_id"].strip().upper(): row["description"].strip() for row in csv.DictReader(f)}
+
+
 def chapter_for(page: str, chapters: list[tuple[int, str]]) -> str | None:
     """Kapitel zur gedruckten Seitenzahl; None ohne Seitenzahl oder vor dem ersten Kapitel."""
     if not page.strip().isdigit():
@@ -139,6 +162,8 @@ def build_plan(
     default_servings: float | None = None,
     printed_servings: int | None = None,
     chapters: list[tuple[int, str]] = (),
+    authors: list[str] = (),
+    descriptions: dict[str, str] | None = None,
 ) -> Plan:
     """pages: Label -> {"preview", "analysis", "asset_id"}; photo_numbers: Rezept-ID -> erschlossene Fotoseite."""
     text_labels = row["text_pages"].split()
@@ -154,17 +179,22 @@ def build_plan(
         "dieses Rezept, in der Sprache des Buchs und so wie gedruckt. Titel in normaler Groß- und "
         "Kleinschreibung, nicht in Großbuchstaben. Zutaten nur aus der gedruckten Zutatenliste - keine "
         "Zutaten aus dem Zubereitungstext ergänzen. Keine Zeitangaben übernehmen. Handschriftliche "
-        "Notizen und Post-its nicht übernehmen."
+        "Notizen und Post-its nicht übernehmen. Beschreibung: nur den gedruckten Einleitungstext des "
+        "Rezepts wörtlich übernehmen; gibt es keinen, die Beschreibung leer lassen - nichts selbst formulieren."
     )
     tags = [f"Buch: {album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
     chapter = chapter_for(row["page"], chapters)
     if chapter:
         tags.append(CHAPTER_PREFIX + chapter)
+    tags += [AUTHOR_PREFIX + a for a in authors]
     servings, servings_source = servings_for(row, printed_servings, default_servings)
     return Plan(
         servings=servings,
         servings_source=servings_source,
         chapter=chapter,
+        book_chapters=[name for _, name in chapters],
+        authors=list(authors),
+        description=(descriptions or {}).get(row["recipe_id"]),
         recipe_id=row["recipe_id"],
         title=row["title"],
         text_images=[folder / pages[label]["preview"] for label in text_labels],
@@ -222,9 +252,20 @@ def load_plans(album: str, folder: Path, default_servings: float | None = None) 
         elif r["photo_page"] in pages:  # Foto von Hand geändert: Seitenzahl aus den Nachbarseiten
             photo_numbers[r["recipe_id"]] = inferred_page_number(r["photo_page"], pages)
     printed = {r["id"]: r.get("servings") for r in groups["recipes"]}
-    chapters = load_chapters(folder)
+    chapters, authors, descriptions = load_chapters(folder), load_authors(folder), load_descriptions(folder)
     return [
-        build_plan(r, album, folder, pages, photo_numbers, default_servings, printed.get(r["recipe_id"]), chapters)
+        build_plan(
+            r,
+            album,
+            folder,
+            pages,
+            photo_numbers,
+            default_servings,
+            printed.get(r["recipe_id"]),
+            chapters,
+            authors,
+            descriptions,
+        )
         for r in rows
     ]
 
@@ -1134,6 +1175,8 @@ def run(mealie: Mealie, plans: list[Plan], state_file: Path, line_fixes: dict | 
             if steps is not None:
                 mealie.set_instructions(slug, steps)
             mealie.set_details(slug, plan.servings)  # ohne Wert bleibt, was Mealies KI gelesen hat
+            if plan.description is not None:
+                mealie.set_description(slug, plan.description)  # gelesener Einleitungstext statt KI-Text
             if plan.photo:
                 mealie.set_image(slug, plan.photo)
             mealie.add_tags_and_notes(slug, plan.tags, plan.notes)

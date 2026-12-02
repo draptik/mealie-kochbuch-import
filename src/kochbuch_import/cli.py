@@ -1,4 +1,4 @@
-"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | sync | check-units | fix-names | review-names | merge | reparse
+"""kochbuch albums | fetch | analyze | group | run | import | audit | rollback | refresh | sync | descriptions | check-units | fix-names | review-names | merge | reparse
 
 Bedienung: README.md und docs/ablauf.md, Stammdaten-Befehle: docs/stammdaten.md."""
 
@@ -11,7 +11,22 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import activity, audit, crop, group, importer, merge, names, newfoods, reparse, review, stammdaten, sync, units
+from . import (
+    activity,
+    audit,
+    crop,
+    descriptions,
+    group,
+    importer,
+    merge,
+    names,
+    newfoods,
+    reparse,
+    review,
+    stammdaten,
+    sync,
+    units,
+)
 from .config import Settings, load_settings, slugify
 from .immich import Immich
 from .mealie import Mealie
@@ -362,11 +377,78 @@ def cmd_sync(settings: Settings, args) -> None:
     plans = importer.load_plans(args.album, folder, args.portionen)
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     log = sync.sync(
-        mealie, folder / "imported.json", plans, only, args.foto, args.force, args.dry_run, args.nur_kapitel
+        mealie, folder / "imported.json", plans, only, args.foto, args.force, args.dry_run, args.nur_buchdaten
     )
     print("\n".join(log))
     if args.dry_run:
         print("(Probelauf, nichts geändert)")
+
+
+def cmd_descriptions(settings: Settings, args) -> None:
+    """Einleitungstexte lesen (kostet), mit Mealie vergleichen, descriptions.csv + Prüfseite schreiben."""
+    folder = _album_dir(settings, args.album)
+    plans = importer.load_plans(args.album, folder)
+    only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
+    state = importer.load_state(folder / "imported.json") if (folder / "imported.json").exists() else None
+    if state:  # ergänzte Dubletten: deren Beschreibung ist nicht von uns
+        plans = [p for p in plans if p.recipe_id not in state["merged"]]
+    if only:
+        plans = [p for p in plans if p.recipe_id in only]
+    cache = folder / "intros"
+    cache.mkdir(exist_ok=True)
+    todo = [p for p in plans if args.neu_lesen or not (cache / f"{p.recipe_id}.json").exists()]
+    vision = Vision(settings.openai_model)
+
+    def read(plan) -> None:
+        result = vision.read_intro(plan.text_images, importer.normal_case(plan.title))
+        (cache / f"{plan.recipe_id}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+
+    print(f"Lese Einleitungstexte: {len(todo)} von {len(plans)} Rezepten ...")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, _ in enumerate(pool.map(read, todo), 1):
+            if i % 10 == 0:
+                print(f"  {i}/{len(todo)}")
+    usage = {"input_tokens": 0, "output_tokens": 0}
+    intros = {}
+    for plan in plans:
+        data = json.loads((cache / f"{plan.recipe_id}.json").read_text())
+        intros[plan.recipe_id] = (data.get("intro") or "").strip() or None
+        for key, value in data.get("_usage", {}).items():
+            usage[key] += value
+    print(f"Einleitungstexte gesamt: {_cost(usage)}")
+    target = folder / importer.DESCRIPTIONS_FILE
+    chosen = importer.load_descriptions(folder)  # schon vorhanden: mit Korrekturen, das schreibt sync
+    if target.exists() and not only:
+        target = folder / "descriptions.suggested.csv"  # Korrekturen in der vorhandenen Datei nicht überschreiben
+    if not only:
+        descriptions.write_csv(target, intros)
+        print(f"Texte: {target}")
+    if chosen:
+        intros = {rid: chosen.get(rid) for rid in intros}
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key) if state else None
+    pages = {p.recipe_id: p for p in plans}
+    rows = {r["recipe_id"]: r for r in csv.DictReader((folder / "recipes.csv").open(newline="", encoding="utf-8"))}
+    items = []
+    for rid, intro in intros.items():
+        slug = (state or {}).get("recipes", {}).get(rid)
+        current = (mealie.recipe(slug).get("description") or "") if slug and mealie.exists(slug) else ""
+        items.append(
+            {
+                "id": rid,
+                "title": importer.normal_case(pages[rid].title),
+                "page": rows[rid]["page"],
+                "pages": [str(i.relative_to(folder)) for i in pages[rid].text_images],
+                "current": current,
+                "intro": intro,
+                "status": descriptions.status(current, intro),
+                "similarity": descriptions.similarity(current, intro),
+            }
+        )
+    page = folder / descriptions.PAGE
+    descriptions.write_page(page, args.album, items)
+    counts = {s: sum(1 for i in items if i["status"] == s) for s in descriptions.STATUS_TEXT}
+    print(", ".join(f"{s}: {n}" for s, n in counts.items()))
+    print(f"Prüfseite: {page}")
 
 
 def cmd_review_foods(settings: Settings, args) -> None:
@@ -578,7 +660,7 @@ def main() -> None:
     )
     p = sub.add_parser(
         "sync",
-        help="Notizen, Portionen, Kapitel (und mit --foto das Bild) aus recipes.csv in importierte Rezepte nachtragen",
+        help="Notizen, Portionen, Buchdaten (und mit --foto das Bild) in importierte Rezepte nachtragen",
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
@@ -586,15 +668,24 @@ def main() -> None:
     p.add_argument("--foto", action="store_true", help="auch das Bild neu setzen (nur mit --only)")
     p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne Tag 'ungeprüft') ändern")
     p.add_argument(
+        "--nur-buchdaten",
         "--nur-kapitel",
+        dest="nur_buchdaten",
         action="store_true",
-        help="nur Kapitel-Tags aus chapters.csv abgleichen, auch bei geprüften Rezepten und Dubletten",
+        help="nur Kapitel (chapters.csv), Autor (authors.txt) und Beschreibung (descriptions.csv) abgleichen, "
+        "auch bei geprüften Rezepten; bei Dubletten nur die Tags",
     )
     p.add_argument(
         "--portionen",
         type=float,
         help="Standard des Buchs wie beim Import; ohne: nur Portionen aus der Spalte servings bzw. der Seite",
     )
+    p = sub.add_parser(
+        "descriptions", help="Einleitungstexte der Rezepte lesen (kostet), descriptions.csv + Prüfseite schreiben"
+    )
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002 (nur Prüfseite, CSV bleibt)")
+    p.add_argument("--neu-lesen", action="store_true", help="auch schon gelesene Texte neu lesen lassen")
     p = sub.add_parser("check-units", help="typische Kochbuch-Einheiten (units.csv) gegen Mealie prüfen")
     p.add_argument("--apply", action="store_true", help="fehlende Einheiten anlegen, fehlende Plurale setzen")
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
@@ -626,6 +717,7 @@ def main() -> None:
         "rollback": cmd_rollback,
         "refresh": cmd_refresh,
         "sync": cmd_sync,
+        "descriptions": cmd_descriptions,
         "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,

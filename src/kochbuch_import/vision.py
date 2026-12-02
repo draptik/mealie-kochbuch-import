@@ -175,10 +175,36 @@ Answer with the number of the recipe in "choice", or null if none fits.
 """
 
 
+INTRO_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["intro"],
+    "properties": {"intro": {"type": ["string", "null"]}},
+}
+
+INTRO_PROMPT = """\
+These photos show the page(s) of one recipe in a cookbook: "{title}".
+Transcribe the printed introductory text of this recipe word for word: the short paragraph(s)
+about the dish, usually right below or next to the title, before the ingredient list or steps.
+- Copy it exactly as printed, in its original language: no corrections, no summary, no additions.
+- Join words hyphenated at a line break ("Ge-\nmüse" -> "Gemüse"); keep hyphens that belong to
+  the word ("Miso-Paste"). Separate paragraphs with one empty line, otherwise no line breaks.
+- Leave out: title and subtitle, servings ("Für 2 Personen"), times, the ingredient list, the
+  preparation steps, tip or info boxes ("Tipp", "Info"), photo captions, page headers (chapter
+  names), page numbers, and all handwriting and sticky notes.
+- If the page has several recipes with their own titles and intros, only the intro of "{title}".
+- If "{title}" is one of several short variants or parts under one common page title with one
+  common intro (e.g. "Dreierlei Edamame", "Vier Rezeptideen mit ..."), use that common intro:
+  the text under the variant's own small sub-heading is its preparation, not an intro.
+- Use only characters that are printed on the page.
+- intro: null if this recipe has no printed introductory text.
+"""
+
 ACTIVITY = {  # Anzeige in der Statuszeile
     "cookbook_page": "Seite einordnen",
     "handwritten_notes": "Notizen lesen",
     "photo_match": "Foto zuordnen",
+    "recipe_intro": "Einleitung lesen",
     "noun_forms": "Singular/Plural",
     "new_foods": "Vorschlag neue Lebensmittel",
     "review": "Stammdaten-Vorschlag",
@@ -363,8 +389,9 @@ class Vision:
         self._client = OpenAI()
         self._model = model
 
-    def _ask(self, prompt: str, image: Path | None, detail: str, schema_name: str, schema: dict) -> dict:
-        content = [{"type": "text", "text": prompt}] + ([_image_part(image, detail)] if image else [])
+    def _ask(self, prompt: str, image: Path | list[Path] | None, detail: str, schema_name: str, schema: dict) -> dict:
+        images = image if isinstance(image, list) else [image] if image else []
+        content = [{"type": "text", "text": prompt}] + [_image_part(i, detail) for i in images]
         what = ACTIVITY.get("review" if schema_name.startswith("review_") else schema_name, schema_name)
         with activity.active("openai", f"{what} ({'Bild' if image else 'Text'})"):
             response = self._client.chat.completions.create(
@@ -405,6 +432,10 @@ class Vision:
         """Vorschläge für neu angelegte Lebensmittel: behalten oder auf ein vorhandenes abbilden."""
         prompt = NEW_FOODS_PROMPT.format(entries=json.dumps(entries, ensure_ascii=False, indent=0))
         return self._ask(prompt, None, "low", "new_foods", NEW_FOODS_SCHEMA)
+
+    def read_intro(self, images: list[Path], title: str) -> dict:
+        """Gedruckter Einleitungstext eines Rezepts von seinen Textseiten, wörtlich; intro None, wenn keiner."""
+        return self._ask(INTRO_PROMPT.format(title=title), images, "high", "recipe_intro", INTRO_SCHEMA)
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:
         lines = [

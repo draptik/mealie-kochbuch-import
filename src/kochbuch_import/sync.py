@@ -1,9 +1,11 @@
-"""Nachtrag: Notizen, Portionen, Kapitel-Tag und Foto aus recipes.csv in schon importierte Rezepte übernehmen.
+"""Nachtrag: Notizen, Portionen, Buchdaten und Foto aus recipes.csv in schon importierte Rezepte übernehmen.
 
 Für Korrekturen nach dem Import (falsch gelesene Notiz, Portionen aus einer Notiz, vertauschtes
-Foto, Kapitel aus chapters.csv), ohne Rückbau und Neuimport. Zutaten bleiben unberührt - dafür
-gibt es refresh. Mit chapters_only nur die Kapitel-Tags, dann auch bei geprüften Rezepten und bei
-ergänzten Dubletten (deren Rollback-Fingerabdruck wird nachgeführt).
+Foto), ohne Rückbau und Neuimport. Zutaten bleiben unberührt - dafür gibt es refresh.
+Buchdaten: Kapitel-Tag (chapters.csv), Autor-Tags (authors.txt) und Beschreibung
+(descriptions.csv). Mit book_only nur diese, dann auch bei geprüften Rezepten; bei ergänzten
+Dubletten immer nur die Tags (deren Rollback-Fingerabdruck wird nachgeführt), ihre Beschreibung
+ist nicht von uns.
 
 Aufbau der Notizen in Mealie nach dem Import: erst Mealies eigene (Infokasten, Tipp), dann unsere
 ab „Quelle“ (Quelle + handschriftliche Notizen). Ersetzt wird nur der Teil ab der letzten
@@ -14,7 +16,16 @@ import json
 import time
 from pathlib import Path
 
-from .importer import CHAPTER_PREFIX, UNCHECKED_TAG, Plan, _remember_created, fingerprint, load_state, save_state
+from .importer import (
+    AUTHOR_PREFIX,
+    CHAPTER_PREFIX,
+    UNCHECKED_TAG,
+    Plan,
+    _remember_created,
+    fingerprint,
+    load_state,
+    save_state,
+)
 
 SOURCE_TITLE = "Quelle"
 
@@ -38,52 +49,80 @@ def _note_changes(old: list[dict], new: list[dict]) -> list[str]:
     return lines
 
 
-def _chapter_diff(tag_names: list[str], plan: Plan) -> tuple[list[str], list[str]]:
-    """(hinzufügen, entfernen) für den Kapitel-Tag; ohne Kapitel im Plan bleibt alles, wie es ist."""
-    if plan.chapter is None:
-        return [], []
-    wanted = CHAPTER_PREFIX + plan.chapter
+def _tag_diff(tag_names: list[str], plan: Plan) -> tuple[list[str], list[str]]:
+    """(hinzufügen, entfernen) für Kapitel- und Autor-Tags.
+
+    Ein Rezept kann in mehreren Büchern stehen (ergänzte Dublette): entfernt werden nur andere
+    Kapitel desselben Buchs (chapters.csv korrigiert), Autor-Tags nie."""
+    wanted = [CHAPTER_PREFIX + plan.chapter] if plan.chapter is not None else []
+    wanted += [AUTHOR_PREFIX + a for a in plan.authors]
     current = {t.casefold() for t in tag_names}
-    add = [] if wanted.casefold() in current else [wanted]
-    remove = [t for t in tag_names if t.startswith(CHAPTER_PREFIX) and t.casefold() != wanted.casefold()]
-    return add, remove
+    add = [t for t in wanted if t.casefold() not in current]
+    if plan.chapter is None:
+        return add, []
+    own = {(CHAPTER_PREFIX + c).casefold() for c in plan.book_chapters if c != plan.chapter}
+    return add, [t for t in tag_names if t.casefold() in own]
 
 
-def _chapter_lines(add: list[str], remove: list[str]) -> list[str]:
+def _description_change(recipe: dict, plan: Plan) -> str | None:
+    """Neue Beschreibung, wenn descriptions.csv eine andere hat; sonst None."""
+    if plan.description is None:
+        return None
+    old = (recipe.get("description") or "").strip()
+    return plan.description if " ".join(plan.description.split()) != " ".join(old.split()) else None
+
+
+def _description_lines(recipe: dict, new: str) -> list[str]:
+    old = (recipe.get("description") or "").strip()
+    return [f"  Beschreibung: {_cut(old) or '(leer)'} -> {_cut(new) or '(leer)'}"]
+
+
+def _cut(text: str, width: int = 70) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= width else text[: width - 1] + "…"
+
+
+def _tag_lines(add: list[str], remove: list[str]) -> list[str]:
     return [f"  + Tag {t}" for t in add] + [f"  - Tag {t}" for t in remove]
 
 
-def _apply_chapter(mealie, slug: str, add: list[str], remove: list[str]) -> None:
+def _apply_tags(mealie, slug: str, add: list[str], remove: list[str]) -> None:
     if add:
         mealie.add_tags_and_notes(slug, add, [])
     if remove:
         mealie.remove_tags_and_notes(slug, remove, [])
 
 
-def _sync_chapter_only(mealie, state, state_file, plan, slug, merged, dry_run, backup, backup_file, log) -> None:
-    """Nur den Kapitel-Tag abgleichen - auch bei geprüften Rezepten, Notizen und Portionen bleiben."""
+def _sync_book_only(mealie, state, state_file, plan, slug, merged, dry_run, backup, backup_file, log) -> None:
+    """Nur Buchdaten abgleichen - auch bei geprüften Rezepten; Notizen und Portionen bleiben."""
     recipe = mealie.recipe(slug)
-    add, remove = _chapter_diff([t["name"] for t in recipe.get("tags") or []], plan)
-    if plan.chapter is None:
-        log.append(f"{plan.recipe_id} {slug}: kein Kapitel (Seite fehlt oder vor dem ersten Kapitel)")
+    add, remove = _tag_diff([t["name"] for t in recipe.get("tags") or []], plan)
+    description = None if merged is not None else _description_change(recipe, plan)
+    if plan.chapter is None and not plan.authors and plan.description is None:
+        log.append(f"{plan.recipe_id} {slug}: keine Buchdaten (kein Kapitel, Autor oder Beschreibung)")
         return
-    if not add and not remove:
+    if not add and not remove and description is None:
         log.append(f"{plan.recipe_id} {slug}: passt")
         return
     log.append(f"{plan.recipe_id} {slug}: {'würde geändert' if dry_run else 'geändert'}")
-    log += _chapter_lines(add, remove)
+    log += _tag_lines(add, remove)
+    if description is not None:
+        log += _description_lines(recipe, description)
     if dry_run:
         return
     entry = {"recipe": plan.recipe_id, "slug": slug, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
     entry["tags"] = recipe.get("tags") or []
+    entry["description"] = recipe.get("description") or ""
     backup.append(entry)
     backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
     try:
-        _apply_chapter(mealie, slug, add, remove)
+        if description is not None:
+            mealie.set_description(slug, description)
+        _apply_tags(mealie, slug, add, remove)
         if merged is not None and merged.get("after"):
             merged["after"] = fingerprint(mealie.recipe(slug))  # Rollback erkennt die Ergänzung als unsere
     finally:
-        _remember_created(mealie, state)  # neu angelegte Kapitel-Tags: rollback darf sie wieder löschen
+        _remember_created(mealie, state)  # neu angelegte Tags: rollback darf sie wieder löschen
         save_state(state_file, state)
 
 
@@ -95,9 +134,9 @@ def sync(
     photo: bool = False,
     force: bool = False,
     dry_run: bool = False,
-    chapters_only: bool = False,
+    book_only: bool = False,
 ) -> list[str]:
-    """Gleicht Notizen, Portionen und Kapitel-Tag (mit photo=True auch das Bild) mit recipes.csv ab."""
+    """Gleicht Notizen, Portionen und Buchdaten (mit photo=True auch das Bild) mit recipes.csv ab."""
     state, log = load_state(state_file), []
     backup_file = state_file.with_name("sync-backup.json")
     backup = json.loads(backup_file.read_text()) if backup_file.exists() else []
@@ -110,8 +149,8 @@ def sync(
         if not mealie.exists(slug):
             log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
             continue
-        if chapters_only or merged is not None:  # Dublette: Inhalt nicht von uns, nur das Kapitel
-            _sync_chapter_only(mealie, state, state_file, plan, slug, merged, dry_run, backup, backup_file, log)
+        if book_only or merged is not None:  # Dublette: Inhalt nicht von uns, nur die Tags
+            _sync_book_only(mealie, state, state_file, plan, slug, merged, dry_run, backup, backup_file, log)
             continue
         if not force and UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}:
             log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force ändert)")
@@ -133,8 +172,11 @@ def sync(
         new_photo = plan.photo if photo and plan.photo else None
         if new_photo:
             changes.append(f"  Foto: {new_photo.name}")
-        add, remove = _chapter_diff([t["name"] for t in recipe.get("tags") or []], plan)
-        changes += _chapter_lines(add, remove)
+        add, remove = _tag_diff([t["name"] for t in recipe.get("tags") or []], plan)
+        changes += _tag_lines(add, remove)
+        description = _description_change(recipe, plan)
+        if description is not None:
+            changes += _description_lines(recipe, description)
         log.append(
             f"{recipe_id} {slug}: {'würde geändert' if dry_run else 'geändert'}"
             if changes
@@ -146,6 +188,7 @@ def sync(
         entry = {"recipe": recipe_id, "slug": slug, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "notes": notes}
         entry["servings"] = old_servings
         entry["tags"] = recipe.get("tags") or []
+        entry["description"] = recipe.get("description") or ""
         if new_photo:
             old_image = mealie.image_bytes(recipe["id"]) if recipe.get("image") else None
             if old_image:
@@ -161,9 +204,11 @@ def sync(
             mealie.set_details(slug, servings)
         if new_photo:
             mealie.set_image(slug, new_photo)
+        if description is not None:
+            mealie.set_description(slug, description)
         if add or remove:
             try:
-                _apply_chapter(mealie, slug, add, remove)
+                _apply_tags(mealie, slug, add, remove)
             finally:
                 _remember_created(mealie, state)
                 save_state(state_file, state)

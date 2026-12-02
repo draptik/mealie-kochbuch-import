@@ -12,7 +12,8 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | --- | --- | --- | --- |
 | 0 | Nutzer | Doppelseiten fotografieren, Album in Immich anlegen; Albumname, Portionen und OpenAI-Guthaben nennen | – |
 | 1 | Claude | Fotos laden, Seiten einordnen 🌐, Rezepte bilden 🌐 (Endzeit nennen) | `mise run kochbuch -- run "<album>"` |
-| 1b | Claude | `data/<album>/chapters.csv` aus den Kapitel-Kopfzeilen anlegen (Vorschaubilder ansehen, kostenlos) | – |
+| 1b | Claude | `data/<album>/chapters.csv` aus den Kapitel-Kopfzeilen anlegen (Vorschaubilder ansehen, kostenlos), `authors.txt` mit dem Autor | – |
+| 1c | Claude | Einleitungstexte lesen 🌐 (ca. 0,05 $ pro 100 Rezepte), Funde auf `beschreibungen.html` gegen die Seiten prüfen, Lesefehler in `descriptions.csv` korrigieren | `mise run kochbuch -- descriptions "<album>"` |
 | 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
 | 4 | Claude | Probelauf: Dubletten, Portionen | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
@@ -207,7 +208,24 @@ ansehen (Claude liest die Vorschaubilder, kostet nichts). Ohne Datei: kein Kapit
 Buch 1 (Schneller Teller) hat keine Kapitel-Kopfzeilen, ist aber nach Zubereitungszeit sortiert
 („15 Minuten · Fisch, Snack“ über jedem Rezept): dort sind die Kapitel `15 Minuten` … `35 Minuten`.
 
-## 6. Notizen, Portionen, Kapitel, Foto nachtragen (`sync`)
+## Autor und Beschreibung (`authors.txt`, `descriptions.csv`)
+
+`data/<album>/authors.txt` (ein Name pro Zeile) gibt jedem Rezept den Tag `Autor: <Name>`.
+Die Beschreibung in Mealie ist der gedruckte Einleitungstext, wörtlich:
+`descriptions` lässt ihn vom Bildmodell von den Textseiten lesen (gespeichert in
+`data/<album>/intros/`, `--neu-lesen` fragt neu) und schreibt `descriptions.csv`
+(`recipe_id,description`; ist die Datei schon da, nach `descriptions.suggested.csv`) und
+`beschreibungen.html`: Mealie-Text neben gelesenem Text, Fremdzeichen rot markiert.
+
+- Lesefehler kommen vor (Thai-Zeichen, „wegöffeln“, „sonnengegriffenen“), auch Mealies KI
+  liest manchmal besser: Wortunterschiede gegen das Seitenfoto prüfen und in `descriptions.csv`
+  korrigieren. Die Seite zeigt den Inhalt von `descriptions.csv`, also das, was `sync` schreibt.
+- Sammelseiten („Dreierlei Edamame“): jedes Unterrezept bekommt die gemeinsame Einleitung.
+- Rezepte ohne Einleitung stehen nicht in der CSV; ihre Beschreibung bleibt.
+- Beim Import wird die Beschreibung aus `descriptions.csv` gesetzt; fehlt sie, soll Mealies KI
+  nur den gedruckten Text übernehmen (Hinweis im Prompt).
+
+## 6. Notizen, Portionen, Buchdaten, Foto nachtragen (`sync`)
 
 Für Korrekturen nach dem Import (falsch gelesene Notiz, Portionen aus einer Notiz, vertauschtes
 Foto, Kapitel): erst `recipes.csv` bzw. `chapters.csv` ändern, dann nachtragen - kein Rückbau,
@@ -225,12 +243,15 @@ mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R036,R037 --fot
 - Portionen wie beim Import (`servings` vor Seite vor `--portionen`). Bild nur mit `--foto` und
   `--only`. Bei geändertem Foto wird die Fotoseitenzahl der Quelle aus den Nachbarseiten
   erschlossen.
-- Kapitel-Tag: fehlender kommt dazu, ein anderer `Kapitel: …` geht; ohne `chapters.csv` bleibt
-  alles, wie es ist.
-- Nur Rezepte mit Tag `ungeprüft`; geprüfte nur mit `--force`. Ausnahme `--nur-kapitel`: ändert
-  nur Kapitel-Tags, auch bei geprüften Rezepten und ergänzten Dubletten (deren Rollback bleibt
-  exakt, neue Kapitel-Tags räumt `rollback` mit ab).
-- Alter Stand vorher in `data/<album>/sync-backup.json`, ein ersetztes Bild in `sync-backup/`.
+- Buchdaten: Kapitel-Tag (fehlender kommt dazu, ein anderes Kapitel desselben Buchs geht -
+  Kapitel anderer Bücher bleiben, ein Rezept kann in zwei Büchern stehen), Autor-Tags (nur
+  ergänzt, nie entfernt) und Beschreibung aus `descriptions.csv`. Ohne die Dateien bleibt alles.
+- Nur Rezepte mit Tag `ungeprüft`; geprüfte nur mit `--force`. Ausnahme `--nur-buchdaten`
+  (alter Name `--nur-kapitel`): ändert nur Buchdaten, auch bei geprüften Rezepten; bei ergänzten
+  Dubletten nur die Tags, nicht ihre Beschreibung (Rollback bleibt exakt, neue Tags räumt
+  `rollback` mit ab).
+- Alter Stand (Notizen, Tags, Beschreibung) vorher in `data/<album>/sync-backup.json`, ein
+  ersetztes Bild in `sync-backup/`.
 
 ## Rückgängig machen
 

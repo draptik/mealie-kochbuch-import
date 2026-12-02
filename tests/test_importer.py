@@ -179,8 +179,12 @@ class FakeMealie:
                 "recipeServings": r.get("servings"),
                 "tags": [{"id": self.tags[n], "name": n} for n in r["tags"]],
                 "notes": r["notes"],
+                "description": r.get("description", ""),
             }
         )
+
+    def set_description(self, slug, text):
+        self.recipes[slug]["description"] = text
 
     def image_bytes(self, recipe_id):
         return b"altes-bild"
@@ -1500,22 +1504,22 @@ def test_sync_chapter_only_also_for_checked_recipes(tmp_path):
         _row(notes="Zubereitung: anders"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS
     )
 
-    log = sync.sync(mealie, state, [plan], None, chapters_only=True, dry_run=True)
+    log = sync.sync(mealie, state, [plan], None, book_only=True, dry_run=True)
     assert log == ["R001 rezept-1: würde geändert", "  + Tag Kapitel: Snacks, Salate, Starter"]
     assert "Kapitel: Snacks, Salate, Starter" not in mealie.recipes["rezept-1"]["tags"]
 
-    sync.sync(mealie, state, [plan], None, chapters_only=True)
+    sync.sync(mealie, state, [plan], None, book_only=True)
     recipe = mealie.recipes["rezept-1"]
     assert recipe["tags"] == ["Buch: B", "lecker", "Kapitel: Snacks, Salate, Starter"]
     assert recipe["notes"] == notes  # Notizen bleiben trotz anderer Notiz in recipes.csv
     assert "Kapitel: Snacks, Salate, Starter" in json.loads(state.read_text())["created_tags"]
     backup = json.loads((tmp_path / "sync-backup.json").read_text())
     assert [t["name"] for t in backup[0]["tags"]] == ["Buch: B", "lecker"]
-    assert sync.sync(mealie, state, [plan], None, chapters_only=True) == ["R001 rezept-1: passt"]
+    assert sync.sync(mealie, state, [plan], None, book_only=True) == ["R001 rezept-1: passt"]
 
     # Kapitel in chapters.csv korrigiert: alter Kapitel-Tag geht, neuer kommt
     moved = importer.build_plan(_row(page="80"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
-    sync.sync(mealie, state, [moved], None, chapters_only=True)
+    sync.sync(mealie, state, [moved], None, book_only=True)
     assert recipe["tags"] == ["Buch: B", "lecker", "Kapitel: Sushi & Rice Dishes"]
 
 
@@ -1524,7 +1528,7 @@ def test_sync_without_chapters_leaves_chapter_tags(tmp_path):
     mealie.tags["Kapitel: von Hand"] = "id-hand"
     mealie.recipes["rezept-1"]["tags"].append("Kapitel: von Hand")
     assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]
-    assert "kein Kapitel" in sync.sync(mealie, state, [plan], None, chapters_only=True)[0]
+    assert "keine Buchdaten" in sync.sync(mealie, state, [plan], None, book_only=True)[0]
     assert "Kapitel: von Hand" in mealie.recipes["rezept-1"]["tags"]
 
 
@@ -1543,7 +1547,7 @@ def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
 
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
-    sync.sync(mealie, state, [plan], None, chapters_only=True)
+    sync.sync(mealie, state, [plan], None, book_only=True)
     assert web["tags"][-1] == "Kapitel: Snacks, Salate, Starter"
 
     log = importer.rollback(mealie, state, None, force=False, dry_run=False)  # ohne force: gilt als unsere Ergänzung
@@ -1620,3 +1624,79 @@ def test_shared_noun_alternative_and_leading_colon():
     assert (miso["food"]["name"], miso["note"]) == ("Miso-Paste", "helle oder hellbraune")
     assert importer._without_alternative("rote oder braune Miso-Paste") == ("Miso-Paste", "rote oder braune")
     assert oil["food"]["name"] == "Mayu-Testöl"  # Name nicht in food_aliases.csv
+
+
+def test_load_authors_and_descriptions(tmp_path):
+    assert importer.load_authors(tmp_path) == [] and importer.load_descriptions(tmp_path) == {}
+    (tmp_path / "authors.txt").write_text("Stevan Paul\n\n")
+    (tmp_path / "descriptions.csv").write_text('recipe_id,description\nr001,"Curry gehört in ...\n\nZweiter Absatz"\n')
+    assert importer.load_authors(tmp_path) == ["Stevan Paul"]
+    assert importer.load_descriptions(tmp_path) == {"R001": "Curry gehört in ...\n\nZweiter Absatz"}
+
+
+def test_import_sets_author_tag_and_read_description(tmp_path):
+    mealie = FakeMealie()
+    plan = importer.build_plan(
+        _row(), "B", tmp_path, _pages(tmp_path), {}, authors=["Stevan Paul"], descriptions={"R001": "Aus dem Buch."}
+    )
+    assert "Autor: Stevan Paul" in plan.tags
+    assert "Einleitungstext" in plan.hint
+    state = tmp_path / "imported.json"
+    importer.run(mealie, [plan], state)
+    slug = json.loads(state.read_text())["recipes"]["R001"]
+    assert mealie.recipes[slug]["description"] == "Aus dem Buch."
+
+
+def test_sync_book_data_sets_author_and_description_with_backup(tmp_path):
+    mealie, state, _ = _synced(tmp_path)
+    recipe = mealie.recipes["rezept-1"]
+    recipe["tags"].remove("ungeprüft")  # geprüft: Buchdaten gehen trotzdem
+    recipe["description"] = "Von der KI ausgedacht."
+    plan = importer.build_plan(
+        _row(),
+        "B",
+        tmp_path,
+        _pages(tmp_path),
+        {},
+        authors=["Stevan Paul"],
+        descriptions={"R001": "Curry gehört in ..."},
+    )
+    assert sync.sync(mealie, state, [plan], None, book_only=True, dry_run=True) == [
+        "R001 rezept-1: würde geändert",
+        "  + Tag Autor: Stevan Paul",
+        "  Beschreibung: Von der KI ausgedacht. -> Curry gehört in ...",
+    ]
+    assert sync.sync(mealie, state, [plan], None) == [
+        "R001 rezept-1: bleibt (geprüft - Tag 'ungeprüft' entfernt; --force ändert)"
+    ]
+    sync.sync(mealie, state, [plan], None, book_only=True)
+    assert recipe["description"] == "Curry gehört in ..."
+    assert recipe["tags"][-1] == "Autor: Stevan Paul"
+    backup = json.loads((tmp_path / "sync-backup.json").read_text())
+    assert backup[-1]["description"] == "Von der KI ausgedacht."
+    assert sync.sync(mealie, state, [plan], None, book_only=True) == ["R001 rezept-1: passt"]
+
+
+def test_sync_book_data_on_merged_duplicate_keeps_its_description(tmp_path):
+    mealie, web = _with_web_recipe()
+    web["description"] = "Fremder Text"
+    state = tmp_path / "imported.json"
+    importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
+    plan = importer.build_plan(
+        _row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, authors=["A"], descriptions={"R001": "Buch"}
+    )
+    sync.sync(mealie, state, [plan], None, book_only=True)
+    assert web["description"] == "Fremder Text" and web["tags"][-1] == "Autor: A"
+
+
+def test_sync_keeps_chapter_and_author_tags_of_other_books(tmp_path):
+    mealie, state, _ = _synced(tmp_path)
+    recipe = mealie.recipes["rezept-1"]
+    for tag in ("Kapitel: Aus Buch 2", "Autor: Andere Autorin", "Kapitel: Sushi & Rice Dishes"):
+        mealie.tags[tag] = f"id-{tag}"
+        recipe["tags"].append(tag)
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS, authors=["Stevan Paul"])
+    log = sync.sync(mealie, state, [plan], None, book_only=True)
+    assert "  - Tag Kapitel: Sushi & Rice Dishes" in log  # anderes Kapitel dieses Buchs: korrigiert
+    assert "Kapitel: Aus Buch 2" in recipe["tags"] and "Autor: Andere Autorin" in recipe["tags"]
+    assert {"Kapitel: Snacks, Salate, Starter", "Autor: Stevan Paul"} <= set(recipe["tags"])

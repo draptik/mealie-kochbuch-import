@@ -205,6 +205,9 @@ class Mealie:
             fields["recipeServings"] = servings
         self._http.patch(f"/recipes/{slug}", json=fields).raise_for_status()
 
+    def set_description(self, slug: str, text: str) -> None:
+        self._http.patch(f"/recipes/{slug}", json={"description": text}).raise_for_status()
+
     def usage(self, kind: str, item_id: str) -> int:
         """Anzahl Rezepte, die dieses Lebensmittel bzw. diese Einheit verwenden."""
         params = {"foods": item_id} if kind == "foods" else {"queryFilter": f'recipeIngredient.unit.id = "{item_id}"'}
