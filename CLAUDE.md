@@ -85,7 +85,9 @@ Notizen geprüft - gedruckte Zierschrift wie „Kiss the Cook“, „ALL IN“ i
 (`check-units`) ohne Befund, Schritt 4 (Probelauf) erledigt: 116 Rezepte, 16 mit gedruckter
 Portionsangabe; 2 „mögliche Dubletten“ sind Fehlalarm (R020 Wok-Spargel ≠ Beef-Wok, R059
 Kräuterseitlinge ≠ Web-Fassung mit Paste) - nicht ersetzen. `pruefung.html` nach neuem Muster
-umgebaut (03.12.2026), weiter mit Schritt 5 (Beispielimport). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
+umgebaut (03.12.2026). Schritte 5-8 erledigt: Batch 0 (16 Rezepte: R006 R020 R037 R039 R050
+R058 R059 R075 R082 R091 R094 R100 R107 R112 R115 R116), Freigabe übernommen, 0 Funde; „Pkg.“ als
+Kilogramm im Code behoben. Weiter: Schritt 9 (Nutzer-OK für den Rest, ~100 Rezepte). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
 `analysis-backup/`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
 mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`), Randspalten als Notiz. Von Hand
 in `recipes.csv`: Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos (R047-R063), Pizza als
