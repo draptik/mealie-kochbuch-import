@@ -132,7 +132,25 @@ Was der Import macht (`importer.py`, `mealie.py`):
   „ohne Portionen“.
 - Zutaten: Mealies Parser plus eigene Reparaturen, siehe [zutaten-regeln.md](zutaten-regeln.md).
 - Dubletten (Rezept gibt es schon in Mealie, z. B. von einer Webseite): nur Buch-Tag, Bewertung
-  und Notizen ergänzt; Bild, Zutaten, Text bleiben, kein `ungeprüft`.
+  und Notizen ergänzt; Bild, Zutaten, Text bleiben, kein `ungeprüft`. **Nutzer will aber die
+  Buchfassung behalten** (02.12.2026: Web-Fassungen haben 4 Portionen und schlechter zerlegte
+  Zutaten) - danach mit `dublette` umstellen (unten).
+- **Dubletten ersetzen (`dublette`):** Buchfassung bleibt; sie übernimmt von der Web-Fassung
+  Tags, Kategorien, Quell-Link, Nährwerte, eigene Notizen, Bewertung/Favorit des Nutzers und
+  Essensplan-Einträge, dann wird die Web-Fassung gesichert (`dubletten-backup.json`, Bild
+  daneben) und gelöscht; der Zähler „(1)“ im Namen fällt weg. Destruktiv: vorher Mealie sichern.
+  War das Rezept nur ergänzt (`merged`), zwei Aufrufe: der erste setzt die Web-Fassung exakt
+  zurück und legt die Buchfassung an (🌐, `ungeprüft`; danach Einleitung über `descriptions
+  --only`, `descriptions.csv`, `sync --nur-buchdaten`), der zweite ersetzt nach der Prüfung.
+  ```sh
+  mise run kochbuch -- dublette "<album>" R170 <slug-der-web-fassung> --dry-run
+  mise run kochbuch -- dublette "<album>" R006 <slug-der-web-fassung> --portionen 2   # Schritt 1 bei merged
+  ```
+  Rollback eines so ersetzten Rezepts warnt: die Web-Fassung kommt nur aus der Sicherung bzw.
+  dem Mealie-Backup zurück. Bewertungen anderer Nutzer kann der API-Schlüssel nicht lesen (403).
+- Die Dublettensuche vergleicht nur Titel (ab 0,9 Ähnlichkeit, Mealies Suche): Bei Buch 1 fehlten
+  so 3 Rezepte (Akzent „sò“/„Sô“, Online-Titel länger). Vor dem Import zusätzlich nach Titelanfang
+  und Zutaten suchen (offen im Code).
 - Am Ende: neu angelegte Lebensmittel/Einheiten auflisten, freigegebene Namenskorrekturen
   anwenden (`name_fixes.csv`, siehe [stammdaten.md](stammdaten.md)) und die Zutaten prüfen
   (unten). Neue Lebensmittel ansehen; soll eins auf ein vorhandenes zeigen, `food_aliases.csv`

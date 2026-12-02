@@ -383,6 +383,40 @@ def _foreign_chapters(settings: Settings, folder: Path) -> dict[str, set[str]]:
     return result
 
 
+def cmd_merge_duplicate(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    state_file = folder / "imported.json"
+    state = importer.load_state(state_file)
+    rid = args.rezept.upper()
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    if rid in state["recipes"]:
+        print("\n".join(importer.replace_web_copy(mealie, state_file, rid, args.ziel, args.dry_run)))
+    elif state["merged"].get(rid, {}).get("slug") == args.ziel:
+        # Schritt 1 von 2: bisher nur ergänzt - Web-Fassung exakt zurücksetzen, Buchfassung neu anlegen
+        if not args.portionen:
+            raise SystemExit("Schritt 1 legt die Buchfassung an: --portionen wie beim Import des Buchs angeben")
+        plans = [p for p in importer.load_plans(args.album, folder, args.portionen) if p.recipe_id == rid]
+        if not plans:
+            raise SystemExit(f"{rid} steht nicht (oder als skip) in recipes.csv")
+        print("\n".join(importer.unmerge(mealie, state_file, rid, args.dry_run)))
+        if args.dry_run:
+            print(f"{rid}: Buchfassung würde neu angelegt (🌐 OpenAI über Mealie), mit Tag 'ungeprüft'")
+            print(f'  danach prüfen, dann erneut: dublette "{args.album}" {rid} {args.ziel}')
+        elif rid not in importer.load_state(state_file)["merged"]:
+            mealie.noun_forms = names.NounForms(
+                Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json"
+            )
+            mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
+            created = importer.run(mealie, plans, state_file, importer.load_line_fixes(folder), always_new={rid})
+            for slug in created:
+                print(f"{rid}: Buchfassung angelegt {settings.mealie_url}/g/home/r/{slug}")
+            print(f'  prüfen, dann erneut: dublette "{args.album}" {rid} {args.ziel}')
+    else:
+        raise SystemExit(f"{rid} ist in diesem Album weder importiert noch als Dublette von {args.ziel} ergänzt")
+    if args.dry_run:
+        print("(Probelauf, nichts geändert)")
+
+
 def cmd_mark_checked(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "imported.json").exists():
@@ -727,6 +761,14 @@ def main() -> None:
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
+    p = sub.add_parser(
+        "dublette", help="Dublette Buch/Webseite: Buchfassung behalten, Web-Fassung übernehmen und löschen"
+    )
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("rezept", help="Rezeptnummer im Buch, z. B. R170")
+    p.add_argument("ziel", help="Slug der Web-Fassung, die ersetzt wird")
+    p.add_argument("--portionen", type=float, help="wie beim Import")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
     p = sub.add_parser("check-units", help="typische Kochbuch-Einheiten (units.csv) gegen Mealie prüfen")
     p.add_argument("--apply", action="store_true", help="fehlende Einheiten anlegen, fehlende Plurale setzen")
     p = sub.add_parser("fix-names", help="freigegebene Namen/Pluralnamen in Mealie korrigieren (name_fixes.csv)")
@@ -760,6 +802,7 @@ def main() -> None:
         "sync": cmd_sync,
         "descriptions": cmd_descriptions,
         "freigeben": cmd_mark_checked,
+        "dublette": cmd_merge_duplicate,
         "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,

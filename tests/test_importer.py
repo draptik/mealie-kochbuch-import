@@ -85,6 +85,7 @@ class FakeMealie:
         self.foods = {name: f"food-{name}" for name in existing_foods}
         self.created_foods, self.created_units = [], []
         self.ai_tags = []
+        self.ratings, self.mealplans = {}, []
 
     def exists(self, slug):
         return slug in self.recipes
@@ -181,8 +182,38 @@ class FakeMealie:
                 "tags": [{"id": self.tags[n], "name": n} for n in r["tags"]],
                 "notes": r["notes"],
                 "description": r.get("description", ""),
+                "name": r.get("name", slug),
+                "orgURL": r.get("orgURL"),
+                "recipeCategory": r.get("categories", []),
+                "nutrition": r.get("nutrition", {}),
             }
         )
+
+    def patch_recipe(self, slug, fields):
+        r = self.recipes[slug]
+        if "tags" in fields:
+            for tag in fields["tags"]:
+                self.tags.setdefault(tag["name"], tag["id"])
+            r["tags"] = [tag["name"] for tag in fields["tags"]]
+        if "notes" in fields:
+            r["notes"] = fields["notes"]
+        if "recipeCategory" in fields:
+            r["categories"] = fields["recipeCategory"]
+        for key, field in (("orgURL", "orgURL"), ("nutrition", "nutrition")):
+            if key in fields:
+                r[field] = fields[key]
+
+    def self_rating(self, recipe_id):
+        return self.ratings.get(recipe_id)
+
+    def set_self_rating(self, slug, rating, favorite):
+        self.ratings[f"id-{slug}"] = {"recipeId": f"id-{slug}", "rating": rating, "isFavorite": favorite}
+
+    def mealplan_entries(self, recipe_id):
+        return [e for e in self.mealplans if e["recipeId"] == recipe_id]
+
+    def set_mealplan_recipe(self, entry, recipe_id):
+        entry["recipeId"] = recipe_id
 
     def set_description(self, slug, text):
         self.recipes[slug]["description"] = text
@@ -246,6 +277,7 @@ def test_run_is_idempotent(tmp_path):
         "created_foods": [{"id": "food-Mehl", "name": "Mehl"}],
         "created_units": [],
         "merged": {},
+        "replaced": {},
     }
     first, second = mealie.recipes["rezept-1"]["ingredients"]
     assert (first["title"], first["quantity"], first["unit"]["name"], first["food"]["name"]) == (
@@ -1785,3 +1817,53 @@ def test_mark_checked_keeps_stale_fingerprint_after_manual_change(tmp_path):
     importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
     web["notes"].append({"title": "", "text": "von Hand"})
     assert not any("nachgeführt" in line for line in importer.mark_checked(mealie, state))
+
+
+def _book_and_web(tmp_path):
+    mealie, web = _with_web_recipe()
+    web.update(
+        orgURL="https://example.org/linsen",
+        categories=[{"id": "c1", "name": "Suppe"}],
+        nutrition={"calories": "400"},
+        servings=4,
+    )
+    mealie.ratings = {"id-linsensuppe": {"recipeId": "id-linsensuppe", "rating": 5.0, "isFavorite": True}}
+    mealie.mealplans = [{"id": 1, "date": "2025-09-15", "entryType": "dinner", "recipeId": "id-linsensuppe"}]
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    importer.run(mealie, [plan], state, always_new={"R001"})  # übersehene Dublette: Buchfassung angelegt
+    return mealie, state, plan
+
+
+def test_replace_web_copy_keeps_book_version_and_takes_over_web_data(tmp_path):
+    mealie, state, _ = _book_and_web(tmp_path)
+    book = json.loads(state.read_text())["recipes"]["R001"]
+    mealie.recipes[book]["name"] = "Linsensuppe (1)"
+    log = importer.replace_web_copy(mealie, state, "R001", "linsensuppe", dry_run=True)
+    assert "linsensuppe" in mealie.recipes and any("5 Sterne, Favorit" in line for line in log)
+    importer.replace_web_copy(mealie, state, "R001", "linsensuppe")
+    assert "linsensuppe" not in mealie.recipes
+    kept = mealie.recipes[book]
+    assert {"Suppe", "lecker", "Buch: B"} <= set(kept["tags"])
+    assert kept["orgURL"] == "https://example.org/linsen" and kept["categories"][0]["name"] == "Suppe"
+    assert kept["nutrition"] == {"calories": "400"} and {"title": "Tipp", "text": "x"} in kept["notes"]
+    assert kept["name"] == "Linsensuppe"
+    assert mealie.ratings[f"id-{book}"]["isFavorite"] and mealie.mealplans[0]["recipeId"] == f"id-{book}"
+    backup = json.loads((tmp_path / "dubletten-backup.json").read_text())["linsensuppe"]
+    assert backup["recipe"]["name"] == "Linsensuppe" and backup["rating"]["rating"] == 5.0
+    assert (tmp_path / "dubletten-backup-linsensuppe.webp").read_bytes() == b"altes-bild"
+    assert json.loads(state.read_text())["replaced"]["R001"]["slug"] == "linsensuppe"
+    log = importer.rollback(mealie, state, None, force=True, dry_run=True)
+    assert any("ACHTUNG ersetzt die gelöschte Web-Fassung" in line for line in log)
+
+
+def test_unmerge_restores_web_version_so_book_version_can_be_created(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    importer.run(mealie, [plan], state)  # beim Import erkannt: nur ergänzt
+    assert "Buch: B" in web["tags"]
+    importer.unmerge(mealie, state, "R001")
+    assert web == original and "R001" not in json.loads(state.read_text())["merged"]
+    assert importer.run(mealie, [plan], state, always_new={"R001"}) == ["rezept-1"]

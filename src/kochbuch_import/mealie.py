@@ -211,6 +211,31 @@ class Mealie:
             fields["recipeServings"] = servings
         self._http.patch(f"/recipes/{slug}", json=fields).raise_for_status()
 
+    def patch_recipe(self, slug: str, fields: dict) -> None:
+        self._http.patch(f"/recipes/{slug}", json=fields).raise_for_status()
+
+    def self_rating(self, recipe_id: str) -> dict | None:
+        """Bewertung und Favorit des Nutzers mit dem API-Schlüssel (in Mealie pro Nutzer)."""
+        response = self._http.get("/users/self/ratings")
+        response.raise_for_status()
+        return next((r for r in response.json()["ratings"] if r["recipeId"] == recipe_id), None)
+
+    def set_self_rating(self, slug: str, rating: float | None, favorite: bool) -> None:
+        me = self._http.get("/users/self")
+        me.raise_for_status()
+        body = {"rating": rating, "isFavorite": favorite}
+        self._http.post(f"/users/{me.json()['id']}/ratings/{slug}", json=body).raise_for_status()
+
+    def mealplan_entries(self, recipe_id: str) -> list[dict]:
+        params = {"perPage": -1, "start_date": "2000-01-01", "end_date": "2100-01-01"}
+        response = self._http.get("/households/mealplans", params=params)
+        response.raise_for_status()
+        return [e for e in response.json()["items"] if e.get("recipeId") == recipe_id]
+
+    def set_mealplan_recipe(self, entry: dict, recipe_id: str) -> None:
+        body = {k: v for k, v in entry.items() if k != "recipe"} | {"recipeId": recipe_id}
+        self._http.put(f"/households/mealplans/{entry['id']}", json=body).raise_for_status()
+
     def set_description(self, slug: str, text: str) -> None:
         self._http.patch(f"/recipes/{slug}", json={"description": text}).raise_for_status()
 
