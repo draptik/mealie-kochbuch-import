@@ -1852,6 +1852,9 @@ def test_replace_web_copy_keeps_book_version_and_takes_over_web_data(tmp_path):
     backup = json.loads((tmp_path / "dubletten-backup.json").read_text())["linsensuppe"]
     assert backup["recipe"]["name"] == "Linsensuppe" and backup["rating"]["rating"] == 5.0
     assert (tmp_path / "dubletten-backup-linsensuppe.webp").read_bytes() == b"altes-bild"
+    assert kept["photo"] == tmp_path / "dubletten-backup-linsensuppe.webp"  # Web-Bild wird Hauptbild
+    assert (tmp_path / f"dubletten-backup-{book}-buchfoto.webp").exists()
+    assert "schon übernommen" in importer.replace_web_copy(mealie, state, "R001", "linsensuppe")[0]
     assert json.loads(state.read_text())["replaced"]["R001"]["slug"] == "linsensuppe"
     log = importer.rollback(mealie, state, None, force=True, dry_run=True)
     assert any("ACHTUNG ersetzt die gelöschte Web-Fassung" in line for line in log)

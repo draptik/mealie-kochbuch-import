@@ -137,8 +137,10 @@ Was der Import macht (`importer.py`, `mealie.py`):
   Zutaten) - danach mit `dublette` umstellen (unten).
 - **Dubletten ersetzen (`dublette`):** Buchfassung bleibt; sie übernimmt von der Web-Fassung
   Tags, Kategorien, Quell-Link, Nährwerte, eigene Notizen, Bewertung/Favorit des Nutzers und
-  Essensplan-Einträge, dann wird die Web-Fassung gesichert (`dubletten-backup.json`, Bild
-  daneben) und gelöscht; der Zähler „(1)“ im Namen fällt weg. Destruktiv: vorher Mealie sichern.
+  Essensplan-Einträge und das Bild (Nutzer: dasselbe Foto, online schärfer; Buchfoto in
+  `dubletten-backup-<slug>-buchfoto.webp`, zurück mit `sync --foto`), dann wird die Web-Fassung
+  gesichert (`dubletten-backup.json`, Bild daneben) und gelöscht; der Zähler „(1)“ im Namen fällt
+  weg. Erneuter Aufruf nach dem Ersetzen trägt nur das Web-Bild nach. Destruktiv: vorher Mealie sichern.
   War das Rezept nur ergänzt (`merged`), zwei Aufrufe: der erste setzt die Web-Fassung exakt
   zurück und legt die Buchfassung an (🌐, `ungeprüft`; danach Einleitung über `descriptions
   --only`, `descriptions.csv`, `sync --nur-buchdaten`), der zweite ersetzt nach der Prüfung.

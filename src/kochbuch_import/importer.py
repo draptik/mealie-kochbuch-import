@@ -1277,13 +1277,18 @@ def replace_web_copy(
     """Dublette Buch/Webseite: die Buchfassung bleibt (geprüft, Buchportionen, Buchfoto). Sie
     bekommt von der Web-Fassung Tags, Kategorien, Quell-Link, Nährwerte (falls leer), deren eigene
     Notizen, die Bewertung/den Favoriten des Nutzers und deren Essensplan-Einträge; danach wird die
-    Web-Fassung gesichert (dubletten-backup.json, Bild daneben) und gelöscht. Mealies Zähler "(1)"
+    Web-Fassung gesichert (dubletten-backup.json, Bild daneben) und gelöscht. Das Web-Bild wird
+    Hauptbild (Nutzer: dasselbe Foto in besserer Qualität; das Buchfoto liegt daneben in der
+    Sicherung und kommt mit sync --foto zurück). Ist die Web-Fassung schon ersetzt, wird nur das Bild
+    aus der Sicherung nachgetragen. Mealies Zähler "(1)"
     im Namen der Buchfassung fällt dann weg. Nur für ein Rezept, das als eigenes Rezept importiert
     ist; ein bloß ergänztes erst mit unmerge() zurücksetzen und neu anlegen."""
     state, log = load_state(state_file), []
     slug = state["recipes"].get(recipe_id)
     if not slug or not mealie.exists(slug):
         return [f"{recipe_id}: keine Buchfassung in Mealie - nichts zu tun"]
+    if state["replaced"].get(recipe_id, {}).get("slug") == web_slug:  # Buchfassung trägt evtl. schon den Slug
+        return _image_from_backup(mealie, state_file, recipe_id, slug, web_slug, dry_run)
     if not mealie.exists(web_slug):
         return [f"{recipe_id}: {web_slug} gibt es nicht in Mealie"]
     if web_slug in state["recipes"].values() or web_slug == slug:
@@ -1317,6 +1322,7 @@ def replace_web_copy(
     stars = (rating or {}).get("rating")
     log.append(f"  übernimmt deine Bewertung: {f'{stars:g} Sterne' if stars else '-'}{', Favorit' if fav else ''}")
     log.append(f"  Essensplan umhängen: {', '.join(e['date'] + ' ' + e['entryType'] for e in plans) or '-'}")
+    log.append(f"  übernimmt Bild: {'ja (Buchfoto wird gesichert)' if web.get('image') else '-'}")
     _differences(book, web, log)
     if dry_run:
         return log
@@ -1326,8 +1332,12 @@ def replace_web_copy(
     backup[web_slug] = {"recipe": web, "rating": rating, "mealplans": plans, "replaced_by": slug}
     backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
     image = mealie.image_bytes(web["id"])
+    web_image = state_file.with_name(f"dubletten-backup-{web_slug}.webp")
     if image:
-        state_file.with_name(f"dubletten-backup-{web_slug}.webp").write_bytes(image)
+        web_image.write_bytes(image)
+        own = mealie.image_bytes(book["id"])
+        if own:
+            state_file.with_name(f"dubletten-backup-{slug}-buchfoto.webp").write_bytes(own)
     fields = {
         "tags": (book.get("tags") or []) + tags,
         "recipeCategory": (book.get("recipeCategory") or []) + cats,
@@ -1338,6 +1348,8 @@ def replace_web_copy(
     if nutrition:
         fields["nutrition"] = nutrition
     mealie.patch_recipe(slug, fields)
+    if image:
+        mealie.set_image(slug, web_image)
     if rating and (rating.get("rating") or rating.get("isFavorite")):
         mealie.set_self_rating(slug, rating.get("rating"), bool(rating.get("isFavorite")))
     for entry in plans:
@@ -1352,6 +1364,25 @@ def replace_web_copy(
         log.append(f"  umbenannt: {name} ({new_slug})")
     log.append(f"  erledigt (Sicherung in {backup_file.name})")
     return log
+
+
+def _image_from_backup(
+    mealie: Mealie, state_file: Path, recipe_id: str, slug: str, web_slug: str, dry_run: bool
+) -> list[str]:
+    """Web-Bild einer schon ersetzten Web-Fassung aus der Sicherung als Hauptbild nachtragen."""
+    web_image = state_file.with_name(f"dubletten-backup-{web_slug}.webp")
+    if not web_image.exists():
+        return [f"{recipe_id}: Web-Fassung schon ersetzt, kein gesichertes Web-Bild"]
+    own_file = state_file.with_name(f"dubletten-backup-{slug}-buchfoto.webp")
+    if own_file.exists():
+        return [f"{recipe_id}: Web-Fassung schon ersetzt, Web-Bild schon übernommen"]
+    if dry_run:
+        return [f"{recipe_id}: Web-Fassung schon ersetzt - Web-Bild würde Hauptbild (Buchfoto wird gesichert)"]
+    own = mealie.image_bytes(mealie.recipe(slug)["id"])
+    if own:
+        own_file.write_bytes(own)
+    mealie.set_image(slug, web_image)
+    return [f"{recipe_id}: Web-Bild aus der Sicherung übernommen (Buchfoto in {own_file.name})"]
 
 
 def unmerge(mealie: Mealie, state_file: Path, recipe_id: str, dry_run: bool = False) -> list[str]:

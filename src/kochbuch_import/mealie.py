@@ -62,7 +62,9 @@ class Mealie:
         response = self._http.put(
             f"/recipes/{slug}/image",
             data={"extension": image.suffix.lstrip(".") or "jpg"},
-            files={"image": (image.name, image.read_bytes(), "image/jpeg")},
+            files={
+                "image": (image.name, image.read_bytes(), "image/webp" if image.suffix == ".webp" else "image/jpeg")
+            },
         )
         response.raise_for_status()
 

@@ -115,8 +115,8 @@ R170, R015, R178 (übersehene Dubletten) mit `dublette` ersetzt (Web gelöscht, 
 sind als Buchfassung neu angelegt (`ungeprüft`, Einleitung und 2 Portionen gesetzt) - **offen:
 Nutzer prüft, dann je `dublette "Kochbuch Schneller Teller" <R> <web-slug>` (Schritt 2) nach
 Mealie-Backup, danach `freigeben`.** Web-Slugs = alter `merged`-Eintrag (in
-`dubletten-backup`/Probelauf sichtbar; aktuell gleich dem Namen ohne „-1“). Kategorie „Snack“ und
-„Snacks“ doppelt bei R170. Shabu Shabu/Sukiyaki (Buch 3 an Buch 2 ergänzt) nicht angefasst.
+`dubletten-backup`/Probelauf sichtbar; aktuell gleich dem Namen ohne „-1“). Web-Bild wird Hauptbild (Nutzer),
+bei den 3 schon nachgetragen. Shabu Shabu/Sukiyaki (Buch 3 an Buch 2 ergänzt) nicht angefasst.
 
 **Weiter mit:** Dubletten oben abschließen, dann nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
 
