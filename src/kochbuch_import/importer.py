@@ -172,16 +172,26 @@ def build_plan(
     source = f"{album}, S. {page}"
     photo = None
     if row["photo_page"]:
-        photo = _photo_for(pages[row["photo_page"]], folder)
+        photo = _photo_for(pages[row["photo_page"]], folder, _int(row.get("dish")))
         if row["photo_page"] not in text_labels and photo_numbers.get(row["recipe_id"]):
             source += f", Foto S. {photo_numbers[row['recipe_id']]}"
+    analyses = [pages[label]["analysis"] for label in text_labels]
+    number = _int(row.get("number"))
+    side_notes = list({(a["side_note"]["heading"], a["side_note"]["text"]): 0 for a in analyses if a.get("side_note")})
+    ingredients = (
+        "Zutaten nur aus der gedruckten Zutatenliste - keine Zutaten aus dem Zubereitungstext ergänzen."
+        if all(a.get("has_ingredient_list", True) for a in analyses)
+        else "Das Rezept hat keine eigene Zutatenliste: die Zutaten mit Mengen aus seinem Text übernehmen, "
+        "nur die dieses Rezepts."
+    )
     hint = (
-        f"Rezept „{normal_case(row['title'])}“ von Seite {page} aus dem Kochbuch „{album}“. Übernimm nur "
-        "dieses Rezept, in der Sprache des Buchs und so wie gedruckt. Titel in normaler Groß- und "
-        "Kleinschreibung, nicht in Großbuchstaben. Zutaten nur aus der gedruckten Zutatenliste - keine "
-        "Zutaten aus dem Zubereitungstext ergänzen. Keine Zeitangaben übernehmen. Handschriftliche "
+        f"Rezept {f'Nr. {number} ' if number is not None else ''}„{normal_case(row['title'])}“ von Seite "
+        f"{page} aus dem Kochbuch „{album}“. Übernimm nur dieses Rezept, in der Sprache des Buchs und so "
+        "wie gedruckt. Titel in normaler Groß- und Kleinschreibung, nicht in Großbuchstaben. "
+        f"{ingredients} Keine Zeitangaben übernehmen. Handschriftliche "
         "Notizen und Post-its nicht übernehmen. Beschreibung: nur den gedruckten Einleitungstext des "
         "Rezepts wörtlich übernehmen; gibt es keinen, die Beschreibung leer lassen - nichts selbst formulieren."
+        + "".join(f" Die Randspalte „{heading}“ gehört nicht zum Rezept." for heading, _ in side_notes)
     )
     tags = [f"{BOOK_PREFIX}{album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
     chapter = chapter_for(row["page"], chapters)
@@ -202,16 +212,23 @@ def build_plan(
         photo=photo,
         hint=hint,
         tags=tags,
-        notes=[{"title": "Quelle", "text": source}] + parse_notes(row.get("notes", "")),
+        notes=[{"title": "Quelle", "text": source}]
+        + [{"title": heading, "text": text} for heading, text in side_notes]
+        + parse_notes(row.get("notes", "")),
     )
 
 
-def _photo_for(page: dict, folder: Path) -> Path:
-    """Zuschnitt des Fotos; fehlt er (z. B. Foto in recipes.csv geändert), wird er jetzt erzeugt."""
-    target = folder / "crops" / f"{page['asset_id']}.jpg"
+def _int(value: str | None) -> int | None:
+    return int(value) if value and value.strip() else None
+
+
+def _photo_for(page: dict, folder: Path, dish_position: int | None = None) -> Path:
+    """Zuschnitt des Fotos (bei mehreren Gerichten: des eigenen Tellers); fehlt er (z. B. Foto in
+    recipes.csv geändert), wird er jetzt erzeugt."""
+    target = crop.crop_path(folder, page["asset_id"], dish_position)
     if target.exists():
         return target
-    dish = page["analysis"].get("dish_bbox")
+    dish = crop.dish_box(page["analysis"], dish_position)
     if not dish:
         return folder / page["preview"]
     return crop.crop_dish(folder / page["preview"], dish, target, page["analysis"].get("photo_bbox"))

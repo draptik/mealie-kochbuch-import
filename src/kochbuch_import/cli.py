@@ -210,9 +210,9 @@ def cmd_group(settings: Settings, args) -> None:
     notes_usage = _reread_notes(result.recipes, by_label, vision, images)
     for recipe in result.recipes:
         photo = by_label.get(recipe.photo_page)
-        dish = photo.analysis.get("dish_bbox") if photo else None
+        dish = crop.dish_box(photo.analysis, recipe.dish) if photo else None
         if dish:
-            target = folder / "crops" / f"{photo.asset_id}.jpg"
+            target = crop.crop_path(folder, photo.asset_id, recipe.dish)
             crop.crop_dish(folder / photo.preview, dish, target, photo.analysis.get("photo_bbox"))
             recipe.crop = str(target.relative_to(folder))
 

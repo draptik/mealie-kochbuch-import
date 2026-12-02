@@ -15,6 +15,8 @@ CSV_FIELDS = [
     "servings",  # gedruckte Portionen; leer = Standard des Buchs (kochbuch import --portionen)
     "text_pages",
     "photo_page",
+    "number",  # gedruckte Nummer auf einer Sammelseite ("2. Tomate-Mozzarella")
+    "dish",  # eigener Teller auf der Bildseite (Position in dishes der Analyse, ab 1); leer = ganzes Gericht
     "status",
     "reasons",
     "verdict",
@@ -171,6 +173,11 @@ def apply_corrections(result: Result, csv_path: Path, pages: dict[str, Page]) ->
                 warnings.append(f"{r.id}: Foto {photo} gibt es nicht, Korrektur nicht angezeigt")
             else:
                 r.photo_page, r.photo_method, r.photo_page_number, r.crop = photo, photo and "manual", None, None
+        dish = int(row["dish"]) if (row.get("dish") or "").strip() else None
+        if dish != r.dish:  # anderer Teller: Zuschnitt entsteht erst beim Import neu
+            r.dish, r.crop = dish, None
+        number = (row.get("number") or "").strip()
+        r.number = int(number) if number else None
         r.status = row["status"] or r.status
         r.reasons = [x.strip() for x in row["reasons"].split("; ") if x.strip()]
         r.verdict = row["verdict"] or None
@@ -366,6 +373,8 @@ def write_csv(result: Result, target: Path) -> None:
                     "servings": r.servings or "",
                     "text_pages": " ".join(r.text_pages),
                     "photo_page": r.photo_page or "",
+                    "number": "" if r.number is None else r.number,
+                    "dish": r.dish or "",
                     "status": r.status,
                     "reasons": "; ".join(r.reasons),
                     "verdict": r.verdict or "",

@@ -42,6 +42,10 @@ PAGE_SCHEMA = {
         "photo_bbox",
         "servings",
         "text_legible",
+        "recipe_numbers",
+        "has_ingredient_list",
+        "side_note",
+        "dishes",
     ],
     "properties": {
         "page_type": {"type": "string", "enum": PAGE_TYPES},
@@ -56,6 +60,32 @@ PAGE_SCHEMA = {
         "photo_bbox": BOX,
         "servings": {"type": ["integer", "null"]},
         "text_legible": {"type": "boolean"},
+        "recipe_numbers": {"type": "array", "items": {"type": ["integer", "null"]}},
+        "has_ingredient_list": {"type": "boolean"},
+        "side_note": {
+            "anyOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["heading", "text"],
+                    "properties": {"heading": {"type": "string"}, "text": {"type": "string"}},
+                },
+            ]
+        },
+        "dishes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["number", "title", "bbox"],
+                "properties": {
+                    "number": {"type": ["integer", "null"]},
+                    "title": {"type": ["string", "null"]},
+                    "bbox": BOX,
+                },
+            },
+        },
     },
 }
 
@@ -105,6 +135,18 @@ like "ergibt 12 Stück" or "für eine Springform".
 photo_bbox: for pages showing a dish photo, the box of the printed photograph itself (its
 rectangular edges on the main page), same coordinates. It must not include the page margin,
 the neighbouring page, the book edge or the table. null if there is no dish photo.
+recipe_numbers: same length and order as recipe_titles: the number printed in front of each
+recipe title (e.g. 2 for "2. TOMATE-MOZZARELLA"), null for a title without a number.
+has_ingredient_list: true if the recipes on this page have a separate printed ingredient list;
+false if the ingredients are only mentioned inside the running text (short numbered recipes).
+side_note: a printed side column or box with tips that applies to all recipes on the page (e.g.
+"Tomaten lieben auch: Estragon, Kerbel, …"): its heading and its text word for word, without
+the heading; null if there is none. Not a recipe, not an introduction to a single recipe.
+dishes: for pages showing a dish photo, every separately plated dish (plate, bowl, glass) in
+the photo, ordered by printed number if the dishes are numbered: number = the small number
+printed next to it (null if none), title = the recipe title printed directly next to or under
+this dish on the same page (null if none), bbox = box around this dish as in dish_bbox. One
+entry for a photo of a single dish; empty list if there is no dish photo.
 """
 
 NOTE_KINDS = ["rating", "ingredients", "steps", "other"]

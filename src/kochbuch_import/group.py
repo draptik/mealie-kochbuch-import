@@ -7,6 +7,11 @@ keine gedruckte Seitenzahl. Verwendete Hinweise, der stärkste zuerst:
 3. das Bildmodell vergleicht das Foto mit den Zutaten benachbarter Rezepte
 4. zeitliche Nähe (direkt vor/nach der Rezeptseite fotografiert)
 5. eine Lücke in den Seitenzahlen neben dem Rezept (dort säße eine Bildseite ohne Seitenzahl)
+
+Sammelseiten (z. B. „Simple & Clever Cooking“): mehrere nummerierte Kurzrezepte auf einer Seite,
+eine Bildseite zeigt alle Gerichte mit derselben Nummer. Die Bildseite gehört dann allen Rezepten
+der Seite, jedes bekommt seinen eigenen Teller (`dish`, Position in `dishes` der Analyse).
+Ebenso zwei Rezepte mit Foto auf einer Seite: Teller nach dem danebengedruckten Titel.
 """
 
 from collections import Counter
@@ -64,6 +69,8 @@ class Recipe:
     status: str = "ok"  # ok | check
     reasons: list[str] = field(default_factory=list)
     shares_page_with: list[str] = field(default_factory=list)
+    number: int | None = None  # gedruckte Nummer auf einer Sammelseite ("2. Tomate-Mozzarella")
+    dish: int | None = None  # Teller auf der Bildseite: Position in analysis["dishes"], ab 1
 
     def flag(self, reason: str) -> None:
         self.status = "check"
@@ -162,14 +169,38 @@ def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
     return kept, duplicates
 
 
+def _pick_dish(recipe: Recipe, page: Page) -> None:
+    """Eigenen Teller wählen, wenn das Foto mehrere Gerichte zeigt: nach gedruckter Nummer, sonst
+    nach dem daneben gedruckten Titel. Kein Treffer: ganzes Foto, zur Prüfung markiert."""
+    dishes = page.analysis.get("dishes") or []
+    if len(dishes) < 2:
+        return
+    for position, dish in enumerate(dishes, 1):
+        if recipe.number is not None and dish.get("number") == recipe.number:
+            recipe.dish = position
+            return
+    for position, dish in enumerate(dishes, 1):
+        if dish.get("title") and _title_ratio(dish["title"], recipe.title) >= TITLE_MATCH_RATIO:
+            recipe.dish = position
+            return
+    recipe.flag(f"Foto {page.label} zeigt {len(dishes)} Gerichte, eigener Teller nicht gefunden")
+
+
+def _numbered_dishes(page: Page) -> bool:
+    return sum(d.get("number") is not None for d in page.analysis.get("dishes") or []) >= 2
+
+
 def _build_recipes(pages: list[Page]) -> list[Recipe]:
     recipes: list[Recipe] = []
     for page in pages:
         if page.type not in ("recipe", "recipe_with_photo"):
             continue
         titles = page.analysis["recipe_titles"] or ["(ohne Titel)"]
+        numbers = page.analysis.get("recipe_numbers") or []
+        if len(numbers) != len(titles):
+            numbers = [None] * len(titles)
         on_page = []
-        for title in titles:
+        for title, number in zip(titles, numbers, strict=True):
             recipe = Recipe(
                 id=f"R{len(recipes) + 1:03d}",
                 title=title,
@@ -178,9 +209,11 @@ def _build_recipes(pages: list[Page]) -> list[Recipe]:
                 text_pages=[page.label],
                 time_index=page.index,
                 servings=page.analysis.get("servings"),
+                number=number,
             )
             if page.type == "recipe_with_photo":
                 recipe.photo_page, recipe.photo_method = page.label, "same_page"
+                _pick_dish(recipe, page)
             if title == "(ohne Titel)":
                 recipe.flag("kein Titel erkannt")
             recipes.append(recipe)
@@ -188,7 +221,8 @@ def _build_recipes(pages: list[Page]) -> list[Recipe]:
         if len(on_page) > 1:
             for recipe in on_page:
                 recipe.shares_page_with = [r.id for r in on_page if r is not recipe]
-                recipe.flag("mehrere Rezepte auf einer Seite")
+                if recipe.number is None:  # nummerierte Sammelseite: Rezept über die Nummer eindeutig
+                    recipe.flag("mehrere Rezepte auf einer Seite")
     return recipes
 
 
@@ -220,6 +254,49 @@ def _expects_photo(recipe: Recipe, seen_numbers: set[int]) -> bool:
     return n is not None and (n - 1 not in seen_numbers or n + 1 not in seen_numbers)
 
 
+def _check_distance(recipe: Recipe, page: Page, answer: dict, seen_numbers: set[int]) -> None:
+    distance = abs(recipe.time_index - page.index)
+    if answer["confidence"] != "high":
+        recipe.flag(f"Foto {page.label}: Modell nur '{answer['confidence']}' sicher ({answer['reason']})")
+    elif distance > AUTO_MAX_DISTANCE:
+        recipe.flag(f"Foto {page.label}: {distance} Aufnahmen vom Rezept entfernt")
+    elif recipe.page_number is not None and not _expects_photo(recipe, seen_numbers):
+        recipe.flag(f"Foto {page.label}: beide Nachbarseiten von S. {recipe.page_number} sind Textseiten")
+
+
+def _match_numbered_photo(
+    page: Page, recipes: list[Recipe], seen_numbers: set[int], vision: Vision, images: dict, usage: Counter
+) -> dict | None:
+    """Bildseite mit nummerierten Tellern: gehört einer ganzen Sammelseite. Gibt bei Misserfolg
+    den Eintrag für unassigned zurück."""
+    sets: dict[str, list[Recipe]] = {}
+    for r in recipes:
+        if r.photo_page is None and r.number is not None and abs(r.time_index - page.index) <= TIME_WINDOW:
+            sets.setdefault(r.text_pages[0], []).append(r)
+    candidates = sorted(sets.values(), key=lambda rs: abs(rs[0].time_index - page.index))[:MAX_CANDIDATES]
+    if not candidates:
+        return {"page": page.label, "reason": "Teller nummeriert, aber keine Sammelseite ohne Foto in zeitlicher Nähe"}
+    answer = vision.match_photo(
+        images[page.label],
+        [
+            {
+                "title": " / ".join(f"{r.number}. {r.title}" for r in rs),
+                "ingredients": rs[0].ingredients,
+            }
+            for rs in candidates
+        ],
+    )
+    usage.update(answer.pop("_usage"))
+    choice = answer["choice"]
+    if choice is None or not 0 <= choice < len(candidates):
+        return {"page": page.label, "reason": f"Modell: keine Sammelseite passt ({answer['reason']})"}
+    for recipe in candidates[choice]:
+        recipe.photo_page, recipe.photo_method = page.label, "model"
+        _pick_dish(recipe, page)
+        _check_distance(recipe, page, answer, seen_numbers)
+    return None
+
+
 def _match_photos(
     pages: list[Page], recipes: list[Recipe], seen_numbers: set[int], vision: Vision, images: dict
 ) -> tuple[list[dict], dict]:
@@ -227,6 +304,11 @@ def _match_photos(
     unassigned = []
     for page in pages:
         if page.type != "dish_photo":
+            continue
+        if _numbered_dishes(page):
+            miss = _match_numbered_photo(page, recipes, seen_numbers, vision, images, usage)
+            if miss:
+                unassigned.append(miss)
             continue
         open_recipes = [r for r in recipes if r.photo_page is None]
         titled = [
@@ -259,13 +341,7 @@ def _match_photos(
 
         recipe = candidates[choice]
         recipe.photo_page, recipe.photo_method = page.label, "model"
-        distance = abs(recipe.time_index - page.index)
-        if answer["confidence"] != "high":
-            recipe.flag(f"Foto {page.label}: Modell nur '{answer['confidence']}' sicher ({answer['reason']})")
-        elif distance > AUTO_MAX_DISTANCE:
-            recipe.flag(f"Foto {page.label}: {distance} Aufnahmen vom Rezept entfernt")
-        elif recipe.page_number is not None and not _expects_photo(recipe, seen_numbers):
-            recipe.flag(f"Foto {page.label}: beide Nachbarseiten von S. {recipe.page_number} sind Textseiten")
+        _check_distance(recipe, page, answer, seen_numbers)
     return unassigned, dict(usage)
 
 

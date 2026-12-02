@@ -285,6 +285,18 @@ def enhance(image: Image.Image, page: np.ndarray) -> Image.Image:
     return Image.fromarray(rgb.astype(np.uint8))
 
 
+def dish_box(analysis: dict, dish: int | None) -> dict | None:
+    """Rahmen des Gerichts: der eigene Teller (Position in dishes, ab 1) oder das ganze Gericht."""
+    dishes = analysis.get("dishes") or []
+    if dish and 0 < dish <= len(dishes) and dishes[dish - 1].get("bbox"):
+        return dishes[dish - 1]["bbox"]
+    return analysis.get("dish_bbox")
+
+
+def crop_path(folder: Path, asset_id: str, dish: int | None) -> Path:
+    return folder / "crops" / (f"{asset_id}-{dish}.jpg" if dish else f"{asset_id}.jpg")
+
+
 def _cache_key(source: Path, dish: dict, photo: dict | None) -> str:
     """Ändert sich, wenn sich Seitenfoto, Rahmen des Bildmodells oder dieser Code ändern."""
     digest = hashlib.sha256(Path(__file__).read_bytes())

@@ -394,3 +394,63 @@ def test_notes_page_shows_notes_as_in_mealie(tmp_path):
     assert flagged == 1
     assert "<dt>Zutaten</dt><dd>- Menge f. 4 Personen\n- weniger Zucker</dd>" in page  # wie parse_notes
     assert "Spalte servings auf 4 setzen?" in page
+
+
+def _dish(number=None, title=None, x=0.0):
+    return {"number": number, "title": title, "bbox": {"x0": x, "y0": 0.1, "x1": x + 0.2, "y1": 0.3}}
+
+
+def _numbered(page_type, number, titles, numbers, dishes=()):
+    a = analysis(page_type, number, titles, ["Tomate"])
+    a.update(recipe_numbers=list(numbers), dishes=list(dishes))
+    return a
+
+
+def test_numbered_collection_page_shares_photo_with_own_plates():
+    # Sammelseite (Simple & Clever Cooking): 3 nummerierte Rezepte, danach eine Bildseite mit
+    # allen Tellern, Nummern in anderer Reihenfolge; Teller 3 fehlt auf dem Foto
+    raw = [
+        _numbered("recipe", 10, ["Tomatensalat", "Tomate-Mozzarella", "Grüne Tomaten"], [1, 2, 3]),
+        _numbered("dish_photo", None, [], [], [_dish(2, x=0.1), _dish(1, x=0.5), _dish(4, x=0.7)]),
+        analysis("recipe", 12, ["Kartoffeln"], ["Kartoffel"]),
+        analysis("dish_photo", None),
+    ]
+    _, vision, result = build(raw)
+    r1, r2, r3, potato = result.recipes
+    assert [r.number for r in result.recipes] == [1, 2, 3, None]
+    assert {r.photo_page for r in (r1, r2, r3)} == {"P002"}
+    assert (r1.dish, r2.dish, r3.dish) == (2, 1, None)
+    assert r1.status == r2.status == "ok"  # nummeriert: kein "mehrere Rezepte auf einer Seite"
+    assert r3.status == "check" and "eigener Teller nicht gefunden" in r3.reasons[0]
+    assert potato.photo_page == "P004"  # Sammelseite ist vergeben, nicht mehr Kandidat
+    assert vision.calls[0] == ["1. Tomatensalat / 2. Tomate-Mozzarella / 3. Grüne Tomaten"]
+
+
+def test_two_recipes_with_photo_on_one_page_get_plate_by_title():
+    raw = [
+        _numbered(
+            "recipe_with_photo",
+            20,
+            ["Tomaten-Sauce", "Tomatenwürfel"],
+            [None, None],
+            [_dish(title="TOMATENWÜRFEL", x=0.5), _dish(title="Tomaten-Sauce", x=0.1)],
+        )
+    ]
+    _, _, result = build(raw)
+    assert [(r.photo_page, r.dish) for r in result.recipes] == [("P001", 2), ("P001", 1)]
+    # ohne Nummern bleibt der Hinweis: der Import muss das richtige Rezept der Seite treffen
+    assert all("mehrere Rezepte auf einer Seite" in r.reasons for r in result.recipes)
+
+
+def test_single_dish_keeps_whole_photo():
+    raw = [_numbered("recipe_with_photo", 30, ["Salat"], [None], [_dish(title="Salat")])]
+    _, _, result = build(raw)
+    assert result.recipes[0].dish is None and result.recipes[0].status == "ok"
+
+
+def test_dish_box_and_crop_path(tmp_path):
+    a = {"dish_bbox": {"x0": 0}, "dishes": [_dish(1), _dish(2, x=0.5)]}
+    assert crop.dish_box(a, 2) == a["dishes"][1]["bbox"]
+    assert crop.dish_box(a, None) == crop.dish_box(a, 7) == {"x0": 0}
+    assert crop.crop_path(tmp_path, "id", 2) == tmp_path / "crops" / "id-2.jpg"
+    assert crop.crop_path(tmp_path, "id", None) == tmp_path / "crops" / "id.jpg"

@@ -1894,3 +1894,26 @@ def test_run_creates_book_version_even_if_recipe_exists(tmp_path):
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     assert importer.run(mealie, [plan], state) == ["rezept-1"]  # Buchfassung angelegt (Nutzer)
     assert web == original and json.loads(state.read_text())["merged"] == {}
+
+
+def test_build_plan_numbered_recipe_with_side_note_and_own_plate(tmp_path):
+    pages = _pages(tmp_path)
+    pages["P002"]["analysis"] = {
+        "dish_bbox": None,
+        "has_ingredient_list": False,
+        "side_note": {"heading": "Tomaten lieben auch", "text": "Estragon, Kerbel"},
+    }
+    (tmp_path / "crops" / "a1-2.jpg").write_bytes(b"jpg")
+    plan = importer.build_plan(_row(number="2", dish="2", notes=""), "B", tmp_path, pages, {})
+    assert plan.photo == tmp_path / "crops/a1-2.jpg"
+    assert plan.notes[1] == {"title": "Tomaten lieben auch", "text": "Estragon, Kerbel"}
+    assert "Rezept Nr. 2 „Linsensuppe“" in plan.hint
+    assert "keine eigene Zutatenliste" in plan.hint and "gedruckten Zutatenliste" not in plan.hint
+    assert "Randspalte „Tomaten lieben auch“ gehört nicht zum Rezept" in plan.hint
+
+
+def test_build_plan_hint_unchanged_for_old_books(tmp_path):
+    # alte Analysen ohne die neuen Felder: Hinweis wie bisher (sonst ändern sich Fingerabdrücke)
+    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    assert plan.hint.startswith("Rezept „Linsensuppe“ von Seite 45")
+    assert "Zutaten nur aus der gedruckten Zutatenliste" in plan.hint and "Randspalte" not in plan.hint
