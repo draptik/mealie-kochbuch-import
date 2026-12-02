@@ -284,6 +284,18 @@ mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R036,R037 --fot
 - Alter Stand (Notizen, Tags, Beschreibung) vorher in `data/<album>/sync-backup.json`, ein
   ersetztes Bild in `sync-backup/`.
 
+## Rezepte ohne Buch (`quelle-web`)
+
+Jedes Rezept ohne `Buch: …` mit Quell-Link bekommt das Schlagwort `Quelle: Web` (Nutzer,
+02.12.2026: 148 Rezepte, v. a. Effilee/Spiegel, Chefkoch). Rezepte ohne Buch und ohne Link
+meldet der Befehl nur. Nach neuen Web-Importen in Mealie wiederholen; Tags vorher in
+`data/quelle-web-backup.json`.
+
+```sh
+mise run kochbuch -- quelle-web --dry-run
+mise run kochbuch -- quelle-web
+```
+
 ## Rückgängig machen
 
 Vorher am besten ein Backup in Mealie (Admin → Backups).

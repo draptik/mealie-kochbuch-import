@@ -22,6 +22,7 @@ UNCHECKED_TAG = "ungeprüft"
 SKIP_STATUS = "skip"  # in recipes.csv als status eintragen, um ein Rezept auszulassen
 CHAPTER_PREFIX = "Kapitel: "  # Tag aus der Kapitel-Kopfzeile, Seitenbereiche in chapters.csv
 CHAPTERS_FILE = "chapters.csv"
+BOOK_PREFIX = "Buch: "
 AUTHOR_PREFIX = "Autor: "  # Tag pro Autor des Buchs, Namen in authors.txt (einer pro Zeile)
 AUTHORS_FILE = "authors.txt"
 DESCRIPTIONS_FILE = "descriptions.csv"  # recipe_id, description: gedruckter Einleitungstext (Befehl descriptions)
@@ -182,7 +183,7 @@ def build_plan(
         "Notizen und Post-its nicht übernehmen. Beschreibung: nur den gedruckten Einleitungstext des "
         "Rezepts wörtlich übernehmen; gibt es keinen, die Beschreibung leer lassen - nichts selbst formulieren."
     )
-    tags = [f"Buch: {album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
+    tags = [f"{BOOK_PREFIX}{album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
     chapter = chapter_for(row["page"], chapters)
     if chapter:
         tags.append(CHAPTER_PREFIX + chapter)

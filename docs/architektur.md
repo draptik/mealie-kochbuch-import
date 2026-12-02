@@ -109,6 +109,7 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
 | `descriptions` | – | 🌐 **Bild**: Einleitungstext der Textseiten lesen | Beschreibungen lesen | `intros/*.json`, `descriptions.csv`, `beschreibungen.html` | ca. 0,05 $ pro 100 Rezepte |
 | `sync` | – | – | Notizen, Portionen, Buchdaten (Kapitel, Autor, Beschreibung), mit `--foto` Bild schreiben | `sync-backup.json`, `sync-backup/` | – |
+| `quelle-web` | – | – | Schlagwort `Quelle: Web` an Rezepte ohne Buch mit Quell-Link | `quelle-web-backup.json` | – |
 | `dubletten` | – | – | nur lesen: Buchrezepte mit Rezepten ohne Buch vergleichen (Titel, Lebensmittel) | – | – |
 | `freigeben` | – | – | Tags `ungeprüft` und `Batch N` entfernen, leere Batch-Tags löschen | `ungeprueft-backup.json` | – |
 | `dublette` | – | ggf. 🌐 **Text** (Singular/Plural) | Web-Fassung zurücksetzen und Buchfassung anlegen (🌐 **Mealie → OpenAI Bild**), später Daten, Bewertung, Bild übernehmen und Web-Fassung löschen | `dubletten-backup.json`, Bilder daneben | ca. 1 Cent pro Rezept (nur Schritt 1) |
@@ -117,7 +118,7 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `fix-names`, `merge` | – | – | Namen ändern, zusammenführen | `name-fixes-backup.json` | – |
 | `review-names`, `reparse` | – | 🌐 **Text** (Stammdaten-Vorschläge) | lesen, mit `--apply` schreiben | `stammdaten/` | wenige Cent |
 
-`--dry-run` gibt es bei `import`, `rollback`, `refresh`, `sync`, `freigeben`, `dublette`, `fix-names`, `merge`: dann wird in
+`--dry-run` gibt es bei `import`, `rollback`, `refresh`, `sync`, `freigeben`, `dublette`, `quelle-web`, `fix-names`, `merge`: dann wird in
 Mealie nichts geändert (`refresh --dry-run` fragt den Parser trotzdem, legt aber nichts an).
 
 ## Ein Rezept beim Import

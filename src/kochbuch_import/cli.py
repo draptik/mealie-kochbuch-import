@@ -24,6 +24,7 @@ from . import (
     newfoods,
     reparse,
     review,
+    sources,
     stammdaten,
     sync,
     units,
@@ -325,6 +326,14 @@ def _report_duplicates(settings: Settings, mealie: Mealie, album: str, folder: P
         print(f"  {d.recipe_id} {d.name} <-> {d.other_name} (Titel {d.title:.2f}, Lebensmittel {d.foods:.2f})")
         print(f'    mise run kochbuch -- dublette "{album}" {d.recipe_id} {d.other_slug} --dry-run')
     return len(found)
+
+
+def cmd_web_source(settings: Settings, args) -> None:
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    log = sources.tag_web_recipes(mealie, settings.data_dir / "quelle-web-backup.json", args.dry_run)
+    tagged = sum(1 for line in log if not line.startswith("  "))
+    print("\n".join(log))
+    print(f"{tagged} Rezepte" + (" (Probelauf, nichts geändert)" if args.dry_run else ""))
 
 
 def cmd_duplicates(settings: Settings, args) -> None:
@@ -801,6 +810,8 @@ def main() -> None:
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
+    p = sub.add_parser("quelle-web", help="Schlagwort 'Quelle: Web' an Rezepte ohne Buch mit Quell-Link hängen")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
     p = sub.add_parser("dubletten", help="Buchrezepte suchen, die es schon in Mealie gibt (nur lesen)")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
@@ -847,6 +858,7 @@ def main() -> None:
         "freigeben": cmd_mark_checked,
         "dublette": cmd_merge_duplicate,
         "dubletten": cmd_duplicates,
+        "quelle-web": cmd_web_source,
         "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,
