@@ -16,6 +16,7 @@ from . import (
     audit,
     crop,
     descriptions,
+    duplicates,
     group,
     importer,
     merge,
@@ -253,15 +254,17 @@ def cmd_import(settings: Settings, args) -> None:
         # Dubletten-Prüfung nur lesend; ohne Mealie-Zugang wird sie übersprungen
         mealie = Mealie(settings.mealie_url, settings.mealie_api_key) if settings.mealie_api_key else None
         state = importer.load_state(folder / "imported.json")
-        ours = set(state["recipes"].values())
+        recipes = mealie.all_recipes() if mealie else []
+        book_slugs = _book_slugs(settings)
         for plan in plans:
             if plan.recipe_id in state["recipes"] or plan.recipe_id in state["merged"]:
                 print(f"{plan.recipe_id} {plan.title}\n  schon importiert")
                 continue
-            existing = mealie.find_existing(importer.normal_case(plan.title), ours) if mealie else None
-            if existing:
-                print(f"{plan.recipe_id} {plan.title}\n  Dublette von '{existing['name']}' - würde nur ergänzt")
-                continue
+            title = importer.normal_case(plan.title)
+            for other in duplicates.title_candidates(title, recipes, book_slugs):
+                print(
+                    f"{plan.recipe_id} {plan.title}\n  mögliche Dublette (Titel): '{other['name']}' ({other['slug']})"
+                )
             photo = plan.photo.relative_to(folder) if plan.photo else "kein Foto"
             texts = ", ".join(str(i.relative_to(folder)) for i in plan.text_images)
             print(f"{plan.recipe_id} {plan.title}\n  Textseiten: {texts}\n  Foto: {photo}")
@@ -282,7 +285,7 @@ def cmd_import(settings: Settings, args) -> None:
     else:
         print(f"Importiere bis zu {len(plans)} Rezepte nach Mealie ...")
         created = importer.run(mealie, plans, state_file, line_fixes)
-        print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen oder als Dublette ergänzt")
+        print(f"{len(created)} neu angelegt, {len(plans) - len(created)} übersprungen")
     for slug in created:
         print(f"  {settings.mealie_url}/g/home/r/{slug}")
     for label, items in (("Lebensmittel", mealie.created_foods), ("Einheiten", mealie.created_units)):
@@ -293,6 +296,43 @@ def cmd_import(settings: Settings, args) -> None:
     if fixed:
         print("Namen korrigiert (name_fixes.csv):\n  " + "\n  ".join(fixed))
     _audit(settings, mealie, folder)
+    _report_duplicates(settings, mealie, args.album, folder, {p.recipe_id for p in plans})
+
+
+def _book_slugs(settings: Settings) -> set[str]:
+    """Slugs aller Buchrezepte (alle Alben) - die sind keine Dubletten voneinander."""
+    slugs = set()
+    for other in settings.data_dir.iterdir():
+        if (other / "imported.json").exists():
+            slugs |= set(importer.load_state(other / "imported.json")["recipes"].values())
+    return slugs
+
+
+def _report_duplicates(settings: Settings, mealie: Mealie, album: str, folder: Path, only: set[str] | None) -> int:
+    """Buchrezepte, die es schon in Mealie gibt (z. B. von der Webseite), mit dem Befehl zum Umstellen."""
+    state = importer.load_state(folder / "imported.json")
+    book = {rid: slug for rid, slug in state["recipes"].items() if not only or rid in only}
+    cache: dict[str, dict] = {}
+
+    def fetch(slug: str) -> dict:
+        if slug not in cache:
+            cache[slug] = mealie.recipe(slug)
+        return cache[slug]
+
+    found = duplicates.find(book, mealie.all_recipes(), _book_slugs(settings), fetch)
+    print(f"Dubletten-Prüfung: {len(found)} von {len(book)} Rezepten gibt es schon in Mealie")
+    for d in found:
+        print(f"  {d.recipe_id} {d.name} <-> {d.other_name} (Titel {d.title:.2f}, Lebensmittel {d.foods:.2f})")
+        print(f'    mise run kochbuch -- dublette "{album}" {d.recipe_id} {d.other_slug} --dry-run')
+    return len(found)
+
+
+def cmd_duplicates(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    if not (folder / "imported.json").exists():
+        raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
+    only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
+    _report_duplicates(settings, Mealie(settings.mealie_url, settings.mealie_api_key), args.album, folder, only)
 
 
 def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Path, line_fixes: dict, args) -> list:
@@ -407,7 +447,7 @@ def cmd_merge_duplicate(settings: Settings, args) -> None:
                 Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json"
             )
             mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
-            created = importer.run(mealie, plans, state_file, importer.load_line_fixes(folder), always_new={rid})
+            created = importer.run(mealie, plans, state_file, importer.load_line_fixes(folder))
             for slug in created:
                 print(f"{rid}: Buchfassung angelegt {settings.mealie_url}/g/home/r/{slug}")
             print(f'  prüfen, dann erneut: dublette "{args.album}" {rid} {args.ziel}')
@@ -761,6 +801,9 @@ def main() -> None:
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde")
+    p = sub.add_parser("dubletten", help="Buchrezepte suchen, die es schon in Mealie gibt (nur lesen)")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p = sub.add_parser(
         "dublette", help="Dublette Buch/Webseite: Buchfassung behalten, Web-Fassung übernehmen und löschen"
     )
@@ -803,6 +846,7 @@ def main() -> None:
         "descriptions": cmd_descriptions,
         "freigeben": cmd_mark_checked,
         "dublette": cmd_merge_duplicate,
+        "dubletten": cmd_duplicates,
         "check-units": cmd_check_units,
         "audit": cmd_audit,
         "fix-names": cmd_fix_names,

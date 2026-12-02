@@ -16,7 +16,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 1c | Claude | Einleitungstexte lesen 🌐 (ca. 0,05 $ pro 100 Rezepte), Funde auf `beschreibungen.html` gegen die Seiten prüfen, Lesefehler in `descriptions.csv` korrigieren | `mise run kochbuch -- descriptions "<album>"` |
 | 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
-| 4 | Claude | Probelauf: Dubletten, Portionen. Dubletten nicht nur nach Titel suchen (Akzente, längere Online-Titel) und dem Nutzer nennen; er will die Buchfassung - nach dem Import mit `dublette` umstellen (Abschnitt 3) | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
+| 4 | Claude | Probelauf: mögliche Dubletten (Titel), Portionen. Nach jedem Import meldet die Dubletten-Prüfung Rezepte, die es schon gibt: dem Nutzer vorlegen, mit `dublette` auf die Buchfassung umstellen (Abschnitt 3) | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
 | 5 | Claude | **Beispielimport** 10-20 Rezepte aus verschiedenen Kapiteln 🌐 | `… import "<album>" --portionen N --only R003,R017,… --batch 0` |
 | 6 | Claude | Prüfseite erzeugen 🌐, Funde vorsortieren (Ursache im Code? -> Test + Fix, `refresh --dry-run`); Empfehlung je Zeile in `data/<album>/finding_hints.csv` (`recipe,line,decision,replacement,reason`, decision `ok`/`fix`; Ersatzzeile vorher im Probelauf prüfen - Kommas nur in Klammern, „Salat, gemischt (…)“ wurde zum Lebensmittel „Salat, gemischt“, richtig: „Salat (gemischt; …)“), zu neuen Lebensmitteln abweichend vom Modell in `food_hints.csv` (`name,decision,target,note,reason`, decision `keep`/`map`/`rename`), dann Seite neu erzeugen | `mise run kochbuch -- review-foods "<album>"` |
 | 7 | Nutzer | `data/<album>/pruefung.html`: auffällige Zeilen „passt so“/korrigieren, neue Lebensmittel neu anlegen/zuordnen/Name korrigieren (Fortschritt oben), `freigabe.csv` herunterladen | – |
@@ -131,10 +131,17 @@ Was der Import macht (`importer.py`, `mealie.py`):
   Buchs). Ohne alles bleibt, was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als
   „ohne Portionen“.
 - Zutaten: Mealies Parser plus eigene Reparaturen, siehe [zutaten-regeln.md](zutaten-regeln.md).
-- Dubletten (Rezept gibt es schon in Mealie, z. B. von einer Webseite): nur Buch-Tag, Bewertung
-  und Notizen ergänzt; Bild, Zutaten, Text bleiben, kein `ungeprüft`. **Nutzer will aber die
-  Buchfassung behalten** (02.12.2026: Web-Fassungen haben 4 Portionen und schlechter zerlegte
-  Zutaten) - danach mit `dublette` umstellen (unten).
+- Dubletten (Rezept gibt es schon in Mealie, z. B. von einer Webseite): Der Import legt trotzdem
+  die Buchfassung an (Nutzer, 02.12.2026: Web-Fassungen haben 4 Portionen und schlechter
+  zerlegte Zutaten). Am Ende sucht die **Dubletten-Prüfung** (`duplicates.py`) jedes neue Rezept
+  unter den übrigen Rezepten in Mealie: Titel ab 0,9 ähnlich (ohne Akzente; Titelanfang vor „–“
+  oder alle Wörter im längeren Online-Titel zählen) **und** mindestens die Hälfte der
+  Lebensmittel gleich (ohne Salz, Pfeffer, Öl, Zucker, Butter, Wasser). Rezepte anderer Bücher
+  zählen nicht (eigene Buchrezepte, beide bleiben). Jeder Fund kommt mit dem `dublette`-Befehl;
+  dem Nutzer vorlegen, dann umstellen (unten). Der Probelauf zeigt vorher Titeltreffer als
+  „mögliche Dublette“; nachträglich: `mise run kochbuch -- dubletten "<album>"` (nur lesen).
+  Geprüft am Bestand: die 10 Dubletten aus Buch 1 erkannt (Lebensmittel 0,57-1,00), kein
+  Fehlalarm (ähnliche Titel, andere Rezepte: höchstens 0,27).
 - **Dubletten ersetzen (`dublette`):** Buchfassung bleibt; sie übernimmt von der Web-Fassung
   Tags, Kategorien, Quell-Link, Nährwerte, eigene Notizen, Bewertung/Favorit des Nutzers und
   Essensplan-Einträge und das Bild (Nutzer: dasselbe Foto, online schärfer; Buchfoto in
@@ -151,9 +158,6 @@ Was der Import macht (`importer.py`, `mealie.py`):
   ```
   Rollback eines so ersetzten Rezepts warnt: die Web-Fassung kommt nur aus der Sicherung bzw.
   dem Mealie-Backup zurück. Bewertungen anderer Nutzer kann der API-Schlüssel nicht lesen (403).
-- Die Dublettensuche vergleicht nur Titel (ab 0,9 Ähnlichkeit, Mealies Suche): Bei Buch 1 fehlten
-  so 3 Rezepte (Akzent „sò“/„Sô“, Online-Titel länger). Vor dem Import zusätzlich nach Titelanfang
-  und Zutaten suchen (offen im Code).
 - Am Ende: neu angelegte Lebensmittel/Einheiten auflisten, freigegebene Namenskorrekturen
   anwenden (`name_fixes.csv`, siehe [stammdaten.md](stammdaten.md)) und die Zutaten prüfen
   (unten). Neue Lebensmittel ansehen; soll eins auf ein vorhandenes zeigen, `food_aliases.csv`

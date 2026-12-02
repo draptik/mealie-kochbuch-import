@@ -534,7 +534,7 @@ def test_duplicate_is_merged_and_rolled_back_exactly(tmp_path):
     state = tmp_path / "imported.json"
     plan = importer.build_plan(_row(title="LINSENSUPPE"), "B", tmp_path, _pages(tmp_path), {})
 
-    assert importer.run(mealie, [plan], state) == []  # nichts neu angelegt
+    assert importer.run(mealie, [plan], state, merge_existing=True) == []  # nichts neu angelegt
     assert list(mealie.recipes) == ["linsensuppe"]
     assert web["photo"] == "web.jpg"  # Bild von der Webseite bleibt
     assert web["tags"] == ["Suppe", "lecker", "Buch: B"]  # kein "ungeprüft"; "lecker" hing schon dran
@@ -554,7 +554,7 @@ def test_merged_recipe_changed_after_import_is_not_touched_without_force(tmp_pat
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
-    importer.run(mealie, [plan], state)
+    importer.run(mealie, [plan], state, merge_existing=True)
     web["notes"].append({"title": "Kerstin", "text": "mit Speck"})  # jemand ergänzt nach dem Import
 
     log = importer.rollback(mealie, state, None, force=False, dry_run=False)
@@ -578,7 +578,7 @@ def test_abort_during_merge_is_still_rolled_back(tmp_path):
 
     mealie.add_tags_and_notes = fail_after_change
     with pytest.raises(RuntimeError):
-        importer.run(mealie, [plan], state)
+        importer.run(mealie, [plan], state, merge_existing=True)
     importer.rollback(mealie, state, None, force=False, dry_run=False)
     assert web == original
 
@@ -1580,7 +1580,12 @@ def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
+    importer.run(
+        mealie,
+        [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
+        state,
+        merge_existing=True,
+    )
 
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     sync.sync(mealie, state, [plan], None, book_only=True)
@@ -1717,7 +1722,12 @@ def test_sync_book_data_on_merged_duplicate_keeps_its_description(tmp_path):
     mealie, web = _with_web_recipe()
     web["description"] = "Fremder Text"
     state = tmp_path / "imported.json"
-    importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
+    importer.run(
+        mealie,
+        [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
+        state,
+        merge_existing=True,
+    )
     plan = importer.build_plan(
         _row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, authors=["A"], descriptions={"R001": "Buch"}
     )
@@ -1789,7 +1799,7 @@ def test_mark_checked_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     state = tmp_path / "imported.json"
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     plan.tags.append("Batch 2")
-    importer.run(mealie, [plan], state)
+    importer.run(mealie, [plan], state, merge_existing=True)
     assert "Batch 2" in web["tags"]
     importer.mark_checked(mealie, state)
     assert "Batch 2" not in web["tags"]
@@ -1803,7 +1813,7 @@ def test_mark_checked_refreshes_fingerprint_after_other_book_removed_batch_tag(t
     state = tmp_path / "imported.json"
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     plan.tags.append("Batch 3")
-    importer.run(mealie, [plan], state)
+    importer.run(mealie, [plan], state, merge_existing=True)
     web["tags"].remove("Batch 3")  # Freigabe des anderen Buchs hat ihn schon entfernt
     log = importer.mark_checked(mealie, state)  # löscht den leeren Tag, führt den Fingerabdruck nach
     assert any("nachgeführt" in line for line in log)
@@ -1814,7 +1824,12 @@ def test_mark_checked_refreshes_fingerprint_after_other_book_removed_batch_tag(t
 def test_mark_checked_keeps_stale_fingerprint_after_manual_change(tmp_path):
     mealie, web = _with_web_recipe()
     state = tmp_path / "imported.json"
-    importer.run(mealie, [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})], state)
+    importer.run(
+        mealie,
+        [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
+        state,
+        merge_existing=True,
+    )
     web["notes"].append({"title": "", "text": "von Hand"})
     assert not any("nachgeführt" in line for line in importer.mark_checked(mealie, state))
 
@@ -1831,7 +1846,7 @@ def _book_and_web(tmp_path):
     mealie.mealplans = [{"id": 1, "date": "2025-09-15", "entryType": "dinner", "recipeId": "id-linsensuppe"}]
     state = tmp_path / "imported.json"
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
-    importer.run(mealie, [plan], state, always_new={"R001"})  # übersehene Dublette: Buchfassung angelegt
+    importer.run(mealie, [plan], state)  # übersehene Dublette: Buchfassung angelegt
     return mealie, state, plan
 
 
@@ -1865,8 +1880,17 @@ def test_unmerge_restores_web_version_so_book_version_can_be_created(tmp_path):
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
     plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
-    importer.run(mealie, [plan], state)  # beim Import erkannt: nur ergänzt
+    importer.run(mealie, [plan], state, merge_existing=True)  # beim Import erkannt: nur ergänzt
     assert "Buch: B" in web["tags"]
     importer.unmerge(mealie, state, "R001")
     assert web == original and "R001" not in json.loads(state.read_text())["merged"]
-    assert importer.run(mealie, [plan], state, always_new={"R001"}) == ["rezept-1"]
+    assert importer.run(mealie, [plan], state) == ["rezept-1"]
+
+
+def test_run_creates_book_version_even_if_recipe_exists(tmp_path):
+    mealie, web = _with_web_recipe()
+    original = copy.deepcopy(web)
+    state = tmp_path / "imported.json"
+    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    assert importer.run(mealie, [plan], state) == ["rezept-1"]  # Buchfassung angelegt (Nutzer)
+    assert web == original and json.loads(state.read_text())["merged"] == {}

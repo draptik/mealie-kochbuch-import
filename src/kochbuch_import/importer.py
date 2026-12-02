@@ -1142,10 +1142,13 @@ def run(
     plans: list[Plan],
     state_file: Path,
     line_fixes: dict | None = None,
-    always_new: set[str] = frozenset(),
+    merge_existing: bool = False,
 ) -> list[str]:
-    """Importiert, was noch fehlt; gibt die Slugs der neu angelegten Rezepte zurück. Rezepte in
-    always_new werden auch dann angelegt, wenn es schon eines mit gleichem Namen gibt (dublette)."""
+    """Importiert, was noch fehlt; gibt die Slugs der neu angelegten Rezepte zurück. Legt immer
+    die Buchfassung an (Nutzer, 02.12.2026); Dubletten findet danach duplicates.find, `dublette`
+    stellt sie um. merge_existing: alte Voreinstellung - ein Rezept mit gleichem Namen nur
+    ergänzen (Tags, Notizen); so entstandene Einträge in merged kann der Rollback weiter exakt
+    zurücksetzen."""
     state = load_state(state_file)
     created = []
     if _is_empty(state):  # erster Import (oder alles zurückgerollt): Ausgangszustand festhalten
@@ -1155,7 +1158,7 @@ def run(
         if slug and mealie.exists(slug):
             continue
         ours = set(state["recipes"].values())
-        existing = None if plan.recipe_id in always_new else mealie.find_existing(normal_case(plan.title), exclude=ours)
+        existing = mealie.find_existing(normal_case(plan.title), exclude=ours) if merge_existing else None
         if existing:
             print(
                 f"  {plan.recipe_id} {plan.title}: schon vorhanden als '{existing['name']}' - wird ergänzt", flush=True

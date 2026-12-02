@@ -109,6 +109,7 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
 | `descriptions` | – | 🌐 **Bild**: Einleitungstext der Textseiten lesen | Beschreibungen lesen | `intros/*.json`, `descriptions.csv`, `beschreibungen.html` | ca. 0,05 $ pro 100 Rezepte |
 | `sync` | – | – | Notizen, Portionen, Buchdaten (Kapitel, Autor, Beschreibung), mit `--foto` Bild schreiben | `sync-backup.json`, `sync-backup/` | – |
+| `dubletten` | – | – | nur lesen: Buchrezepte mit Rezepten ohne Buch vergleichen (Titel, Lebensmittel) | – | – |
 | `freigeben` | – | – | Tags `ungeprüft` und `Batch N` entfernen, leere Batch-Tags löschen | `ungeprueft-backup.json` | – |
 | `dublette` | – | ggf. 🌐 **Text** (Singular/Plural) | Web-Fassung zurücksetzen und Buchfassung anlegen (🌐 **Mealie → OpenAI Bild**), später Daten, Bewertung, Bild übernehmen und Web-Fassung löschen | `dubletten-backup.json`, Bilder daneben | ca. 1 Cent pro Rezept (nur Schritt 1) |
 | `rollback` | – | – | Rezepte löschen, Dubletten zurücksetzen, Unbenutztes löschen, mit `baseline.json` vergleichen | `imported.json` | – |

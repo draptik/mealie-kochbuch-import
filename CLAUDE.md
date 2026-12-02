@@ -81,9 +81,9 @@ Vorher vom Nutzer: Albumname, Portionen des Buchs, OK fürs OpenAI-Guthaben. Wer
 
 **Offen (Code):**
 
-- Dublettensuche vor dem Import: nur Titel (Mealies Suche, Ähnlichkeit 0,9) - Akzente und längere
-  Online-Titel fallen durch; zusätzlich Titelanfang und Zutaten vergleichen. Und der Import
-  ergänzt Dubletten noch, statt die Buchfassung anzulegen (Nutzer will die Buchfassung).
+- Dubletten-Prüfung (seit 02.12.2026: Import legt immer die Buchfassung an, Prüfung nach Titel
+  und Lebensmitteln) ist am Bestand geprüft, aber bei einem neuen Buch noch nie gelaufen -
+  Funde beim ersten Einsatz kritisch ansehen.
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
