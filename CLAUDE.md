@@ -75,9 +75,9 @@ Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibu
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
 
-**Weiter mit:** nächstes Buch, Checkliste `docs/ablauf.md`, „Kurzablauf für ein neues Buch“.
-Vorher vom Nutzer: Albumname, Portionen des Buchs, OK fürs OpenAI-Guthaben. Wer mit wem spricht
-(intern/extern): `docs/architektur.md`.
+**Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
+Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
+OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
 
 **Offen (Code):**
 
