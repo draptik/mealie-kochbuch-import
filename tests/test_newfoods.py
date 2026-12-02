@@ -87,7 +87,7 @@ def test_review_page_preselects_proposal(tmp_path):
     assert '<option value="Tahini" selected>' in page
     assert 'value="rename"' in page  # dritte Antwort: Name korrigieren
     assert "vorhandenes Lebensmittel fehlt" in page  # Herunterladen bricht ab, wenn bei „zuordnen“ das Ziel fehlt
-    assert "Noch ${open} von ${items.length} offen" in page  # Fortschritt: Vorschlag gilt erst nach Klick
+    assert "1 Fall braucht" in page  # Modellvorschlag ohne Claudes Prüfung: Frage an den Nutzer
 
 
 def test_review_page_has_findings_with_fix_field(tmp_path):
@@ -179,3 +179,37 @@ def test_food_hints_override_proposal_and_preselect_rename(tmp_path):
         and 'class="rename" placeholder="z. B. Tsukemono" value="frittierter Tofu"' in page
     )
     assert "Name korrigieren zu „frittierter Tofu“ – Sternchen ist Fußnote" in page
+
+
+def test_review_page_asks_only_unsettled(tmp_path):
+    findings = [
+        {"recipe": f"R00{n}", "name": "X", "line": f"{n} Möhren", "now": f"{n} Möhren", "problems": ["Menge fehlt"]}
+        for n in range(1, 4)
+    ]
+    hints_file = tmp_path / "finding_hints.csv"
+    hints_file.write_text(
+        "recipe,line,decision,replacement,reason,ask\n"
+        "R001,1 Möhren,ok,,passt,\n"
+        "R002,2 Möhren,fix,2 Stück Möhren,Einheit fehlt,ja\n"  # Empfehlung, aber Nutzer soll entscheiden
+    )  # R003 ohne Empfehlung
+    hints = newfoods.load_finding_hints(hints_file)
+    food_hints = tmp_path / "food_hints.csv"
+    food_hints.write_text("name,decision,target,note,reason\nTahin,map,Tahini,,Schreibweise\n")
+    items = [
+        {
+            "name": "Tahin",
+            "plural": None,
+            "lines": [{"recipe": "R9", "line": "1 TL Tahin", "now": ""}],
+            "candidates": [],
+        }
+    ]
+    proposals = newfoods.with_food_hints(
+        {"Tahin": {"action": "keep", "target": None, "note": "", "reason": ""}}, food_hints
+    )
+    newfoods.write_review(items, proposals, [], "Buch", tmp_path / "p.html", findings, hints)
+    page = (tmp_path / "p.html").read_text()
+    assert "2 Fälle brauchen" in page and page.count('class="item ask"') == 2
+    assert page.count("Beispiel · nichts zu tun") == 2  # R001 und Tahin
+    assert "Alle 2 von mir entschiedenen Fälle" in page
+    newfoods.write_review(items, proposals, [], "Buch", tmp_path / "q.html")
+    assert "Keine Entscheidung nötig" in (tmp_path / "q.html").read_text()

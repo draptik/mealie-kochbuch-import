@@ -62,8 +62,14 @@ def with_food_hints(proposals: dict[str, dict], path: Path) -> dict[str, dict]:
                 "target": h["target"].strip(),
                 "note": h["note"].strip(),
                 "reason": h["reason"].strip(),
+                "settled": not _ask(h),  # von Claude geprüft: keine Frage an den Nutzer
             }
     return result
+
+
+def _ask(hint: dict) -> bool:
+    """Optionale Spalte ask=ja: Empfehlung steht, aber der Nutzer soll entscheiden."""
+    return (hint.get("ask") or "").strip().lower() in ("ja", "1", "yes")
 
 
 def load_approved(path: Path = APPROVED_FILE) -> set[str]:
@@ -193,9 +199,6 @@ h2.section { font-size:1.2rem; margin:26px 0 2px; }
 h2.section .count { font-weight:400; color:var(--muted); font-size:1rem; }
 .intro { color:var(--muted); margin:2px 0 10px; }
 .item { border:2px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0; }
-.item.decided { border-color:var(--ok); }
-.item.decided .state::before { content:"✓ erledigt"; color:var(--ok); font-weight:600; }
-.item:not(.decided) .state::before { content:"offen"; color:var(--warn); font-weight:600; }
 .head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
 .head h3 { margin:0; font-size:1.1rem; }
 .compare { display:grid; grid-template-columns:max-content 1fr; gap:2px 10px; margin:8px 0; }
@@ -222,6 +225,20 @@ table.parts td { padding:2px 14px 2px 0; vertical-align:top; }
 .advice { background:var(--card); border-radius:8px; padding:6px 10px; margin:8px 0 2px; }
 .option small { flex-basis:100%; }
 .uses li { margin:3px 0; }
+.status { font-size:1.15rem; padding:12px 16px; border-radius:10px; margin:12px 0; display:flex; gap:12px;
+          flex-wrap:wrap; align-items:center; position:sticky; top:0; z-index:2; }
+.status.todo { background:var(--warnbg); border:2px solid var(--warn); }
+.status.clear { background:var(--okbg); border:2px solid var(--ok); }
+.status .sub { font-size:.9rem; color:var(--muted); flex-basis:100%; }
+.item.ask { border:3px solid var(--warn); box-shadow:0 2px 10px rgba(0,0,0,.12); }
+.item.decided { border-color:var(--accent); }
+.item.decided .state::before { content:"von dir geändert"; color:var(--accent); font-weight:600; }
+.examples { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px; }
+.example { border:1px dashed var(--muted); border-radius:10px; padding:8px 10px; font-size:13px; color:var(--muted); }
+.example b { color:var(--fg); font-weight:600; }
+.example .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:8px; border:1px solid var(--muted);
+                margin-bottom:4px; }
+details.rest { margin-top:24px; } details.rest > summary { cursor:pointer; color:var(--muted); font-size:1rem; }
 """
 
 SCRIPT = """
@@ -240,10 +257,8 @@ function save() {
   localStorage.setItem(KEY, JSON.stringify(state));
 }
 function update() {
-  const open = items.filter(i => !i.classList.contains('decided')).length;
-  const p = document.getElementById('progress');
-  p.textContent = open ? `Noch ${open} von ${items.length} offen` : `Alle ${items.length} erledigt`;
-  p.classList.toggle('done', !open);
+  const own = items.filter(i => i.classList.contains('decided')).length;
+  document.getElementById('progress').textContent = own ? `${own} von dir geändert` : '';
   items.forEach(item => {
     const select = item.querySelector('select.target');
     if (select) item.querySelector('input.other').hidden = select.value !== '__other';
@@ -262,16 +277,11 @@ items.forEach(item => {
     e.addEventListener('input', () => { item.classList.add('decided'); update(); });
   });
 });
-document.getElementById('all').onclick = () => {
-  items.forEach(i => i.classList.add('decided')); update();
-};
 function target(item) {
   const select = item.querySelector('select.target');
   return select.value === '__other' ? item.querySelector('input.other').value.trim() : select.value;
 }
 document.getElementById('dl').onclick = () => {
-  const open = items.filter(i => !i.classList.contains('decided')).length;
-  if (open && !confirm(`${open} noch offen. Für diese die Vorschläge übernehmen und herunterladen?`)) return;
   const rows = [], errors = [];
   items.forEach(item => {
     const name = item.dataset.name, c = choice(item);
@@ -325,7 +335,7 @@ def _parts_table(parts: list[dict]) -> str:
     return f'<table class="parts">{head}{body}</table>'
 
 
-def _fix_item(n: int, f: dict, hint: dict | None) -> str:
+def _fix_item(n: int, f: dict, hint: dict | None, ask: bool = False) -> str:
     esc = html.escape
     problems = "".join(f'<span class="problem">{esc(PROBLEM_TEXT.get(p, p))}</span> ' for p in f["problems"])
     group = f"f{n}"
@@ -339,7 +349,7 @@ def _fix_item(n: int, f: dict, hint: dict | None) -> str:
         else ""
     )
     return (
-        f'<div class="item" data-kind="fix" data-key="fix:{esc(f["recipe"])}:{esc(f["line"])}" '
+        f'<div class="item{" ask" if ask else ""}" data-kind="fix" data-key="fix:{esc(f["recipe"])}:{esc(f["line"])}" '
         f'data-recipe="{esc(f["recipe"])}" data-line="{esc(f["line"])}">'
         f'<div class="head"><h3>{esc(f["recipe"])} · {esc(f["name"])}</h3><span class="state"></span></div>'
         f'<div class="label">Zeile im Buch</div><div class="bookline">{esc(f["line"])}</div>'
@@ -362,7 +372,7 @@ def _fix_item(n: int, f: dict, hint: dict | None) -> str:
     )
 
 
-def _food_item(n: int, item: dict, proposal: dict) -> str:
+def _food_item(n: int, item: dict, proposal: dict, ask: bool = False) -> str:
     esc = html.escape
     action = proposal["action"]
     group = f"d{n}"
@@ -394,7 +404,7 @@ def _food_item(n: int, item: dict, proposal: dict) -> str:
         f'<input type="text" class="note" placeholder="z. B. gelb" value="{esc(proposal.get("note") or "")}">'
     )
     return (
-        f'<div class="item" data-kind="food" data-key="food:{esc(item["name"])}" data-name="{esc(item["name"])}">'
+        f'<div class="item{" ask" if ask else ""}" data-kind="food" data-key="food:{esc(item["name"])}" data-name="{esc(item["name"])}">'
         f'<div class="head"><h3>„{esc(item["name"])}“{plural}</h3><span class="state"></span></div>'
         f'<ul class="uses">{uses}</ul>'
         f'<div class="question">Was ist „{esc(item["name"])}“?</div>'
@@ -417,6 +427,37 @@ def _food_item(n: int, item: dict, proposal: dict) -> str:
     )
 
 
+EXAMPLES = 5  # so viele geklärte Fälle zeigt die Seite offen als Beispiel
+
+
+def _fix_example(f: dict, hint: dict) -> str:
+    esc = html.escape
+    what = f"neu zerlegen als „{esc(hint['replacement'])}“" if hint["decision"] == "fix" else "so lassen"
+    return (
+        f'<div class="example"><span class="tag">Beispiel · nichts zu tun</span><br>'
+        f"<b>{esc(f['line'])}</b><br>{esc(f['recipe'])} · {esc(f['name'])}<br>"
+        f"Meine Entscheidung: {what} – {esc(hint.get('reason') or '')}</div>"
+    )
+
+
+def _food_example(item: dict, proposal: dict) -> str:
+    esc = html.escape
+    target = esc(proposal.get("target") or "")
+    what = {"map": f"dasselbe wie „{target}“", "rename": f"umbenennen in „{target}“"}.get(
+        proposal["action"], "neu anlegen"
+    )
+    line = esc(item["lines"][0]["line"]) if item["lines"] else ""
+    return (
+        f'<div class="example"><span class="tag">Beispiel · nichts zu tun</span><br>'
+        f"<b>„{esc(item['name'])}“</b> → {what}<br>{line}<br>{esc(proposal.get('reason') or '')}</div>"
+    )
+
+
+def _spread(entries: list, count: int) -> list:
+    step = max(len(entries) // count, 1)
+    return entries[::step][:count]
+
+
 def write_review(
     items: list[dict],
     proposals: dict[str, dict],
@@ -426,43 +467,70 @@ def write_review(
     findings: list[dict] | None = None,
     hints: dict[tuple[str, str], dict] | None = None,
 ) -> None:
-    """Gemeinsame Prüfseite: Zutaten mit Funden (Zeile korrigieren -> line_fixes.csv) und neue
-    Lebensmittel (neu anlegen/zuordnen/Name korrigieren); eine Freigabedatei für beides."""
+    """Gemeinsame Prüfseite für Zutaten mit Funden und neue Lebensmittel, aufgebaut wie review.html:
+    oben nur, was der Nutzer entscheiden soll; was Claude geprüft hat (finding_hints.csv,
+    food_hints.csv), zeigt die Seite an wenigen Beispielen und sonst eingeklappt. Vorausgewählt ist
+    überall die Empfehlung; die Freigabedatei enthält alles."""
     esc = html.escape
     findings = findings or []
     default = {"action": "keep", "target": None, "note": "", "reason": ""}
     hints = hints or {}
-    fixes = "".join(
-        _fix_item(n, f, hints.get((f["recipe"].upper(), f["line"].strip()))) for n, f in enumerate(findings)
+
+    asked, settled, examples = [], [], []
+    for n, f in enumerate(findings):
+        hint = hints.get((f["recipe"].upper(), f["line"].strip()))
+        ask = hint is None or _ask(hint)
+        (asked if ask else settled).append(_fix_item(n, f, hint, ask))
+        if not ask:
+            examples.append(_fix_example(f, hint))
+    food_examples = []
+    for n, item in enumerate(items):
+        proposal = proposals.get(item["name"], default)
+        ask = not proposal.get("settled")
+        (asked if ask else settled).append(_food_item(n, item, proposal, ask))
+        if not ask:
+            food_examples.append(_food_example(item, proposal))
+    # Beispiele aus beiden Arten, gleichmäßig verteilt
+    shown = _spread(examples, (EXAMPLES + 1) // 2) + _spread(food_examples, EXAMPLES // 2)
+    shown = (shown + _spread(examples + food_examples, EXAMPLES))[:EXAMPLES] if len(shown) < EXAMPLES else shown
+    shown = list(dict.fromkeys(shown))
+
+    total = len(findings) + len(items)
+    button = '<button id="dl" class="primary">Fertig – freigabe.csv herunterladen</button><span id="progress"></span>'
+    if asked:
+        status = (
+            f'<div class="status todo"><b>{len(asked)} {"Fall braucht" if len(asked) == 1 else "Fälle brauchen"} '
+            f"deine Entscheidung.</b>{button}<span class=sub>Meine Empfehlung ist vorausgewählt. Klick nur, wo "
+            f"du anderer Meinung bist. Die übrigen {len(settled)} habe ich geprüft und entschieden.</span></div>"
+            f'<h2 class="section">Deine Entscheidung <span class="count">({len(asked)})</span></h2>' + "".join(asked)
+        )
+    else:
+        status = (
+            f'<div class="status clear"><b>✓ Keine Entscheidung nötig.</b>{button}<span class=sub>Ich habe alle '
+            f"{total} Fälle geprüft und entschieden. Bitte nur die Freigabe herunterladen.</span></div>"
+        )
+    example_html = (
+        f'<h2 class="section">Beispiele <span class="count">– nur zum Ansehen, nichts zu tun</span></h2>'
+        f'<div class="examples">{"".join(shown)}</div>'
+        if shown
+        else ""
     )
-    cards = "".join(_food_item(n, item, proposals.get(item["name"], default)) for n, item in enumerate(items))
+    rest = (
+        f'<details class="rest"><summary>Alle {len(settled)} von mir entschiedenen Fälle – nur öffnen, wenn du '
+        f"etwas ändern willst</summary>{''.join(settled)}</details>"
+        if settled
+        else ""
+    )
     datalist = "".join(f'<option value="{esc(f)}">' for f in all_foods)
-    steps = (
-        '<ol class="steps">'
-        "<li><b>Auffällige Zeilen</b>: Buchzeile und Ergebnis in Mealie vergleichen. Zu jeder steht eine "
-        "Empfehlung, die schon angekreuzt ist – passt sie, genügt ein Klick darauf.</li>"
-        "<li><b>Neue Lebensmittel</b>: Für jedes eine der Antworten wählen. Der Vorschlag ist schon "
-        "angekreuzt – passt er, genügt ein Klick darauf. Erledigte Karten werden grün.</li>"
-        "<li><b>Freigabe herunterladen</b> (Knopf oben) und Claude Bescheid sagen. Claude trägt alles ein "
-        "und zerlegt die betroffenen Rezepte neu.</li></ol>"
-    )
     target.write_text(
         f'<!doctype html><html lang="de"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>Prüfung {esc(album)}</title><style>{STYLE}</style></head>"
         f'<body data-album="{esc(album)}">'
-        f"<h1>Prüfung: {esc(album)}</h1>{steps}"
-        f'<div id="bar"><span id="progress"></span>'
-        f'<button id="all">Übrige Vorschläge übernehmen</button>'
-        f'<button id="dl" class="primary">Freigabe herunterladen</button></div>'
+        f"<h1>Zutaten prüfen – {esc(album)}</h1>{status}"
         f'<div id="done" hidden><b>Fertig:</b> <code>freigabe.csv</code> liegt im Downloadordner. '
-        f"Sag Claude jetzt „Freigabe ist da“. Deine Auswahl bleibt auf dieser Seite gespeichert.</div>"
-        f'<h2 class="section">1. Auffällige Zeilen <span class="count">({len(findings)})</span></h2>'
-        f'<p class="intro">Die automatische Prüfung hat in diesen Zeilen etwas gefunden, z. B. fehlenden Text. '
-        f"Eine geänderte Zeile gilt auch bei jedem späteren Neuzerlegen.</p>{fixes or '<p>keine</p>'}"
-        f'<h2 class="section">2. Neue Lebensmittel <span class="count">({len(items)})</span></h2>'
-        f'<p class="intro">Diese Lebensmittel gab es vorher nicht in Mealie. Darunter steht jeweils, aus '
-        f"welcher Zeile sie stammen.</p>{cards or '<p>keine</p>'}"
+        f"Sag Claude jetzt „Freigabe ist da“.</div>"
+        f"{example_html}{rest}"
         f'<datalist id="foods">{datalist}</datalist><script>{SCRIPT}</script></body></html>'
     )
 
