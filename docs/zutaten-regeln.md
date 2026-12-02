@@ -32,6 +32,8 @@ Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
   Namen („Bittersalat, z. B. Rauke oder Frisèe“ -> Bittersalat + Hinweis).
 - Spannen („1–2“, auch mit „ca.“ und im Hinweis wie „à 80–100 g“): kleinere Zahl als Menge,
   Spanne in den Hinweis.
+- „ca.“ vor einer einzelnen Menge („ca. 400 g Pimientos de Padrón“) fällt weg: Mealie kann nichts
+  vor die Menge setzen, „ca. 400“ im Hinweis wirkte doppelt (Nutzer, 02.12.2026).
 - Gemeinsames Beiwort bei aufgeteilten Zeilen in Grundform („Minze/Basilikum – kleinblättrig“,
   Nutzer). Erklärung in Klammern, die schon im Namen steckt, ist keine zweite Zutat.
 

@@ -646,6 +646,7 @@ def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[d
 
 NUMBER = r"[\d½¼¾⅓⅔⅛.,/]+"
 RANGE = re.compile(r"^\s*(?:optional:?\s*)?((?:ca\.\s*)?" + NUMBER + r"\s*[–-]\s*" + NUMBER + r")(?=\s|$)")
+APPROX = re.compile(r"^\s*(?:optional:?\s*)?ca\.\s*(" + NUMBER + r")(?=\s|$)")  # einzelne Menge mit "ca."
 INNER_RANGE = re.compile(r"(\d+)\s*[–-]\s*(\d+)")
 
 
@@ -658,7 +659,13 @@ def _with_range(note: str, line: str) -> str:
         low, high = inner.groups()
         note = re.sub(rf"(?<![\d–-]){low}(?!\s*[–-]|\d)", f"{low}–{high}", note, count=1)
     if not found:
-        return note
+        about = APPROX.match(line)
+        if not about:
+            return note
+        # "ca. 400 g Pimientos": Mealie kann nichts vor die Menge setzen, die Menge ist ohnehin ein
+        # Richtwert - "ca." fällt weg (Nutzer), auch mit Zahl ("ca. 400 g"), wie es der Parser liefert
+        approx = rf"ca\.(\s*{re.escape(about.group(1))}(\s*[^\s,]+)?)?"
+        return re.sub(rf"(^|,\s*){approx}(?=,|$)", "", note).strip(" ,")
     span = re.sub(r"\s*[–-]\s*", "–", found.group(1))
     if span.startswith("ca."):
         note = re.sub(r"(^|,\s*)ca\.(?=,|$)", "", note).strip(" ,")  # "ca." steht jetzt bei der Spanne
@@ -1359,11 +1366,17 @@ def _changes(before: list[dict], after: list[dict]) -> list[str]:
 
 
 def refresh(
-    mealie: Mealie, state_file: Path, only: set[str] | None, line_fixes: dict | None = None, dry_run: bool = False
+    mealie: Mealie,
+    state_file: Path,
+    only: set[str] | None,
+    line_fixes: dict | None = None,
+    dry_run: bool = False,
+    force: bool = False,
 ) -> list[str]:
     """Zutaten importierter Rezepte an Ort und Stelle neu zerlegen (nach einer Freigabe), statt
     sie zurückzubauen und neu anzulegen: Rezepttext, Bild und Handkorrekturen bleiben, das Foto
-    wird nicht neu gelesen. Nur Rezepte mit Tag 'ungeprüft'. Die alten Zutaten werden vorher in
+    wird nicht neu gelesen. Nur Rezepte mit Tag 'ungeprüft' (force: auch geprüfte - nur mit
+    only, ein ganzes geprüftes Buch neu zu zerlegen brächte auch Verschlechterungen). Die alten Zutaten werden vorher in
     refresh-backup.json gesichert; danach unbenutzte, vom Import angelegte Lebensmittel entfernen."""
     state, log = load_state(state_file), []
     target = PreviewMealie(mealie) if dry_run else mealie
@@ -1375,8 +1388,8 @@ def refresh(
         if not mealie.exists(slug):
             log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
             continue
-        if UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}:
-            log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt)")
+        if not force and UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}:
+            log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force mit --only)")
             continue
         before = mealie.ingredient_lines(slug)
         fixes = (line_fixes or {}).get(recipe_id)

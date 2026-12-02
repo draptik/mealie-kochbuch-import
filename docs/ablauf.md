@@ -179,6 +179,9 @@ mise run kochbuch -- refresh "Kochbuch: Pilot" --only R166 --neu-fragen # Parser
 ```
 
 - Nur Rezepte mit Tag `ungeprüft`; geprüfte (evtl. von Hand geänderte) bleiben unangetastet.
+  `--force` zerlegt auch geprüfte neu, nur mit `--only`: vorher `--dry-run` - die Regeln haben
+  sich seit Buch 1 geändert, auch andere Zeilen können sich ändern (Verschlechterungen mit einer
+  Zeilenkorrektur auf dem alten Stand halten, z. B. R077 „frischer Ingwer“).
 - Die alten Zutaten stehen vorher in `data/<album>/refresh-backup.json`; danach entfernt es
   vom Import angelegte Lebensmittel, die nichts mehr verwendet.
 - **Zeilenkorrekturen** (z. B. Druckfehler im Buch) in `data/<album>/line_fixes.csv`

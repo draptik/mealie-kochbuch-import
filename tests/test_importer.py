@@ -374,7 +374,7 @@ def test_refresh_leaves_checked_recipes_alone(tmp_path):
     mealie, state = _two_imported(tmp_path)
     mealie.recipes["rezept-1"]["tags"].remove("ungeprüft")  # vom Nutzer geprüft, evtl. von Hand geändert
     log = importer.refresh(mealie, state, {"R001"}, {"R001": {"Salz": "2 Zucker"}})
-    assert log[0].endswith("bleibt (geprüft - Tag 'ungeprüft' entfernt)")
+    assert log[0].endswith("bleibt (geprüft - Tag 'ungeprüft' entfernt; --force mit --only)")
 
 
 def test_import_applies_line_fixes(tmp_path):
@@ -1722,3 +1722,12 @@ def test_sync_removes_stray_chapter_of_other_book_from_own_recipe(tmp_path):
     log = sync.sync(mealie, state, [plan], None, book_only=True, foreign_chapters={})
     assert "  - Tag Kapitel: 30 Minuten" in log
     assert "Kapitel: 30 Minuten" not in recipe["tags"]
+
+
+def test_approximate_single_amount_drops_ca():
+    line = "ca. 400 g Pimientos de Padrón (Bratpaprika)"
+    assert importer._with_range("ca., Bratpaprika", line) == "Bratpaprika"
+    assert importer._with_range("ca. 400 g, Bratpaprika", line) == "Bratpaprika"
+    assert importer._with_range("ca.", "ca. 150 g Bayonne-Schinken") == ""
+    assert importer._with_range("ca. 400, Bratpaprika", line) == "Bratpaprika"
+    assert importer._with_range("ca. 3–4", "ca. 3–4 Limetten") == "ca. 3–4"  # Spanne wie bisher

@@ -341,12 +341,14 @@ def cmd_rollback(settings: Settings, args) -> None:
         print("(Probelauf, nichts gelöscht)")
 
 
-def _refresh(settings: Settings, folder: Path, only: set[str] | None, dry_run: bool, fresh: bool = False) -> None:
+def _refresh(
+    settings: Settings, folder: Path, only: set[str] | None, dry_run: bool, fresh: bool = False, force: bool = False
+) -> None:
     mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE, fresh)
     state_file = folder / "imported.json"
-    print("\n".join(importer.refresh(mealie, state_file, only, importer.load_line_fixes(folder), dry_run)))
+    print("\n".join(importer.refresh(mealie, state_file, only, importer.load_line_fixes(folder), dry_run, force)))
     if dry_run:
         print("(Probelauf, nichts geändert)")
         return
@@ -364,7 +366,9 @@ def cmd_refresh(settings: Settings, args) -> None:
     if not (folder / "imported.json").exists():
         raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
-    _refresh(settings, folder, only, args.dry_run, args.neu_fragen)
+    if args.force and not only:
+        raise SystemExit("--force nur zusammen mit --only (geprüfte Rezepte gezielt neu zerlegen)")
+    _refresh(settings, folder, only, args.dry_run, args.neu_fragen, args.force)
 
 
 def _foreign_chapters(settings: Settings, folder: Path) -> dict[str, set[str]]:
@@ -673,6 +677,7 @@ def main() -> None:
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde (legt nichts an)")
+    p.add_argument("--force", action="store_true", help="auch geprüfte Rezepte (ohne 'ungeprüft'), nur mit --only")
     p.add_argument(
         "--neu-fragen",
         action="store_true",
