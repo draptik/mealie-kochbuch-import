@@ -177,7 +177,13 @@ def build_plan(
             source += f", Foto S. {photo_numbers[row['recipe_id']]}"
     analyses = [pages[label]["analysis"] for label in text_labels]
     number = _int(row.get("number"))
-    side_notes = list({(a["side_note"]["heading"], a["side_note"]["text"]): 0 for a in analyses if a.get("side_note")})
+    side_notes = list(
+        {
+            (a["side_note"]["heading"].strip().rstrip(":"), a["side_note"]["text"]): 0
+            for a in analyses
+            if a.get("side_note")
+        }
+    )
     ingredients = (
         "Zutaten nur aus der gedruckten Zutatenliste - keine Zutaten aus dem Zubereitungstext ergänzen."
         if all(a.get("has_ingredient_list", True) for a in analyses)

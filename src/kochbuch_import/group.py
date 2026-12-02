@@ -14,6 +14,7 @@ der Seite, jedes bekommt seinen eigenen Teller (`dish`, Position in `dishes` der
 Ebenso zwei Rezepte mit Foto auf einer Seite: Teller nach dem danebengedruckten Titel.
 """
 
+import re
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
@@ -25,6 +26,8 @@ TIME_WINDOW = 4  # Bildseiten werden nur mit Rezepten verglichen, die höchstens
 MAX_CANDIDATES = 5
 AUTO_MAX_DISTANCE = 2
 TITLE_MATCH_RATIO = 0.8
+# Titelwörter, die nichts über das Gericht verraten ("Salat" steht in vielen Titeln einer Seite)
+GENERIC_WORDS = {"salat", "gemüse", "gebraten", "gebratene", "gebratener", "gebratenes", "snack", "suppe", "ofen"}
 
 
 @dataclass
@@ -58,7 +61,7 @@ class Recipe:
     text_pages: list[str]
     time_index: int
     photo_page: str | None = None
-    photo_method: str | None = None  # same_page | title | model | manual
+    photo_method: str | None = None  # same_page | title | description | model | manual
     photo_page_number: int | None = None  # erschlossen: Bildseiten haben meist keine gedruckte Zahl
     # Post-its und Randnotizen aller Seiten:
     # {"text", "kind": rating|ingredients|steps|other, "verdict": good|bad|None, "person"}
@@ -186,6 +189,17 @@ def _pick_dish(recipe: Recipe, page: Page) -> None:
     recipe.flag(f"Foto {page.label} zeigt {len(dishes)} Gerichte, eigener Teller nicht gefunden")
 
 
+def _title_words(title: str) -> set[str]:
+    return {w for w in re.split(r"[^\wäöüß]+", title.casefold()) if len(w) >= 5} - GENERIC_WORDS
+
+
+def _described(page: Page, recipes: list[Recipe]) -> bool:
+    """Nennt die Seitenanalyse des Fotos (hohe Bilddetailstufe) ein Wort aus den Titeln?
+    "Zucchinigerichte" -> Snack-Zucchini, Zucchini-Tatar, …"""
+    text = " ".join([page.analysis.get("dish_description") or "", *page.analysis.get("key_ingredients", [])]).casefold()
+    return any(w in text for r in recipes for w in _title_words(r.title))
+
+
 def _numbered_dishes(page: Page) -> bool:
     return sum(d.get("number") is not None for d in page.analysis.get("dishes") or []) >= 2
 
@@ -276,6 +290,14 @@ def _match_numbered_photo(
     candidates = sorted(sets.values(), key=lambda rs: abs(rs[0].time_index - page.index))[:MAX_CANDIDATES]
     if not candidates:
         return {"page": page.label, "reason": "Teller nummeriert, aber keine Sammelseite ohne Foto in zeitlicher Nähe"}
+    described = [rs for rs in candidates if _described(page, rs)]
+    if len(described) == 1:
+        for recipe in described[0]:
+            recipe.photo_page, recipe.photo_method = page.label, "description"
+            _pick_dish(recipe, page)
+            if abs(recipe.time_index - page.index) > AUTO_MAX_DISTANCE:
+                recipe.flag(f"Foto {page.label}: {abs(recipe.time_index - page.index)} Aufnahmen vom Rezept entfernt")
+        return None
     answer = vision.match_photo(
         images[page.label],
         [

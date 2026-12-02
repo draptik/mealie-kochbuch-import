@@ -156,10 +156,14 @@ class CachedVision:
             lambda: self._vision.match_photo(image, candidates),
         )
 
-    def transcribe_notes(self, image: Path, title: str, ingredients: list[str], draft: list[str]) -> dict:
+    def transcribe_notes(
+        self, image: Path, title: str, ingredients: list[str], draft: list[str], number: int | None = None
+    ) -> dict:
+        # Nummer nur im Schlüssel, wenn es eine gibt: Antworten der fertigen Bücher bleiben gültig
+        numbered = f"|nr{number}" if number is not None else ""
         return self._cached(
-            f"notes-v3|{image.name}|{title}|{json.dumps([ingredients, draft], ensure_ascii=False)}",
-            lambda: self._vision.transcribe_notes(image, title, ingredients, draft),
+            f"notes-v3|{image.name}|{title}{numbered}|{json.dumps([ingredients, draft], ensure_ascii=False)}",
+            lambda: self._vision.transcribe_notes(image, title, ingredients, draft, number),
         )
 
 
@@ -173,7 +177,7 @@ def _reread_notes(recipes: list[group.Recipe], by_label: dict, vision: CachedVis
             draft = by_label[label].analysis.get("handwritten_notes", [])
             if not draft:
                 continue
-            answer = vision.transcribe_notes(images[label], recipe.title, recipe.ingredients, draft)
+            answer = vision.transcribe_notes(images[label], recipe.title, recipe.ingredients, draft, recipe.number)
             for key, value in answer.pop("_usage").items():
                 usage[key] += value
             notes += [n for n in answer["notes"] if n not in notes]

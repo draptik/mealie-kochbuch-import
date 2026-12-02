@@ -1901,7 +1901,7 @@ def test_build_plan_numbered_recipe_with_side_note_and_own_plate(tmp_path):
     pages["P002"]["analysis"] = {
         "dish_bbox": None,
         "has_ingredient_list": False,
-        "side_note": {"heading": "Tomaten lieben auch", "text": "Estragon, Kerbel"},
+        "side_note": {"heading": "Tomaten lieben auch:", "text": "Estragon, Kerbel"},
     }
     (tmp_path / "crops" / "a1-2.jpg").write_bytes(b"jpg")
     plan = importer.build_plan(_row(number="2", dish="2", notes=""), "B", tmp_path, pages, {})

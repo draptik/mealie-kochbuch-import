@@ -408,10 +408,13 @@ def _numbered(page_type, number, titles, numbers, dishes=()):
 
 def test_numbered_collection_page_shares_photo_with_own_plates():
     # Sammelseite (Simple & Clever Cooking): 3 nummerierte Rezepte, danach eine Bildseite mit
-    # allen Tellern, Nummern in anderer Reihenfolge; Teller 3 fehlt auf dem Foto
+    # allen Tellern, Nummern in anderer Reihenfolge; Teller 3 fehlt auf dem Foto. Ohne
+    # Bildbeschreibung entscheidet das Modell.
+    photo = _numbered("dish_photo", None, [], [], [_dish(2, x=0.1), _dish(1, x=0.5), _dish(4, x=0.7)])
+    photo["key_ingredients"] = []
     raw = [
         _numbered("recipe", 10, ["Tomatensalat", "Tomate-Mozzarella", "Grüne Tomaten"], [1, 2, 3]),
-        _numbered("dish_photo", None, [], [], [_dish(2, x=0.1), _dish(1, x=0.5), _dish(4, x=0.7)]),
+        photo,
         analysis("recipe", 12, ["Kartoffeln"], ["Kartoffel"]),
         analysis("dish_photo", None),
     ]
@@ -454,3 +457,25 @@ def test_dish_box_and_crop_path(tmp_path):
     assert crop.dish_box(a, None) == crop.dish_box(a, 7) == {"x0": 0}
     assert crop.crop_path(tmp_path, "id", 2) == tmp_path / "crops" / "id-2.jpg"
     assert crop.crop_path(tmp_path, "id", None) == tmp_path / "crops" / "id.jpg"
+
+
+def test_numbered_photo_matched_by_description_before_model():
+    # Echtfall Buch 4: Modell hielt Zucchini-Teller für Fenchel; die Bildbeschreibung der
+    # Seitenanalyse ("Zucchinigerichte") passt nur zu einer Sammelseite und entscheidet
+    zucchini = _numbered("recipe", 20, ["SNACK-ZUCCHINI", "ZUCCHINI-TATAR"], [1, 2])
+    photo = _numbered("dish_photo", None, [], [], [_dish(1), _dish(2, x=0.5)])
+    photo["dish_description"] = "Vier verschiedene Zucchinigerichte auf weißen Tellern"
+    fennel = _numbered("recipe", 24, ["FENCHELSNACK-SALAT", "FENCHELSALAT MIT ZITRONE"], [1, 2])
+    _, vision, result = build([zucchini, photo, fennel])
+    assert [r.photo_page for r in result.recipes] == ["P002", "P002", None, None]
+    assert {r.photo_method for r in result.recipes[:2]} == {"description"}
+    assert vision.calls == []
+
+
+def test_numbered_photo_with_generic_description_asks_model():
+    a = _numbered("recipe", 26, ["BAYERISCHER KRAUTSALAT", "COLESLAW"], [1, 2])
+    photo = _numbered("dish_photo", None, [], [], [_dish(1), _dish(2, x=0.5)])
+    photo["dish_description"] = "Mehrere Portionen grüner Salat"
+    b = _numbered("recipe", 28, ["KOHLRABI-SALAT", "KOHLRABI-CARPACCIO"], [1, 2])
+    _, vision, _ = build([a, photo, b])
+    assert len(vision.calls) == 1  # "Salat" steht in beiden Titeln: nicht eindeutig

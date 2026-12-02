@@ -198,6 +198,15 @@ Ingredients: {ingredients}
 A first reading gave: {draft}
 """
 
+# nur für Sammelseiten mit nummerierten Rezepten (Buch 4: "① nicht versalzen … ③ auch lecker")
+NOTES_NUMBERED = """
+This page holds several numbered recipes; this note reading is for recipe number {number} only.
+A note marked with a number (e.g. "①", "(3)", "[eingekreiste 4]") belongs to the recipe with that
+number: keep it only if it is {number}, and leave out the marker itself. Leave out notes that
+clearly belong to a marked note of another number (e.g. written right after it). Keep notes
+without any number that plainly refer to the whole page.
+"""
+
 MATCH_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -454,10 +463,14 @@ class Vision:
     def classify_page(self, image: Path) -> dict:
         return self._ask(PAGE_PROMPT, image, "high", "cookbook_page", PAGE_SCHEMA)
 
-    def transcribe_notes(self, image: Path, title: str, ingredients: list[str], draft: list[str]) -> dict:
+    def transcribe_notes(
+        self, image: Path, title: str, ingredients: list[str], draft: list[str], number: int | None = None
+    ) -> dict:
         prompt = NOTES_PROMPT.format(
             title=title, ingredients=", ".join(ingredients) or "unbekannt", draft=json.dumps(draft, ensure_ascii=False)
         )
+        if number is not None:
+            prompt += NOTES_NUMBERED.format(number=number)
         return self._ask(prompt, image, "high", "handwritten_notes", NOTES_SCHEMA)
 
     def noun_forms(self, names: list[tuple[str, str]]) -> dict:

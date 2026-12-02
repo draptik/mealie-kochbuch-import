@@ -30,6 +30,7 @@ NOTE_KINDS = {"rating": "Bewertung", "ingredients": "Zutaten", "steps": "Zuberei
 PHOTO_METHODS = {
     "same_page": "gleiche Seite",
     "title": "Titel",
+    "description": "Bildbeschreibung",
     "model": "Bildmodell",
     "manual": "Hand",
 }
