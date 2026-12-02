@@ -338,6 +338,9 @@ Stammdaten sind unabhängig vom Rollback (der vergleicht Zutaten nur über die I
 - Foto-Zuordnung und Notizen: deutlich weniger (Buch: ca. 2-3 Cent).
 - Import: ca. 1 Cent pro Rezept.
 - Ergebnisse werden in `data/` zwischengespeichert; Wiederholungen kosten nichts.
+- Die Statuszeile zeigt die OpenAI-Kosten des Tages („heute 52 ct“) aus `data/costs.jsonl`: eine
+  Zeile je Anfrage, direkte Anfragen nach Tokens, Anfragen über Mealie geschätzt (Mealie meldet keine
+  Tokens; `EST_CREATE`/`EST_PARSE` in `mealie.py`) - dann mit „~“. Das echte Guthaben sieht nur der Nutzer.
 
 ## Daten
 

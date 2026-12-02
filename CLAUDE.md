@@ -130,7 +130,7 @@ Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 - Bei längeren Jobs die geschätzte Endzeit als Uhrzeit nennen.
 - Immer anzeigen, welche Ressource gerade aktiv ist (Nutzerwunsch): Statuszeile in Claude Code
   (`scripts/statusline.py`: globale Statuszeile des Nutzers + Segment aus `data/activity.json`; 🌐 OpenAI / 🌐 OpenAI über Mealie /
-  🏠 Mealie / 🏠 Immich / 🏠 lokal) und in jeder Nachricht über laufende Jobs nennen.
+  🏠 Mealie / 🏠 Immich / 🏠 lokal, dahinter OpenAI-Kosten des Tages) und in jeder Nachricht über laufende Jobs nennen.
 - OpenAI-Guthaben kann nur der Nutzer sehen: vor großen Läufen nachfragen.
 
 ### Offen / später
