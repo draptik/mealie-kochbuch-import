@@ -62,79 +62,39 @@ Wenn nichts passt: fragen statt raten.
 
 ## Stand (2026-12-02) - hier weitermachen
 
-**Plan** (`docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf -> Phase 2 Rückbau ->
-Phase 2b Stammdaten aufräumen -> Phase 3 erstes ganzes Buch -> **Phase 4 weitere Bücher**.
-Phasen 1, 2, 2b, 3 erledigt; Werkzeuge für Phase 4 gebaut (29.11.2026).
+Phasen 1-3 erledigt, **Phase 4 (weitere Bücher)** läuft; Verlauf und Lehren: `docs/strategie.md`,
+Phase 4. Alle drei Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
+Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibung.
 
-**Phase 3 (fertig):** Album `Kochbuch Schneller Teller`, Ordner
-`data/kochbuch-schneller-teller/`, `--portionen 2`. 190 Rezepte importiert und nachbearbeitet
-(R001–R191, R126 `skip`; 7 Dubletten nur ergänzt; Schlagwort `Batch 1`–`Batch 8`). Bewusst
-gelassene Audit-Funde: „oder“-Essige R152/R165 (Nutzer behält sie als Lebensmittel), „kleine“
-beim Staudensellerie. R172-Druckfehler steht in `line_fixes.csv`; R185 „roter Apfel“ -> Apfel
-über `food_aliases.csv`.
+| Buch (Album) | Ordner `data/…` | Portionen | Rezepte, `skip` | bewusst gelassen |
+| --- | --- | --- | --- | --- |
+| Kochbuch Schneller Teller | `kochbuch-schneller-teller` | 2 | 190, R126; 10 Web-Dubletten durch Buchfassung ersetzt (`dublette`) | „oder“-Essige R152/R165, „kleine“ beim Staudensellerie |
+| Kochbuch Japanische Küche | `kochbuch-japanische-kueche` | 2 (R004/R026/R045: 4 laut Notiz) | 60, R001 R002 R031 R052 | „Salat – Mischung“, „oder“-Essige R014/R022/R025/R049 |
+| Kochbuch Meine Grüne Japanische Küche | `kochbuch-meine-gruene-japanische-kueche` | 2 (gedruckte Angabe hat Vorrang) | 80 + Shabu Shabu/Sukiyaki an Buch 2 ergänzt, R005 R022 R042 | R020 „1 Teelöffelspitze“, R056 Druckfehler „Shitake“ |
 
-**Phase 4, Buch 2 (fertig):** Album `Kochbuch Japanische Küche`, Ordner
-`data/kochbuch-japanische-kueche/`, `--portionen 2` (R004/R026/R045: 4 laut Notiz). 60 Rezepte
-(Batch 0–2), `skip`: R001, R002, R031, R052. Korrekturen in `line_fixes.csv` (lokal); Notizen
-R004/R008/R043/R045/R046 und Fotos R036/R037 von Hand nach Nutzerangabe korrigiert (auch in
-`recipes.csv`). Bewusst gelassen: „Salat – Mischung“, „oder“-Essige
-R014/R022/R025/R049.
+Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
+(`*-backup.json`) liegen im jeweiligen Ordner.
 
-**Beide Bücher abgeschlossen (30.11.2026):** Nutzer hat stichprobenartig geprüft; `ungeprüft`
-bei allen 243 importierten Rezepten entfernt (Tags vorher in `data/<buch>/ungeprueft-backup.json`).
-Folge: `refresh` und `rollback` (ohne `--force`) lassen diese Rezepte jetzt in Ruhe.
-Seit 30.11.: Notizen gleicher Überschrift werden beim Import zu einer Notiz zusammengefasst.
+**Weiter mit:** nächstes Buch, Checkliste `docs/ablauf.md`, „Kurzablauf für ein neues Buch“.
+Vorher vom Nutzer: Albumname, Portionen des Buchs, OK fürs OpenAI-Guthaben. Wer mit wem spricht
+(intern/extern): `docs/architektur.md`.
 
-**Neu für Buch 3 (30.11.2026, Lehren aus Buch 2):** `group` schreibt zusätzlich `notizen.html`
-(Notizen neben dem Zettel-Foto, Hinweise auf typische Lesefehler und Portionen aus Notizen) -
-in Schritt 2 mit dem Nutzer durchgehen, Korrekturen vor dem Import in `recipes.csv`. Nach dem
-Import korrigierte Notizen/Portionen/Fotos nur über `recipes.csv` + `sync` nachtragen (keine
-Einmal-Skripte mehr), siehe `docs/ablauf.md` Abschnitt 6. Erster echter `sync`-Lauf: R021,
-R022, R029, R030 (Fotoseite in der Quelle ergänzt), Buch 2 passt danach vollständig.
+**Offen (Code):**
 
-**Phase 4, Buch 3 (importiert 02.12.2026):** Album `Kochbuch Meine Grüne Japanische Küche`,
-Ordner `data/kochbuch-meine-gruene-japanische-kueche/`, `--portionen 2` (gedruckte Angabe hat
-Vorrang). 80 Rezepte (Batch 0–3) + Shabu Shabu/Sukiyaki als Dubletten ergänzt; `skip`: R005,
-R022, R042. Pluralform „Weißer Rettich“ auf Nutzerwunsch korrigiert (02.12., `name_fixes.csv`:
-zeigt jetzt „300 Gramm Weißer Rettich“). Bewusst gelassen: R020 „1
-Teelöffelspitze“ im Hinweis, R056 Druckfehler „Shitake“. **Abgeschlossen 02.12.2026:** Stichprobe
-passt, `ungeprüft` mit `freigeben` entfernt (Tags in `ungeprueft-backup.json`). Danach bei allen
-drei Büchern die Tags `Batch N` entfernt und gelöscht (`freigeben`, nach Mealie-Backup).
-
-**Neu seit 01.12.2026 (alle drei Bücher nachgetragen):** Tags `Kapitel: …` (`chapters.csv`) und
-`Autor: Stevan Paul` (`authors.txt`); Beschreibung = gedruckter Einleitungstext
-(`descriptions`, `descriptions.csv`, `sync --nur-buchdaten`), siehe `docs/ablauf.md`. Prüfseite
-`pruefung.html` mit Claudes vorausgewählten Empfehlungen (`finding_hints.csv`,
-`food_hints.csv`) - der Nutzer will fertige Empfehlungen statt offener Fragen; Ersatzzeilen
-vorher im Probelauf testen. Gelesene Einleitungen haben Lesefehler (bei Buch 1 öfter als
-Mealies KI): Wortunterschiede immer gegen das Seitenfoto prüfen.
-
-**Dubletten Buch 1 (abgeschlossen 02.12.2026):** Nutzer will die Buchfassung statt der
-Web-Fassung (Effilee). Alle 10 mit `dublette` ersetzt: R170, R015, R178 (übersehen) und R006,
-R012, R067, R099, R138, R182, R188 (früher nur ergänzt, Buchfassung neu angelegt, geprüft,
-freigegeben). Web-Fassungen gelöscht, Sicherung `dubletten-backup*.json/.webp`; Web-Bild als
-Hauptbild, außer R188 (war früherer Foto-Import ohne Link: Buchfoto). Shabu Shabu/Sukiyaki
-(Buch 3 an Buch 2 ergänzt) nicht angefasst.
-
-**Weiter mit:** nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
-
-**Offen (Code):** Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter
-(z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick
-behalten. Zwei Fotoseiten hintereinander (R036/R037) ordnet `group.py` falsch zu.
-`notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“). Bild-Backup von
-`sync --foto` (`Mealie.image_bytes`) ist gegen das echte Mealie noch ungetestet - beim ersten
-Einsatz prüfen. Werden nach dem Fotografieren Seiten neu aufgenommen, übernimmt `group` sie nicht
-in eine vorhandene `recipes.csv` (nur `recipes.suggested.csv`) - von Hand abgleichen.
-
-**Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
-(Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
-Rest mit `--batch-size 25`). Vorher vom Nutzer: Albumname, Portionen des Buchs, OK fürs
-OpenAI-Guthaben. Lehren aus Phase 3 und Begründung: `docs/strategie.md`, Phase 4. Wer mit wem
-spricht (intern/extern): `docs/architektur.md`.
+- Dublettensuche vor dem Import: nur Titel (Mealies Suche, Ähnlichkeit 0,9) - Akzente und längere
+  Online-Titel fallen durch; zusätzlich Titelanfang und Zutaten vergleichen. Und der Import
+  ergänzt Dubletten noch, statt die Buchfassung anzulegen (Nutzer will die Buchfassung).
+- Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
+  Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
+- Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
+- `notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“).
+- Nach dem Fotografieren neu aufgenommene Seiten übernimmt `group` nicht in eine vorhandene
+  `recipes.csv` (nur `recipes.suggested.csv`) - von Hand abgleichen.
 
 Wichtig: Rezeptzeilen nur über `line_fixes.csv` + `refresh` korrigieren, nie von Hand in Mealie
-und nicht per Rückbau + Neuimport. Nach neuer Einheit `refresh --neu-fragen`. Plural als Name
-bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
+und nicht per Rückbau + Neuimport; Notizen, Portionen, Foto, Buchdaten über `recipes.csv` bzw.
+`descriptions.csv` + `sync`. Nach neuer Einheit `refresh --neu-fragen`. Plural als Name bei
+Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
 
@@ -158,5 +118,3 @@ bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 - Dubletten auf der Prüfseite als „schon in Mealie“ anzeigen (bisher nur im `--dry-run`).
 - Stammdaten: 79 kaputte Lebensmittel stecken noch in nicht freigegebenen alten Zeilen; 33
   englische/ungewöhnliche Einträge geblieben.
-- Pluralnamen: vor Phase 2b galt „nur die ~15 aus den neuen Rezepten“; mit Phase 2b sind alle
-  vom Nutzer freigegebenen Korrekturen (~2800 Zeilen in `name_fixes.csv`) angewendet.

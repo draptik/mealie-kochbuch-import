@@ -48,7 +48,7 @@ flowchart LR
     tool <--> tables
     data -- "Prüfseiten (HTML)" --> user
     user -- "freigabe.csv" --> tool
-    user -- "Rezepte prüfen,<br/>Tag ungeprüft entfernen" --> mealie
+    user -- "Stichprobe:<br/>Rezepte prüfen" --> mealie
 
     classDef ext fill:#fde2c8,stroke:#c2410c,stroke-width:2px,stroke-dasharray:5 3,color:#7c2d12
     class oai,oaiM,anth ext
@@ -107,13 +107,16 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
 | `review-foods --apply` | – | ggf. 🌐 **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
 | `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
-| `sync` | – | – | Notizen, Portionen, mit `--foto` Bild schreiben | `sync-backup.json`, `sync-backup/` | – |
+| `descriptions` | – | 🌐 **Bild**: Einleitungstext der Textseiten lesen | Beschreibungen lesen | `intros/*.json`, `descriptions.csv`, `beschreibungen.html` | ca. 0,05 $ pro 100 Rezepte |
+| `sync` | – | – | Notizen, Portionen, Buchdaten (Kapitel, Autor, Beschreibung), mit `--foto` Bild schreiben | `sync-backup.json`, `sync-backup/` | – |
+| `freigeben` | – | – | Tags `ungeprüft` und `Batch N` entfernen, leere Batch-Tags löschen | `ungeprueft-backup.json` | – |
+| `dublette` | – | ggf. 🌐 **Text** (Singular/Plural) | Web-Fassung zurücksetzen und Buchfassung anlegen (🌐 **Mealie → OpenAI Bild**), später Daten, Bewertung, Bild übernehmen und Web-Fassung löschen | `dubletten-backup.json`, Bilder daneben | ca. 1 Cent pro Rezept (nur Schritt 1) |
 | `rollback` | – | – | Rezepte löschen, Dubletten zurücksetzen, Unbenutztes löschen, mit `baseline.json` vergleichen | `imported.json` | – |
 | `check-units` | – | – | Einheiten lesen, mit `--apply` anlegen | – | – |
 | `fix-names`, `merge` | – | – | Namen ändern, zusammenführen | `name-fixes-backup.json` | – |
 | `review-names`, `reparse` | – | 🌐 **Text** (Stammdaten-Vorschläge) | lesen, mit `--apply` schreiben | `stammdaten/` | wenige Cent |
 
-`--dry-run` gibt es bei `import`, `rollback`, `refresh`, `sync`, `fix-names`, `merge`: dann wird in
+`--dry-run` gibt es bei `import`, `rollback`, `refresh`, `sync`, `freigeben`, `dublette`, `fix-names`, `merge`: dann wird in
 Mealie nichts geändert (`refresh --dry-run` fragt den Parser trotzdem, legt aber nichts an).
 
 ## Ein Rezept beim Import

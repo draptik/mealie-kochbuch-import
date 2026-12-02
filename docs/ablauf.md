@@ -16,7 +16,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 1c | Claude | Einleitungstexte lesen 🌐 (ca. 0,05 $ pro 100 Rezepte), Funde auf `beschreibungen.html` gegen die Seiten prüfen, Lesefehler in `descriptions.csv` korrigieren | `mise run kochbuch -- descriptions "<album>"` |
 | 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
-| 4 | Claude | Probelauf: Dubletten, Portionen | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
+| 4 | Claude | Probelauf: Dubletten, Portionen. Dubletten nicht nur nach Titel suchen (Akzente, längere Online-Titel) und dem Nutzer nennen; er will die Buchfassung - nach dem Import mit `dublette` umstellen (Abschnitt 3) | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
 | 5 | Claude | **Beispielimport** 10-20 Rezepte aus verschiedenen Kapiteln 🌐 | `… import "<album>" --portionen N --only R003,R017,… --batch 0` |
 | 6 | Claude | Prüfseite erzeugen 🌐, Funde vorsortieren (Ursache im Code? -> Test + Fix, `refresh --dry-run`); Empfehlung je Zeile in `data/<album>/finding_hints.csv` (`recipe,line,decision,replacement,reason`, decision `ok`/`fix`; Ersatzzeile vorher im Probelauf prüfen - Kommas nur in Klammern, „Salat, gemischt (…)“ wurde zum Lebensmittel „Salat, gemischt“, richtig: „Salat (gemischt; …)“), zu neuen Lebensmitteln abweichend vom Modell in `food_hints.csv` (`name,decision,target,note,reason`, decision `keep`/`map`/`rename`), dann Seite neu erzeugen | `mise run kochbuch -- review-foods "<album>"` |
 | 7 | Nutzer | `data/<album>/pruefung.html`: auffällige Zeilen „passt so“/korrigieren, neue Lebensmittel neu anlegen/zuordnen/Name korrigieren (Fortschritt oben), `freigabe.csv` herunterladen | – |
@@ -24,7 +24,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 9 | beide | Schritte 6-8 höchstens noch einmal; dann Nutzer-OK für den Rest (Guthaben!) | – |
 | 10 | Claude | **Rest automatisch** in Batches, hält bei > 3 Rezepten mit Funden 🌐 | `… import "<album>" --portionen N --batch-size 25 --batch 1` |
 | 11 | beide | einmal am Ende: Schritte 6-8 für alle neuen Lebensmittel und Funde | – |
-| 12 | Nutzer, Claude | Nutzer: Stichprobe in Mealie. Passt sie, nimmt Claude `ungeprüft` und `Batch N` von allen Rezepten (Tags vorher in `ungeprueft-backup.json`, leere Batch-Tags werden gelöscht, Rollback-Fingerabdrücke der Dubletten nachgeführt) | `mise run kochbuch -- freigeben "<album>" --dry-run`, dann ohne |
+| 12 | beide | Nutzer: Stichprobe in Mealie. Passt sie, nimmt Claude `ungeprüft` und `Batch N` von allen Rezepten (Abschnitt „Rückgängig machen“) | `mise run kochbuch -- freigeben "<album>" --dry-run`, dann ohne |
 
 Regeln dabei:
 
@@ -126,7 +126,7 @@ Was der Import macht (`importer.py`, `mealie.py`):
 - KI-Import in Mealie aus den Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild,
   keine Zeitangaben. Abkürzungen im Titel korrigiert („Blt“ -> „BLT“).
 - Tags `Buch: <album>` und `ungeprüft` (plus Bewertung, mit `--batch N` auch `Batch N` zum
-  Filtern in Mealie), Notiz „Quelle“ mit Seitenzahl, die Post-it-Notizen.
+  Filtern in Mealie), Notiz „Quelle“ mit Seitenzahl, die Post-it-Notizen (Notizen gleicher Überschrift werden zu einer zusammengefasst).
 - Portionen: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N` (Standard des
   Buchs). Ohne alles bleibt, was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als
   „ohne Portionen“.
@@ -302,6 +302,13 @@ Ziel ist immer **exakt** der Zustand vor dem ersten Import des Albums (Nutzeranf
   verwendet; was es vorher schon gab, bleibt.
 - Zum Schluss vergleicht der Rollback alle Rezepte, Tags, Lebensmittel und Einheiten mit dem
   Stand vor dem ersten Import (`baseline.json`) und meldet jede Abweichung.
+
+**Freigeben** (`freigeben`, nach der Stichprobe des Nutzers): nimmt `ungeprüft` und `Batch N`
+von allen Rezepten des Buchs, auch `Batch N` von ergänzten Dubletten; die Tags stehen vorher in
+`ungeprueft-backup.json`. Leere Batch-Tags werden gelöscht und die Rollback-Fingerabdrücke der
+Dubletten nachgeführt, damit der Rollback sie weiter als unverändert erkennt. Danach lassen
+`refresh`, `sync` und `rollback` die Rezepte ohne `--force` in Ruhe. Mit `dublette` ersetzte
+Web-Fassungen holt der Rollback nicht zurück (er warnt; Inhalt in `dubletten-backup.json`).
 
 Nicht wiederherstellbar ist nur Mealies eigene Buchhaltung bei ergänzten Rezepten: der
 Zeitpunkt „zuletzt geändert“ und die internen IDs der Zubereitungsschritte (Mealie vergibt sie

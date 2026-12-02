@@ -211,7 +211,8 @@ Ablauf (Befehle als Checkliste: `docs/ablauf.md`, „Kurzablauf für ein neues B
    werden gesammelt und **einmal am Ende** auf `pruefung.html` freigegeben; `--apply` zerlegt
    betroffene Rezepte neu (`refresh`). Haltepunkt: Hat ein Batch mehr als 3 Rezepte mit Funden
    (`--halt`), hält der Lauf an.
-5. Stichprobe durch den Nutzer und `ungeprüft` entfernen wie in Phase 3.
+5. Stichprobe durch den Nutzer, danach nimmt `freigeben` `ungeprüft` und `Batch N` von allen
+   Rezepten.
 
 Werkzeuge (Stand 29.11.2026; Bedienung in `docs/ablauf.md` und `docs/stammdaten.md`):
 
@@ -242,6 +243,36 @@ Lehren aus Phase 3 (Batches 7 und 8, 29.11.2026):
   weil der Parser auf eine ähnlich klingende Einheit auswich (Rolle -> Knolle). Vor dem ersten
   Import eines Buchs eine Liste typischer Kochbuch-Einheiten gegen Mealie prüfen; der Probelauf
   zeigt fehlende Einheiten zusätzlich vorher.
+
+Verlauf der Bücher (Details je Buch: `CLAUDE.md`, Abschnitt Stand):
+
+- **Buch 1, Schneller Teller** (Phase 3, 28.-30.11.2026): 190 Rezepte in 8 Batches.
+- **Buch 2, Japanische Küche** (30.11.2026): 60 Rezepte, erstes Buch mit dem Phase-4-Ablauf.
+  Notizen und Fotos mussten nach dem Import korrigiert werden - daraus `notizen.html` (Notizen
+  neben dem Zettel-Foto vor dem Import) und `sync` (Notizen, Portionen, Foto aus `recipes.csv`
+  nachtragen statt Einmal-Skripten).
+- **Buch 3, Meine Grüne Japanische Küche** (01.-02.12.2026): 80 Rezepte. Dazu für alle drei
+  Bücher nachgetragen: Kapitel-Tags, Autor-Tag, gedruckter Einleitungstext als Beschreibung
+  (`descriptions`, `sync --nur-buchdaten`); `freigeben` ersetzt das Entfernen von Hand.
+- **Dubletten Buch 1** (02.12.2026): 10 Rezepte gab es schon als Web-Fassung (Effilee). Der
+  Import hatte 7 nur ergänzt und 3 übersehen; der Nutzer will die Buchfassung, `dublette`
+  ersetzt die Web-Fassung (übernimmt Bewertung, Tags, Link, Bild).
+
+Lehren aus Buch 2 und 3 und den Dubletten (Regeln stehen in `docs/ablauf.md` und
+`docs/zutaten-regeln.md`):
+
+- **Prüfseiten mit fertigen Empfehlungen** (`finding_hints.csv`, `food_hints.csv`): Offene
+  Fragen verstand der Nutzer nicht; Ersatzzeilen vorher im Probelauf testen („Salat, gemischt“
+  legte ein kaputtes Lebensmittel an).
+- **Gelesene Texte gegen das Seitenfoto prüfen:** Bildmodell und Mealies KI verlesen sich beide
+  (bei Buch 1 unser Modell öfter); bei Sammelseiten verwechselt das Modell Einleitung und
+  Zubereitung.
+- **Mealies KI vergibt Tags aus den vorhandenen**, auch fremde Kapitel - der Import entfernt
+  Kapitel-/Autor-Tags, die nicht zum Rezept gehören.
+- **Dublettensuche nur über den Titel ist zu schwach:** Akzente („sò“/„Sô“) und längere
+  Online-Titel fielen durch. Und „nur ergänzen“ war die falsche Voreinstellung, weil die
+  Web-Fassung 4 Portionen und schlechter zerlegte Zutaten hat.
+- **„Plural zweifelhaft“ heißt Pluralform prüfen**, nicht „so lassen“ (Weißer Rettich).
 
 ## Offene Punkte
 
