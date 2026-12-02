@@ -60,7 +60,7 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (2026-11-30) - hier weitermachen
+## Stand (2026-12-02) - hier weitermachen
 
 **Plan** (`docs/strategie.md`, Abschnitt Vorgehen): Phase 1 Testlauf -> Phase 2 Rückbau ->
 Phase 2b Stammdaten aufräumen -> Phase 3 erstes ganzes Buch -> **Phase 4 weitere Bücher**.
@@ -92,14 +92,31 @@ Import korrigierte Notizen/Portionen/Fotos nur über `recipes.csv` + `sync` nach
 Einmal-Skripte mehr), siehe `docs/ablauf.md` Abschnitt 6. Erster echter `sync`-Lauf: R021,
 R022, R029, R030 (Fotoseite in der Quelle ergänzt), Buch 2 passt danach vollständig.
 
-**Weiter mit:** nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
+**Phase 4, Buch 3 (importiert 02.12.2026):** Album `Kochbuch Meine Grüne Japanische Küche`,
+Ordner `data/kochbuch-meine-gruene-japanische-kueche/`, `--portionen 2` (gedruckte Angabe hat
+Vorrang). 80 Rezepte (Batch 0–3) + Shabu Shabu/Sukiyaki als Dubletten ergänzt; `skip`: R005,
+R022, R042. Bewusst gelassen: Plural „Weißer Rettich“ (R018/R029/R051/R071), R020 „1
+Teelöffelspitze“ im Hinweis, R056 Druckfehler „Shitake“. **Offen: Stichprobe durch den Nutzer,
+danach `ungeprüft` entfernen** (wie bei Buch 1/2: Tags vorher sichern).
+
+**Neu seit 01.12.2026 (alle drei Bücher nachgetragen):** Tags `Kapitel: …` (`chapters.csv`) und
+`Autor: Stevan Paul` (`authors.txt`); Beschreibung = gedruckter Einleitungstext
+(`descriptions`, `descriptions.csv`, `sync --nur-buchdaten`), siehe `docs/ablauf.md`. Prüfseite
+`pruefung.html` mit Claudes vorausgewählten Empfehlungen (`finding_hints.csv`,
+`food_hints.csv`) - der Nutzer will fertige Empfehlungen statt offener Fragen; Ersatzzeilen
+vorher im Probelauf testen. Gelesene Einleitungen haben Lesefehler (bei Buch 1 öfter als
+Mealies KI): Wortunterschiede immer gegen das Seitenfoto prüfen.
+
+**Weiter mit:** Buch 3 abschließen (Stichprobe, `ungeprüft` entfernen), dann nächstes Buch
+(unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
 
 **Offen (Code):** Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter
 (z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick
 behalten. Zwei Fotoseiten hintereinander (R036/R037) ordnet `group.py` falsch zu.
 `notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“). Bild-Backup von
 `sync --foto` (`Mealie.image_bytes`) ist gegen das echte Mealie noch ungetestet - beim ersten
-Einsatz prüfen.
+Einsatz prüfen. Werden nach dem Fotografieren Seiten neu aufgenommen, übernimmt `group` sie nicht
+in eine vorhandene `recipes.csv` (nur `recipes.suggested.csv`) - von Hand abgleichen.
 
 **Nächstes Buch:** Checkliste `docs/ablauf.md`, Abschnitt „Kurzablauf für ein neues Buch“
 (Beispielimport 10-20 Rezepte -> `review-foods`/`pruefung.html` -> `--apply` mit `refresh` ->
