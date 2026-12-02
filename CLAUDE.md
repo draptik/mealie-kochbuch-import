@@ -75,6 +75,10 @@ Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibu
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
 
+**Fotos der drei Bücher in Immich gelöscht** (02.12.2026, Alben weg): `fetch`
+geht für diese Bücher nicht mehr; lokal bleiben die Vorschaubilder in `data/` (restic-Sicherung,
+`mise run backup-data`). Fehlt etwas, fotografiert der Nutzer die Seite neu (Bücher vorhanden).
+
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
 OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
