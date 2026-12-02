@@ -160,3 +160,22 @@ def test_review_page_shows_parts_and_preselects_hint(tmp_path):
     assert 'value="fix" checked' in page and 'value="1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)"' in page
     assert "Alternative ging verloren" in page
     assert newfoods.load_finding_hints(tmp_path / "fehlt.csv") == {}
+
+
+def test_food_hints_override_proposal_and_preselect_rename(tmp_path):
+    hints = tmp_path / "food_hints.csv"
+    hints.write_text(
+        "name,decision,target,note,reason\nfrittierter Tofu**,rename,frittierter Tofu,,Sternchen ist Fußnote\n"
+    )
+    proposals = {"frittierter Tofu**": {"action": "keep", "target": None, "note": "", "reason": "Modell"}}
+    merged = newfoods.with_food_hints(proposals, hints)
+    assert merged["frittierter Tofu**"]["action"] == "rename"
+    assert newfoods.with_food_hints(proposals, tmp_path / "fehlt.csv") == proposals
+    items = [{"name": "frittierter Tofu**", "plural": None, "lines": [], "candidates": []}]
+    newfoods.write_review(items, merged, [], "Buch", tmp_path / "p.html")
+    page = (tmp_path / "p.html").read_text()
+    assert (
+        'value="rename" checked' in page
+        and 'class="rename" placeholder="z. B. Tsukemono" value="frittierter Tofu"' in page
+    )
+    assert "Name korrigieren zu „frittierter Tofu“ – Sternchen ist Fußnote" in page

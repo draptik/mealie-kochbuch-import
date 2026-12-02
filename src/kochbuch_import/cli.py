@@ -395,6 +395,7 @@ def cmd_review_foods(settings: Settings, args) -> None:
     items = newfoods.collect(mealie, state, newfoods.load_approved(), aliases)
     items_file.write_text(json.dumps(items, indent=1, ensure_ascii=False))
     proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
+    proposals = newfoods.with_food_hints(proposals, folder / newfoods.FOOD_HINTS_FILE)
     all_foods = sorted({f["name"].strip() for f in mealie.organizers("foods") if f["name"].strip()}, key=str.casefold)
     result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder)
     findings = [

@@ -44,6 +44,28 @@ def load_finding_hints(path: Path) -> dict[tuple[str, str], dict]:
         return {(r["recipe"].strip().upper(), r["line"].strip()): r for r in csv.DictReader(f)}
 
 
+# Claudes Empfehlung zu neuen Lebensmitteln, überschreibt den Modellvorschlag: name,decision(keep|map|rename),target,note,reason
+FOOD_HINTS_FILE = "food_hints.csv"
+
+
+def with_food_hints(proposals: dict[str, dict], path: Path) -> dict[str, dict]:
+    """Modellvorschläge mit Claudes Empfehlungen aus food_hints.csv überschreiben."""
+    if not path.exists():
+        return proposals
+    with path.open(newline="", encoding="utf-8") as f:
+        hints = {r["name"].strip(): r for r in csv.DictReader(f)}
+    result = dict(proposals)
+    for name, h in hints.items():
+        if name in result:
+            result[name] = {
+                "action": h["decision"].strip(),
+                "target": h["target"].strip(),
+                "note": h["note"].strip(),
+                "reason": h["reason"].strip(),
+            }
+    return result
+
+
 def load_approved(path: Path = APPROVED_FILE) -> set[str]:
     if not path.exists():
         return set()
@@ -344,9 +366,12 @@ def _food_item(n: int, item: dict, proposal: dict) -> str:
     esc = html.escape
     action = proposal["action"]
     group = f"d{n}"
+    choices = list(item["candidates"])
+    if action == "map" and proposal.get("target") and proposal["target"] not in choices:
+        choices.insert(0, proposal["target"])  # Empfehlung, die nicht unter den Kandidaten ist
     options = [
         f'<option value="{esc(c)}"{" selected" if c == proposal.get("target") else ""}>{esc(c)}</option>'
-        for c in item["candidates"]
+        for c in choices
     ]
     options.append('<option value="__other">anderes …</option>')
     uses = "".join(
@@ -358,9 +383,10 @@ def _food_item(n: int, item: dict, proposal: dict) -> str:
         if item.get("plural") and item["plural"] != item["name"]
         else ""
     )
-    target = esc(proposal.get("target") or "") if action == "map" else ""
+    target = esc(proposal.get("target") or "")
     reason = esc(proposal.get("reason") or "")
-    why = f"Vorschlag: {'dasselbe wie „' + target + '“' if action == 'map' else 'neu anlegen'} – {reason}"
+    what = {"map": f"dasselbe wie „{target}“", "rename": f"Name korrigieren zu „{target}“"}.get(action, "neu anlegen")
+    why = f"Vorschlag: {what} – {reason}"
     map_extra = (
         f'<select class="target">{"".join(options)}</select>'
         f'<input type="text" class="other" list="foods" placeholder="Name des vorhandenen Lebensmittels" hidden>'
@@ -382,9 +408,10 @@ def _food_item(n: int, item: dict, proposal: dict) -> str:
             group,
             "rename",
             "Ein eigenes Lebensmittel, aber der Name ist falsch – richtig heißt es:",
-            False,
-            False,
-            f'<input type="text" class="rename" placeholder="z. B. Tsukemono" value="{esc(item["name"])}">',
+            action == "rename",
+            action == "rename",
+            f'<input type="text" class="rename" placeholder="z. B. Tsukemono" '
+            f'value="{esc(proposal["target"] if action == "rename" else item["name"])}">',
         )
         + f'<div class="why">{why}</div></div>'
     )
