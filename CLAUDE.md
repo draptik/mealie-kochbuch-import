@@ -109,16 +109,14 @@ drei Büchern die Tags `Batch N` entfernt und gelöscht (`freigeben`, nach Meali
 vorher im Probelauf testen. Gelesene Einleitungen haben Lesefehler (bei Buch 1 öfter als
 Mealies KI): Wortunterschiede immer gegen das Seitenfoto prüfen.
 
-**Dubletten Buch 1 (02.12.2026):** Nutzer will die Buchfassung statt der Web-Fassung (Effilee).
-R170, R015, R178 (übersehene Dubletten) mit `dublette` ersetzt (Web gelöscht, Sicherung
-`dubletten-backup.json`). Die 7 früher nur ergänzten (R006, R012, R067, R099, R138, R182, R188)
-sind als Buchfassung neu angelegt (`ungeprüft`, Einleitung und 2 Portionen gesetzt) - **offen:
-Nutzer prüft, dann je `dublette "Kochbuch Schneller Teller" <R> <web-slug>` (Schritt 2) nach
-Mealie-Backup, danach `freigeben`.** Web-Slugs = alter `merged`-Eintrag (in
-`dubletten-backup`/Probelauf sichtbar; aktuell gleich dem Namen ohne „-1“). Web-Bild wird Hauptbild (Nutzer),
-bei den 3 schon nachgetragen. Shabu Shabu/Sukiyaki (Buch 3 an Buch 2 ergänzt) nicht angefasst.
+**Dubletten Buch 1 (abgeschlossen 02.12.2026):** Nutzer will die Buchfassung statt der
+Web-Fassung (Effilee). Alle 10 mit `dublette` ersetzt: R170, R015, R178 (übersehen) und R006,
+R012, R067, R099, R138, R182, R188 (früher nur ergänzt, Buchfassung neu angelegt, geprüft,
+freigegeben). Web-Fassungen gelöscht, Sicherung `dubletten-backup*.json/.webp`; Web-Bild als
+Hauptbild, außer R188 (war früherer Foto-Import ohne Link: Buchfoto). Shabu Shabu/Sukiyaki
+(Buch 3 an Buch 2 ergänzt) nicht angefasst.
 
-**Weiter mit:** Dubletten oben abschließen, dann nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
+**Weiter mit:** nächstes Buch (unten). Vom Nutzer: Albumname, Portionen, OK fürs Guthaben.
 
 **Offen (Code):** Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter
 (z. B. „½ Pckg. Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick

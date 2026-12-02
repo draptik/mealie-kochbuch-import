@@ -1322,7 +1322,9 @@ def replace_web_copy(
     stars = (rating or {}).get("rating")
     log.append(f"  übernimmt deine Bewertung: {f'{stars:g} Sterne' if stars else '-'}{', Favorit' if fav else ''}")
     log.append(f"  Essensplan umhängen: {', '.join(e['date'] + ' ' + e['entryType'] for e in plans) or '-'}")
-    log.append(f"  übernimmt Bild: {'ja (Buchfoto wird gesichert)' if web.get('image') else '-'}")
+    # nur ein echtes Web-Bild: ohne Quell-Link war es ein früherer Foto-Import der Buchseite (Tandoori-Puffer)
+    take_image = bool(web.get("image") and web.get("orgURL"))
+    log.append(f"  übernimmt Bild: {'ja (Buchfoto wird gesichert)' if take_image else '-'}")
     _differences(book, web, log)
     if dry_run:
         return log
@@ -1335,7 +1337,7 @@ def replace_web_copy(
     web_image = state_file.with_name(f"dubletten-backup-{web_slug}.webp")
     if image:
         web_image.write_bytes(image)
-        own = mealie.image_bytes(book["id"])
+        own = mealie.image_bytes(book["id"]) if take_image else None
         if own:
             state_file.with_name(f"dubletten-backup-{slug}-buchfoto.webp").write_bytes(own)
     fields = {
@@ -1348,7 +1350,7 @@ def replace_web_copy(
     if nutrition:
         fields["nutrition"] = nutrition
     mealie.patch_recipe(slug, fields)
-    if image:
+    if image and take_image:
         mealie.set_image(slug, web_image)
     if rating and (rating.get("rating") or rating.get("isFavorite")):
         mealie.set_self_rating(slug, rating.get("rating"), bool(rating.get("isFavorite")))

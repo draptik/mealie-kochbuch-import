@@ -140,7 +140,8 @@ Was der Import macht (`importer.py`, `mealie.py`):
   Essensplan-Einträge und das Bild (Nutzer: dasselbe Foto, online schärfer; Buchfoto in
   `dubletten-backup-<slug>-buchfoto.webp`, zurück mit `sync --foto`), dann wird die Web-Fassung
   gesichert (`dubletten-backup.json`, Bild daneben) und gelöscht; der Zähler „(1)“ im Namen fällt
-  weg. Erneuter Aufruf nach dem Ersetzen trägt nur das Web-Bild nach. Destruktiv: vorher Mealie sichern.
+  weg. Erneuter Aufruf nach dem Ersetzen trägt nur das Web-Bild nach. Ohne Quell-Link bleibt das
+  Buchfoto (dann war die „Web-Fassung“ ein früherer Foto-Import der Buchseite, z. B. R188). Destruktiv: vorher Mealie sichern.
   War das Rezept nur ergänzt (`merged`), zwei Aufrufe: der erste setzt die Web-Fassung exakt
   zurück und legt die Buchfassung an (🌐, `ungeprüft`; danach Einleitung über `descriptions
   --only`, `descriptions.csv`, `sync --nur-buchdaten`), der zweite ersetzt nach der Prüfung.
