@@ -44,6 +44,8 @@ die Dateien): `CLAUDE.md`. Dazu bei einem Buch:
 - Neues Problem im Code? Test schreiben, beheben, `refresh --dry-run` zeigt die Wirkung.
 - Nach jedem abgeschlossenen Schritt `CLAUDE.md` (Stand) nachführen; Lehren nach
   `docs/strategie.md`, Phase 4. Commits nur auf Wunsch.
+- `data/` sichern (`mise run backup-data`) nach jedem Schritt mit Korrekturen und am Ende des
+  Buchs - nur, wenn kein Lauf aktiv ist.
 
 ## Am Ende
 

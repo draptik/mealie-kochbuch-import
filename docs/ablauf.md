@@ -343,3 +343,23 @@ Stammdaten sind unabhängig vom Rollback (der vergleicht Zutaten nur über die I
 
 `data/` ist in `.gitignore` - Buchseiten und Analysen bleiben lokal. An OpenAI gehen nur die
 Vorschaubilder (Immich-Preview, ohne EXIF/GPS).
+
+**Sicherung:** `data/` ist die einzige Kopie der Korrekturen (`line_fixes.csv`, `recipes.csv`,
+`descriptions.csv`, `chapters.csv`), der Zustandsdateien (`imported.json`, Sicherungen) und der
+Vorschaubilder - die Fotos in Immich dürfen danach weg (Nutzer, 02.12.2026: Bücher sind da,
+Fotos jederzeit neu machbar). `mise run backup-data` sichert `data/` mit restic verschlüsselt in
+`<KOCHBUCH_BACKUP_DIR>/restic` (Pfad in `mise.local.toml`, nicht im Repo; z. B. ein mit einem
+Cloud-Speicher synchronisierter Ordner - deshalb verschlüsselt). Passwort: Zeile `RESTIC_PASSWORD=…` in `.env` (trägt der Nutzer ein, Kopie im
+Passwortmanager; das Skript liest nur diese Zeile). Danach dünnt es alte Schnappschüsse aus: die
+letzten 10, dazu je der letzte von 14 Tagen, 8 Wochen, 24 Monaten und 5 Jahren (gezählt werden
+nur Zeiträume mit Sicherung, Pausen kosten nichts). Nur an ruhigen Punkten aufrufen, nie während eines
+Laufs: Mitten im Import sind die Zustandsdateien halb geschrieben.
+
+```sh
+mise run backup-data -- init            # einmalig: Repository anlegen
+mise run backup-data -- --dry-run       # Probelauf
+mise run backup-data                    # Schnappschuss
+mise run backup-data -- snapshots       # Schnappschüsse ansehen; "check" prüft das Repository
+mise run backup-data -- restore /tmp/wiederherstellung   # letzten Stand zurückholen (nie direkt nach data/)
+mise run backup-data -- restore /tmp/w --include data/<buch>/recipes.csv   # nur eine Datei
+```

@@ -2,6 +2,7 @@
 python     = "3.13.18"
 uv         = "0.13.10"
 pre-commit = "4.7.0"
+restic     = "0.20.0"
 
 [settings]
 # uv-.venv in der Shell aktivieren, damit `kochbuch`, `pytest` und `ruff` ohne `uv run` gehen
@@ -18,6 +19,10 @@ run = "pre-commit install --hook-type pre-commit --hook-type commit-msg"
 [tasks.kochbuch]
 description = "Das Tool ausführen, z. B. mise run kochbuch -- import \"Kochbuch-Test\" --dry-run"
 run = "uv run kochbuch"
+
+[tasks.backup-data]
+description = "data/ mit restic verschlüsselt sichern (Ziel: KOCHBUCH_BACKUP_DIR in mise.local.toml, Passwort RESTIC_PASSWORD in .env), z. B. mise run backup-data -- --dry-run"
+run = "scripts/backup-data.sh"
 
 [tasks.test]
 description = "Offline-Tests (keine API-Aufrufe)"
