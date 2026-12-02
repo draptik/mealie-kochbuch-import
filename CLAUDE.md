@@ -81,8 +81,11 @@ geht für diese Bücher nicht mehr; lokal bleiben die Vorschaubilder in `data/` 
 
 **Buch 4 in Arbeit:** „Kochbuch Simple & Clever Cooking“ (`kochbuch-simple-clever-cooking`, 2 Portionen,
 Autor Stevan Paul). Schritte 1-2 erledigt (03.12.2026: review.html mit Empfehlungen freigegeben,
-Notizen geprüft - gedruckte Zierschrift wie „Kiss the Cook“, „ALL IN“ ist keine Notiz), weiter mit
-Schritt 3 (`check-units`). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
+Notizen geprüft - gedruckte Zierschrift wie „Kiss the Cook“, „ALL IN“ ist keine Notiz), Schritt 3
+(`check-units`) ohne Befund, Schritt 4 (Probelauf) erledigt: 116 Rezepte, 16 mit gedruckter
+Portionsangabe; 2 „mögliche Dubletten“ sind Fehlalarm (R020 Wok-Spargel ≠ Beef-Wok, R059
+Kräuterseitlinge ≠ Web-Fassung mit Paste) - nicht ersetzen. `pruefung.html` nach neuem Muster
+umgebaut (03.12.2026), weiter mit Schritt 5 (Beispielimport). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
 `analysis-backup/`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
 mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`), Randspalten als Notiz. Von Hand
 in `recipes.csv`: Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos (R047-R063), Pizza als
@@ -95,9 +98,18 @@ OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
 
 **Offen (Code):**
 
+- **WICHTIG - Konzept der Prüf-/Review-Seiten überarbeiten** (Nutzerwunsch 03.12.2026, eigene
+  Sitzung, vor den nächsten Büchern): Die Seiten werden mit jedem Buch wichtiger. Heute sind es sieben
+  einzeln gewachsene Seiten mit je eigenem Stil, Skript, Download und Übernahme-Befehl
+  (`review.html`, `notizen.html`, `pruefung.html`, `beschreibungen.html`, `zutaten.html`,
+  `reparse-review.html`, `merge-review.html`). Am 03.12. wurden nur `review`, `notizen` und `pruefung`
+  auf das Muster „oben nur Entscheidungen mit vorausgewählter Empfehlung, wenige Beispiele, Rest
+  eingeklappt“ umgestellt, die übrigen sind noch unübersichtlich. Ziel: ein gemeinsames Konzept
+  (Bausteine für Status, Entscheidungskarte, Beispiel, Download/Übernahme), alle Seiten danach,
+  vorher mit dem Nutzer Zielbild und Varianten abstimmen.
 - Dubletten-Prüfung (seit 02.12.2026: Import legt immer die Buchfassung an, Prüfung nach Titel
-  und Lebensmitteln) ist am Bestand geprüft, aber bei einem neuen Buch noch nie gelaufen -
-  Funde beim ersten Einsatz kritisch ansehen.
+  und Lebensmitteln): im Probelauf von Buch 4 (03.12.2026) 2 Titel-Treffer, beide Fehlalarm
+  (kurzer Buchtitel ist Teil eines längeren Web-Titels) - nach dem echten Import erneut ansehen.
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
