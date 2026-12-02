@@ -20,7 +20,7 @@ Doku (bei Bedarf gezielt lesen, Inhalt steht jeweils nur an einer Stelle):
 
 ## Konventionen
 
-- Commits: siehe "Commit-Nachrichten" unten.
+- Commits: siehe "Commit-Nachrichten" unten; Ablauf im Skill `commit` (aufteilen, Typ, Nachricht vorher prüfen).
 - `.env` niemals lesen, schreiben oder ausgeben - die API-Keys trägt der Nutzer selbst ein.
 - `data/` (Seitenfotos, Analysen) ist in `.gitignore` und bleibt lokal; nur die
   Immich-Vorschaubilder gehen an OpenAI.
