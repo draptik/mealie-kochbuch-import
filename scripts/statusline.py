@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Statuszeile für Claude Code in diesem Projekt: die globale Statuszeile des Nutzers
-(statusLine.command aus ~/.claude/settings.json) plus ein Segment, welche Ressource das Tool
-kochbuch gerade nutzt - im selben Stil, mit " | " angehängt.
+"""Statuszeile für Claude Code in diesem Projekt, zweizeilig (bleibt im tmux-Split lesbar):
+Zeile 1 die globale Statuszeile des Nutzers (statusLine.command aus ~/.claude/settings.json),
+Zeile 2 welche Ressource das Tool kochbuch gerade nutzt.
 
 Liest data/activity.json (schreibt kochbuch_import.activity). Läuft kein kochbuch-Prozess,
-steht da „kochbuch: frei“. Bewusst ohne Abhängigkeiten, damit es schnell startet.
+steht da „kochbuch: frei“. Dahinter die OpenAI-Kosten des Tages aus data/costs.jsonl, mit „~“,
+wenn geschätzte Anteile (Anfragen über Mealie) dabei sind. Bewusst ohne Abhängigkeiten, damit es schnell startet.
 """
 
 import json
@@ -46,6 +47,29 @@ def running_kochbuch() -> str:
     return ""
 
 
+def today_costs(path: Path, now: float | None = None) -> str:
+    """„heute 52 ct“ aus dem Kostenbuch; „~“ bei geschätzten Anteilen, "" ohne Kosten heute."""
+    day = time.localtime(now if now is not None else time.time())[:3]
+    total, estimated = 0.0, False
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ""
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if time.localtime(entry.get("ts", 0))[:3] == day:
+            total += entry.get("usd", 0)
+            estimated = estimated or bool(entry.get("estimated"))
+    if total <= 0:
+        return ""
+    cents = total * 100
+    amount = f"{cents:.1f}".replace(".", ",") if cents < 10 else f"{cents:.0f}"
+    return f"heute {'~' if estimated else ''}{amount} ct"
+
+
 def kochbuch_segment(project: Path) -> str:
     path = project / os.environ.get("DATA_DIR", "data") / "activity.json"
     try:
@@ -59,9 +83,10 @@ def kochbuch_segment(project: Path) -> str:
     seconds = int(time.time() - state.get("since", time.time()))
     color = EXTERN if state["label"].startswith("🌐") else INTERN
     what = f" · {state['what']}" if state.get("what") else ""
+    command = (state.get("command") or "").split(" ", 1)[0]  # nur der Befehl, Album ist lang
     return (
         f"{color}{BOLD}{state['label']}{RESET}{color}{what} · {seconds // 60}:{seconds % 60:02d}{RESET}"
-        f" {IDLE}(kochbuch {state.get('command', '')}){RESET}"
+        f" {IDLE}({command}){RESET}"
     )
 
 
@@ -74,7 +99,10 @@ def main() -> None:
     project = Path((session.get("workspace") or {}).get("project_dir") or Path(__file__).resolve().parents[1])
     base = global_line(raw)
     segment = kochbuch_segment(project)
-    print(f"{base}{RESET} | {segment}" if base else segment)
+    costs = today_costs(project / os.environ.get("DATA_DIR", "data") / "costs.jsonl")
+    if costs:
+        segment += f" {IDLE}·{RESET} {costs}"
+    print(f"{base}{RESET}\n{segment}" if base else segment)
 
 
 if __name__ == "__main__":

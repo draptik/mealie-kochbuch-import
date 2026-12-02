@@ -6,7 +6,6 @@ import argparse
 import csv
 import hashlib
 import json
-import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -29,15 +28,10 @@ from . import (
     sync,
     units,
 )
-from .config import Settings, load_settings, slugify
+from .config import Settings, load_settings, slugify, usd
 from .immich import Immich
 from .mealie import Mealie
 from .vision import PAGE_SCHEMA, Vision
-
-# USD pro 1 Mio. Tokens, nur für die Kostenschätzung (Listenpreis gpt-6-luna)
-PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
-PRICE_OUT = float(os.environ.get("PRICE_OUTPUT_PER_M", "0.50"))
-
 
 REVIEW_PAGE = "pruefung.html"  # Zutaten mit Funden + neue Lebensmittel, eine Freigabe
 PARSER_CACHE = "parser-cache.json"  # Antworten von Mealies Parser pro Zeile, für alle Bücher
@@ -51,8 +45,7 @@ def _album_dir(settings: Settings, album: str) -> Path:
 
 def _cost(usage: dict) -> str:
     tokens_in, tokens_out = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
-    usd = tokens_in / 1e6 * PRICE_IN + tokens_out / 1e6 * PRICE_OUT
-    return f"{tokens_in:,} in / {tokens_out:,} out tokens, ca. ${usd:.3f}"
+    return f"{tokens_in:,} in / {tokens_out:,} out tokens, ca. ${usd(usage):.3f}"
 
 
 def cmd_albums(settings: Settings, _args) -> None:

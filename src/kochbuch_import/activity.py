@@ -2,6 +2,8 @@
 
 Das Tool schreibt den Zustand nach data/activity.json; die Statuszeile von Claude Code
 (scripts/statusline.py) zeigt ihn live an. Wechsel nach extern stehen zusätzlich in der Ausgabe.
+Dazu ein Kostenbuch: jede OpenAI-Anfrage als eine Zeile in data/costs.jsonl (die Statuszeile
+summiert den Tag). Direkte Anfragen mit den gemeldeten Tokens, Anfragen über Mealie geschätzt.
 Ohne start() (z. B. in Tests) passiert nichts.
 """
 
@@ -91,6 +93,24 @@ def active(resource: str, what: str = ""):
 def http_hooks(resource: str) -> dict:
     """httpx-Ereignisse: jede Anfrage zählt als aktiv, bis die Antwort da ist."""
     return {"request": [lambda _request: enter(resource)], "response": [lambda _response: leave(resource)]}
+
+
+COSTS_FILE = "costs.jsonl"
+
+
+def spend(dollars: float, what: str, estimated: bool = False) -> None:
+    """OpenAI-Kosten einer Anfrage ins Kostenbuch schreiben (neben activity.json)."""
+    if not _file or dollars <= 0:
+        return
+    entry = {"ts": time.time(), "usd": round(dollars, 6), "what": what, "command": _command}
+    if estimated:
+        entry["estimated"] = True
+    with _lock:
+        try:
+            with (_file.parent / COSTS_FILE).open("a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError:
+            pass  # wie die Anzeige: darf den Lauf nie abbrechen
 
 
 def _finish() -> None:

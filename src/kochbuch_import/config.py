@@ -17,6 +17,16 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
+# USD pro 1 Mio. Tokens, nur für die Kostenschätzung (Listenpreis gpt-6-luna)
+PRICE_IN = float(os.environ.get("PRICE_INPUT_PER_M", "0.10"))
+PRICE_OUT = float(os.environ.get("PRICE_OUTPUT_PER_M", "0.50"))
+
+
+def usd(usage: dict) -> float:
+    """Kosten einer direkten OpenAI-Anfrage aus den gemeldeten Tokens."""
+    return usage.get("input_tokens", 0) / 1e6 * PRICE_IN + usage.get("output_tokens", 0) / 1e6 * PRICE_OUT
+
+
 @dataclass(frozen=True)
 class Settings:
     immich_url: str

@@ -11,6 +11,10 @@ from . import activity
 AI_TIMEOUT = 300  # der KI-Import liest mehrere Bilder, das dauert
 SAME_TITLE = 0.9  # ab dieser Ähnlichkeit gilt ein vorhandenes Rezept als Dublette
 PARSER = "openai"  # "nlp" ist auf englische Zutaten trainiert und trennt deutsche schlecht
+# Mealie meldet die Tokens seiner OpenAI-Anfragen nicht: Schätzung in USD je Aufruf
+# (Erfahrung Bücher 1-3: Import ca. 1 Cent pro Rezept, davon der Großteil für die Bilder)
+EST_CREATE = 0.008
+EST_PARSE = 0.002
 
 
 class Mealie:
@@ -42,6 +46,7 @@ class Mealie:
                 timeout=AI_TIMEOUT,
             )
         response.raise_for_status()
+        activity.spend(EST_CREATE, "Rezept aus Bildern (Mealie)", estimated=True)
         return response.json()
 
     def set_name(self, slug: str, name: str) -> str:
@@ -102,6 +107,7 @@ class Mealie:
                 "/parser/ingredients", json={"parser": PARSER, "ingredients": lines}, timeout=AI_TIMEOUT
             )
         response.raise_for_status()
+        activity.spend(EST_PARSE, "Zutaten zerlegen (Mealie)", estimated=True)
         return response.json()
 
     def _index(self, kind: str) -> dict[str, dict]:

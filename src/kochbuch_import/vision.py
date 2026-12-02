@@ -11,6 +11,7 @@ from pathlib import Path
 from openai import OpenAI
 
 from . import activity
+from .config import usd
 
 PAGE_TYPES = ["recipe", "recipe_with_photo", "dish_photo", "continuation", "other"]
 
@@ -458,6 +459,7 @@ class Vision:
             "input_tokens": response.usage.prompt_tokens,
             "output_tokens": response.usage.completion_tokens,
         }
+        activity.spend(usd(result["_usage"]), what)
         return result
 
     def classify_page(self, image: Path) -> dict:
