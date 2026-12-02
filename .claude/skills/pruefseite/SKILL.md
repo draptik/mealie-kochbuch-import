@@ -18,7 +18,11 @@ im Kurzablauf und Abschnitt 4.
    Dann Test + Fix, `refresh --dry-run` zeigt die Wirkung - das ist besser als viele
    Einzelkorrekturen.
 3. Empfehlung je verbleibendem Fund in `data/<ordner>/finding_hints.csv` (`ok` mit Grund oder
-   `fix` mit Ersatzzeile), zu neuen Lebensmitteln in `food_hints.csv`, wo du vom Modell abweichst.
+   `fix` mit Ersatzzeile) und **zu jedem** neuen Lebensmittel in `food_hints.csv`, auch wenn du dem
+   Modell zustimmst. Nur was dort steht, gilt als geklärt: die Seite zeigt es eingeklappt und an
+   wenigen Beispielen; alles ohne Eintrag landet oben unter „Deine Entscheidung“. Bist du dir
+   unsicher, trotzdem eine Empfehlung eintragen und Spalte `ask` = `ja` setzen - dann fragt die
+   Seite den Nutzer, mit deiner Empfehlung vorausgewählt. Ziel: oben nur echte Fragen.
 4. **Jede Ersatzzeile vorher im Probelauf testen**: in `line_fixes.csv` eintragen,
    `refresh --only R… --dry-run`, Ergebnis ansehen, ggf. wieder austragen. Nichts empfehlen, was
    du nicht gesehen hast.
