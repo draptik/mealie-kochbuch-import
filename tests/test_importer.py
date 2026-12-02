@@ -1917,3 +1917,31 @@ def test_build_plan_hint_unchanged_for_old_books(tmp_path):
     plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
     assert plan.hint.startswith("Rezept „Linsensuppe“ von Seite 45")
     assert "Zutaten nur aus der gedruckten Zutatenliste" in plan.hint and "Randspalte" not in plan.hint
+
+
+def test_written_package_unit_wins_over_parser():
+    mealie = FakeMealie(existing_foods=("Vanillezucker", "Hefe"))
+    parsed = {
+        "1 Pkg. Vanillezucker": {  # Mealies Parser las "kg" heraus (Buch 4, R116)
+            "quantity": 1,
+            "unit": {"id": "unit-kg", "name": "Kilogramm", "abbreviation": "kg"},
+            "food": {"id": "food-Vanillezucker", "name": "Vanillezucker"},
+        },
+        "½ Pckg. Hefe": {"quantity": 0.5, "unit": None, "food": {"id": "food-Hefe", "name": "Hefe"}},
+        "1 kg Vanillezucker": {
+            "quantity": 1,
+            "unit": {"id": "unit-kg", "name": "Kilogramm", "abbreviation": "kg"},
+            "food": {"id": "food-Vanillezucker", "name": "Vanillezucker"},
+        },
+        "1 Pck. Vanillezucker": {
+            "quantity": 1,
+            "unit": {"id": "unit-pck", "name": "Packung", "abbreviation": "Pck"},
+            "food": {"id": "food-Vanillezucker", "name": "Vanillezucker"},
+        },
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    pkg, pckg, kilo, pck = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert pkg["unit"]["name"] == "Packung" and pckg["unit"]["name"] == "Packung"
+    assert kilo["unit"]["id"] == "unit-kg"  # echte Kilogramm bleiben
+    assert pck["unit"]["id"] == "unit-pck"  # schon richtig: vorhandene Einheit bleibt
+    assert pkg["food"]["id"] == "food-Vanillezucker"

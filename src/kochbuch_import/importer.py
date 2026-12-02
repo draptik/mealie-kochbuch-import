@@ -8,6 +8,7 @@ die vom Import angelegten Tags, damit rollback() genau das wieder entfernen kann
 
 import copy
 import csv
+import itertools
 import json
 import re
 from dataclasses import dataclass, field
@@ -498,8 +499,11 @@ def existing_food(mealie: Mealie, name: str) -> dict | None:
 
 
 # Schreibweisen derselben Einheit in Kochbüchern ("1 Pk. Gyoza-Teigblätter"); in Mealie heißt
-# die Einheit je nach Bestand anders ("Pck", "Packung")
-UNIT_SPELLINGS = [{"packung", "packungen", "pck", "pk", "pkg"}, {"tropfen", "tröpfchen"}]
+# die Einheit je nach Bestand anders ("Pck", "Packung"). Schlüssel = Name der Einheit in Mealie.
+UNIT_SPELLINGS = {
+    "Packung": {"packung", "packungen", "pck", "pckg", "pk", "pkg", "päckchen"},
+    "Tropfen": {"tropfen", "tröpfchen"},
+}
 
 
 def unit_words(unit: dict | None) -> set[str]:
@@ -508,7 +512,7 @@ def unit_words(unit: dict | None) -> set[str]:
     words = {
         (unit.get(k) or "").casefold().rstrip(".") for k in ("name", "pluralName", "abbreviation", "pluralAbbreviation")
     }
-    for group in UNIT_SPELLINGS:
+    for group in UNIT_SPELLINGS.values():
         if words & group:
             words |= group
     return words - {""}
@@ -703,10 +707,25 @@ def _with_range(note: str, line: str) -> str:
 
 
 def _unit(unit: dict | None, line: str) -> dict | None:
-    """Mealie kennt nur "Stückchen" - "1 Stück Rührkuchen" bekommt die Einheit "Stück"."""
+    """Mealie kennt nur "Stückchen" - "1 Stück Rührkuchen" bekommt die Einheit "Stück".
+    Steht eine bekannte Buch-Schreibweise hinter der Menge, gilt sie: Mealies Parser liest
+    "1 Pkg. Vanillezucker" als Kilogramm (Buch 4, R116)."""
     if unit and (unit.get("name") or "").casefold() == "stückchen" and re.search(r"\bStück\b", line):
         return {"id": None, "name": "Stück"}
+    written = _written_unit(line)
+    if written and not unit_words(unit) & UNIT_SPELLINGS[written]:
+        return {"id": None, "name": written}
     return unit
+
+
+def _written_unit(line: str) -> str | None:
+    """Einheit aus UNIT_SPELLINGS, die im Buch direkt hinter der Menge steht ("½ Pckg. Hefe")."""
+    words = line.split()
+    for word, following in itertools.pairwise(words):
+        if QUANTITY.match(word):
+            token = following.casefold().rstrip(".")
+            return next((name for name, group in UNIT_SPELLINGS.items() if token in group), None)
+    return None
 
 
 NOTE_PHRASE = re.compile(r"^(nach|zum|zur|für|je|à|ca\.|s\.)\s", re.IGNORECASE)
