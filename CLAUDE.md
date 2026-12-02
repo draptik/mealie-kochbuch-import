@@ -80,8 +80,10 @@ geht für diese Bücher nicht mehr; lokal bleiben die Vorschaubilder in `data/` 
 `mise run backup-data`). Fehlt etwas, fotografiert der Nutzer die Seite neu (Bücher vorhanden).
 
 **Buch 4 in Arbeit:** „Kochbuch Simple & Clever Cooking“ (`kochbuch-simple-clever-cooking`, 2 Portionen,
-Autor Stevan Paul). Schritte 1-1c erledigt (02.12.2026), wartet auf Schritt 2 (Nutzer prüft
-`review.html`/`notizen.html`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
+Autor Stevan Paul). Schritte 1-2 erledigt (03.12.2026: review.html mit Empfehlungen freigegeben,
+Notizen geprüft - gedruckte Zierschrift wie „Kiss the Cook“, „ALL IN“ ist keine Notiz), weiter mit
+Schritt 3 (`check-units`). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
+`analysis-backup/`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
 mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`), Randspalten als Notiz. Von Hand
 in `recipes.csv`: Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos (R047-R063), Pizza als
 ein Rezept R100 (R099 skip), Randspalte Kartoffeln R005-R008, Seiten R044-R049 und R058-R060.
