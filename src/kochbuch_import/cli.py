@@ -186,6 +186,16 @@ def _reread_notes(recipes: list[group.Recipe], by_label: dict, vision: CachedVis
     return usage
 
 
+def cmd_review_decisions(settings: Settings, args) -> None:
+    """Entscheidungen von review.html übernehmen, dann Prüfseite neu schreiben (aus dem Zwischenspeicher)."""
+    folder = _album_dir(settings, args.album)
+    if not args.datei.exists():
+        raise SystemExit(f"{args.datei} fehlt - auf review.html herunterladen")
+    for line in review.apply_decisions(folder / "recipes.csv", args.datei):
+        print(line)
+    cmd_group(settings, args)
+
+
 def cmd_group(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     entries = json.loads((folder / "assets.json").read_text())
@@ -232,6 +242,13 @@ def cmd_group(settings: Settings, args) -> None:
     # Prüfseite zeigt den Stand von recipes.csv, also mit den Korrekturen von Hand
     for warning in review.apply_corrections(result, csv_target, by_label):
         print(f"Warnung: {warning}")
+    for recipe in result.recipes:  # von Hand geändertes Foto/Teller: Zuschnitt für die Prüfseite
+        photo = by_label.get(recipe.photo_page)
+        dish = crop.dish_box(photo.analysis, recipe.dish) if photo else None
+        if recipe.crop is None and dish:
+            target = crop.crop_path(folder, photo.asset_id, recipe.dish)
+            crop.crop_dish(folder / photo.preview, dish, target, photo.analysis.get("photo_bbox"))
+            recipe.crop = str(target.relative_to(folder))
     review.write_html(result, by_label, args.album, folder / "review.html")
     flagged = review.write_notes_html(result, by_label, args.album, folder / "notizen.html")
 
@@ -741,6 +758,9 @@ def main() -> None:
         p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
         if name in ("analyze", "run"):
             p.add_argument("--limit", type=int, help="höchstens so viele neue Fotos analysieren")
+    p = sub.add_parser("review-freigabe", help="Klick-Entscheidungen aus review.html in recipes.csv übernehmen")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("datei", type=Path, help="heruntergeladene review-freigabe.csv")
     p = sub.add_parser("import", help="Rezepte aus recipes.csv nach Mealie importieren (kostet)")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
@@ -853,6 +873,7 @@ def main() -> None:
         "fetch": cmd_fetch,
         "analyze": cmd_analyze,
         "group": cmd_group,
+        "review-freigabe": cmd_review_decisions,
         "run": cmd_run,
         "import": cmd_import,
         "rollback": cmd_rollback,

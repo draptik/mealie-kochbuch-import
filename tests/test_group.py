@@ -148,9 +148,10 @@ def test_note_and_verdict_output(tmp_path):
         {"text": "halbe Zuckermenge", "kind": "ingredients", "verdict": None, "person": None},
     ]
     recipe.verdict = group.verdict_tag(recipe.notes)
-    review.write_html(result, {p.label: p for p in pages}, "Test", tmp_path / "review.html")
+    review.write_notes_html(result, {p.label: p for p in pages}, "Test", tmp_path / "notizen.html")
     review.write_csv(result, tmp_path / "recipes.csv")
-    assert "<span class='tag'>lecker</span>" in (tmp_path / "review.html").read_text()
+    notes_page = (tmp_path / "notizen.html").read_text()
+    assert "<b>lecker</b>" in notes_page and "halbe Zuckermenge" in notes_page
     csv_text = (tmp_path / "recipes.csv").read_text()
     assert ",lecker,Bewertung (P): [Smiley] lecker | Zutaten: halbe Zuckermenge" in csv_text
 
@@ -347,9 +348,10 @@ def test_review_shows_corrections_from_csv(tmp_path):
     assert review.apply_corrections(result, tmp_path / "recipes.csv", by_label) == []
     review.write_html(result, by_label, "Test", tmp_path / "review.html")
     page = (tmp_path / "review.html").read_text()
-    assert "1 ausgelassen" in page and "<div class='card skip'" in page
-    assert "<span class='tag'>umstritten</span>" in page
-    assert "Zutaten (P): halbe Zuckermenge" in page
+    assert "<td>ausgelassen</td>" in page
+    cake_recipe = next(r for r in result.recipes if r.title == "Zitronenkuchen")
+    assert (cake_recipe.status, cake_recipe.verdict) == ("skip", "umstritten")
+    assert review._note_text(cake_recipe.notes[0]) == "Zutaten (P): halbe Zuckermenge"
     salad_recipe = next(r for r in result.recipes if r.title == "Salat")
     assert (salad_recipe.photo_page, salad_recipe.photo_method, salad_recipe.servings) == ("P011", "manual", 3)
 
@@ -357,7 +359,8 @@ def test_review_shows_corrections_from_csv(tmp_path):
 def test_review_ignores_corrections_for_other_recipe(tmp_path):
     pages, _, result = build()
     review.write_csv(result, tmp_path / "recipes.csv")
-    text = (tmp_path / "recipes.csv").read_text().replace("Gulasch", "Gulasch alt")
+    # nach neuem group steht unter derselben ID ein anderes Rezept (andere Seiten)
+    text = (tmp_path / "recipes.csv").read_text().replace("Gulasch,48,6,P007 P008", "Gulasch alt,48,6,P099")
     (tmp_path / "recipes.csv").write_text(text)
     gulasch = next(r for r in result.recipes if r.title == "Gulasch")
     gulasch.status = "check"
@@ -479,3 +482,70 @@ def test_numbered_photo_with_generic_description_asks_model():
     b = _numbered("recipe", 28, ["KOHLRABI-SALAT", "KOHLRABI-CARPACCIO"], [1, 2])
     _, vision, _ = build([a, photo, b])
     assert len(vision.calls) == 1  # "Salat" steht in beiden Titeln: nicht eindeutig
+
+
+def test_review_decisions_update_recipes_csv(tmp_path):
+    _, _, result = build()
+    target = tmp_path / "recipes.csv"
+    review.write_csv(result, target)
+    by_title = {r.title: r.id for r in result.recipes}
+    decisions = tmp_path / "review-freigabe.csv"
+    decisions.write_text(
+        "recipe_id,status,photo_page,dish\n"
+        f"{by_title['Linsensuppe']},ok,P002,\n"  # passt
+        f"{by_title['Gulasch']},ok,P011,2\n"  # anderes Foto, eigener Teller
+        f"{by_title['Salat']},skip,P010,\n"
+    )
+    log = review.apply_decisions(target, decisions)
+    rows = {r["title"]: r for r in csv.DictReader(target.open())}
+    assert rows["Linsensuppe"]["reasons"] == "" and log[0].endswith("passt")
+    assert (rows["Gulasch"]["photo_page"], rows["Gulasch"]["dish"]) == ("P011", "2")
+    assert rows["Gulasch"]["reasons"].endswith("Prüfseite: Foto P011, Teller 2")
+    assert rows["Salat"]["status"] == "skip"
+
+
+def test_review_page_has_click_choices(tmp_path):
+    pages, _, result = build()
+    by_label = {p.label: p for p in pages}
+    soup = next(r for r in result.recipes if r.title == "Linsensuppe")
+    soup.flag("Foto unsicher")
+    soup.reasons.append("Empfehlung: passt - geprüft")
+    review.write_html(result, by_label, "Testbuch", tmp_path / "review.html")
+    page = (tmp_path / "review.html").read_text()
+    assert "data-act='ok'" in page and "data-photo='P002'" in page and "review-freigabe.csv" in page
+    assert "<b>Frage:</b> Foto unsicher" in page and "<b>Meine Empfehlung:</b> passt - geprüft" in page
+
+
+def test_review_page_separates_decisions_from_examples(tmp_path):
+    pages, _, result = build()
+    by_label = {p.label: p for p in pages}
+    review.write_html(result, by_label, "Testbuch", tmp_path / "review.html")
+    page = (tmp_path / "review.html").read_text()
+    # nichts zu entscheiden: keine Klick-Optionen, nur Beispiele
+    assert "Keine Entscheidung nötig" in page and "data-act='ok'" not in page
+    assert page.count("Beispiel · nichts zu tun") == len(review._examples(result.recipes)) >= 3
+
+
+def test_dish_view_position():
+    view = review._dish_view(
+        group.Page("P1", "a", "t", "p.jpg", {}), {"x0": 0.5, "y0": 0.0, "x1": 1.0, "y1": 0.5}, (100, 100)
+    )
+    assert "background-size:200.0% 200.0%" in view and "background-position:100.0% 0.0%" in view
+
+
+def test_review_shows_manual_rename_on_same_pages(tmp_path):
+    pages, _, result = build()
+    review.write_csv(result, tmp_path / "recipes.csv")
+    text = (tmp_path / "recipes.csv").read_text().replace("Gulasch,48", "Ungarisches Gulasch,48")
+    (tmp_path / "recipes.csv").write_text(text)
+    assert review.apply_corrections(result, tmp_path / "recipes.csv", {p.label: p for p in pages}) == []
+    assert any(r.title == "Ungarisches Gulasch" for r in result.recipes)
+
+
+def test_review_drops_manually_assigned_photo_from_unassigned(tmp_path):
+    pages, _, result = build()
+    review.write_csv(result, tmp_path / "recipes.csv")
+    text = (tmp_path / "recipes.csv").read_text().replace("P002", "P011", 1)  # Linsensuppe: Foto von Hand
+    (tmp_path / "recipes.csv").write_text(text)
+    review.apply_corrections(result, tmp_path / "recipes.csv", {p.label: p for p in pages})
+    assert result.unassigned_photos == []
