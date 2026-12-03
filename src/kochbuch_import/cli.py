@@ -242,14 +242,17 @@ def cmd_group(settings: Settings, args) -> None:
             target = crop.crop_path(folder, photo.asset_id, recipe.dish)
             crop.crop_dish(folder / photo.preview, dish, target, photo.analysis.get("photo_bbox"))
             recipe.crop = str(target.relative_to(folder))
-    review.write_html(result, by_label, args.album, folder / "review.html")
+    decisions = review.write_html(result, by_label, args.album, folder / "review.html")
     flagged = review.write_notes_html(result, by_label, args.album, folder / "notizen.html")
 
     print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
     print(f"Foto-Zuordnung (neue Anfragen): {_cost(result.match_usage)}")
     print(f"Notizen nachgelesen (neue Anfragen): {_cost(notes_usage)}")
-    print(f"Prüfseite: {(folder / 'review.html').resolve()}")
-    print(f"Notizen-Prüfseite ({flagged} Rezepte mit Hinweisen): {(folder / 'notizen.html').resolve()}")
+    for count, page, what in ((decisions, "review.html", "Zuordnung"), (flagged, "notizen.html", "Notizen")):
+        if count:
+            print(f"{what}: {count} Entscheidungen - Prüfseite: {(folder / page).resolve()}")
+        else:
+            print(f"{what}: keine Entscheidung nötig, keine Prüfseite")
 
 
 def cmd_import(settings: Settings, args) -> None:
@@ -583,34 +586,13 @@ def cmd_descriptions(settings: Settings, args) -> None:
     print(f"Prüfseite: {page}")
 
 
-def cmd_review_foods(settings: Settings, args) -> None:
-    folder = _album_dir(settings, args.album)
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
-    items_file = folder / "new-foods.json"
-    if args.apply:
-        with open(args.apply, newline="", encoding="utf-8") as f:
-            rows = list(csv.DictReader(f))
-        names = {f["name"].strip().casefold() for f in mealie.organizers("foods")}
-        kept, mapped, renamed = newfoods.apply(rows, names)
-        fixed = newfoods.apply_line_fixes(rows, folder / importer.LINE_FIXES_FILE)
-        print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")
-        print(f"Zugeordnet ({len(mapped)}, food_aliases.csv): {', '.join(mapped) or '-'}")
-        print(f"Name korrigiert ({len(renamed)}, food_aliases.csv): {', '.join(renamed) or '-'}")
-        mapped = mapped + renamed
-        print(f"Zeilen korrigiert (line_fixes.csv) in: {', '.join(fixed) or '-'}")
-        items = json.loads(items_file.read_text()) if items_file.exists() else []
-        redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]} | set(fixed))
-        if redo:
-            print(f"Zutaten neu zerlegen: {','.join(redo)}")
-            _refresh(settings, folder, set(redo), dry_run=False)
-        return
+def _food_review_data(settings: Settings, folder: Path, mealie: Mealie) -> tuple:
+    """Neue Lebensmittel (mit Vorschlägen, Claudes Empfehlungen) und Funde für review-foods."""
     state = importer.load_state(folder / "imported.json")
-    aliases = importer.load_food_aliases()
-    items = newfoods.collect(mealie, state, newfoods.load_approved(), aliases)
-    items_file.write_text(json.dumps(items, indent=1, ensure_ascii=False))
+    items = newfoods.collect(mealie, state, newfoods.load_approved(), importer.load_food_aliases())
+    (folder / "new-foods.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
     proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
     proposals = newfoods.with_food_hints(proposals, folder / newfoods.FOOD_HINTS_FILE)
-    all_foods = sorted({f["name"].strip() for f in mealie.organizers("foods") if f["name"].strip()}, key=str.casefold)
     result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder)
     findings = [
         {
@@ -625,11 +607,53 @@ def cmd_review_foods(settings: Settings, args) -> None:
         for f in r["findings"]
     ]
     hints = newfoods.load_finding_hints(folder / newfoods.FINDING_HINTS_FILE)
-    newfoods.write_review(items, proposals, all_foods, args.album, folder / REVIEW_PAGE, findings, hints)
+    return items, proposals, findings, hints
+
+
+def cmd_review_foods(settings: Settings, args) -> None:
+    folder = _album_dir(settings, args.album)
+    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    if args.apply == newfoods.RECOMMENDED:
+        items, proposals, findings, hints = _food_review_data(settings, folder, mealie)
+        cases = newfoods.open_cases(items, proposals, findings, hints)
+        if cases:
+            raise SystemExit(f"{len(cases)} Fälle ohne geprüfte Empfehlung ({', '.join(cases[:5])} …) - erst Prüfseite")
+        _apply_food_decisions(settings, folder, mealie, newfoods.recommended_rows(items, proposals, findings, hints))
+        return
+    if args.apply:
+        with open(args.apply, newline="", encoding="utf-8") as f:
+            _apply_food_decisions(settings, folder, mealie, list(csv.DictReader(f)))
+        return
+    items, proposals, findings, hints = _food_review_data(settings, folder, mealie)
+    all_foods = sorted({f["name"].strip() for f in mealie.organizers("foods") if f["name"].strip()}, key=str.casefold)
+    asked = newfoods.write_review(items, proposals, all_foods, args.album, folder / REVIEW_PAGE, findings, hints)
     mapped = sum(p["action"] == "map" for p in proposals.values())
     print(f"{len(findings)} Zeilen mit Funden")
     print(f"{len(items)} neue Lebensmittel offen, Vorschlag: {mapped} zuordnen, {len(items) - mapped} behalten")
-    print(f"Prüfseite: {(folder / REVIEW_PAGE).resolve()}")
+    if asked:
+        print(f"{asked} Fälle brauchen eine Entscheidung - Prüfseite: {(folder / REVIEW_PAGE).resolve()}")
+    else:
+        print(
+            "Keine Entscheidung nötig (alles hat eine geprüfte Empfehlung), keine Prüfseite. Übernehmen mit:\n"
+            f'  kochbuch review-foods "{args.album}" --apply {newfoods.RECOMMENDED}'
+        )
+
+
+def _apply_food_decisions(settings: Settings, folder: Path, mealie: Mealie, rows: list[dict]) -> None:
+    names = {f["name"].strip().casefold() for f in mealie.organizers("foods")}
+    kept, mapped, renamed = newfoods.apply(rows, names)
+    fixed = newfoods.apply_line_fixes(rows, folder / importer.LINE_FIXES_FILE)
+    print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")
+    print(f"Zugeordnet ({len(mapped)}, food_aliases.csv): {', '.join(mapped) or '-'}")
+    print(f"Name korrigiert ({len(renamed)}, food_aliases.csv): {', '.join(renamed) or '-'}")
+    mapped = mapped + renamed
+    print(f"Zeilen korrigiert (line_fixes.csv) in: {', '.join(fixed) or '-'}")
+    items_file = folder / "new-foods.json"
+    items = json.loads(items_file.read_text()) if items_file.exists() else []
+    redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]} | set(fixed))
+    if redo:
+        print(f"Zutaten neu zerlegen: {','.join(redo)}")
+        _refresh(settings, folder, set(redo), dry_run=False)
 
 
 def cmd_review_names(settings: Settings, args) -> None:
@@ -854,7 +878,10 @@ def main() -> None:
         "review-foods", help="Prüfseite: Zutaten mit Funden und neue Lebensmittel freigeben (kostet wenig)"
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
-    p.add_argument("--apply", help="Freigabe (CSV von der Prüfseite) übernehmen")
+    p.add_argument(
+        "--apply",
+        help="Freigabe (CSV von der Prüfseite) übernehmen, oder 'empfehlungen': Claudes Empfehlungen ohne Seite",
+    )
     sub.add_parser("review-names", help="Lebensmittel/Einheiten prüfen lassen, Prüfseite schreiben (kostet wenig)")
     args = parser.parse_args()
     settings = load_settings()

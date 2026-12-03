@@ -365,7 +365,6 @@ EXAMPLES = 6  # so viele unauffällige Rezepte zeigt die Seite zur Kontrolle
 LAYOUT_STYLE = """
 .status { font-size:1.2rem; padding:14px 16px; border-radius:10px; margin:12px 0; }
 .status.todo { background:color-mix(in srgb, var(--warn) 14%, var(--bg)); border:2px solid var(--warn); }
-.status.clear { background:color-mix(in srgb, var(--ok) 14%, var(--bg)); border:2px solid var(--ok); }
 .status .summary { font-size:.9rem; display:block; margin-top:4px; }
 h2 .count { color:var(--muted); font-weight:400; }
 .card.decision { outline:3px solid var(--warn); background:var(--bg); box-shadow:0 2px 10px rgba(0,0,0,.12); }
@@ -453,28 +452,25 @@ def _page_head(title: str, extra_style: str = "") -> str:
     )
 
 
-def write_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> None:
+def write_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> int:
     """Prüfseite: oben nur, was eine Entscheidung braucht (mit vorausgewählter Empfehlung), darunter
-    wenige Beispiele zur Kontrolle, alles andere eingeklappt (Nutzerwunsch 03.12.2026)."""
+    wenige Beispiele zur Kontrolle, alles andere eingeklappt (Nutzerwunsch 03.12.2026). Ohne
+    Entscheidung keine Seite (eine alte wird entfernt). Gibt die Zahl der Entscheidungen zurück."""
     recipes = sorted(result.recipes, key=lambda r: (r.page_number is None, r.page_number or 0, r.time_index))
     decisions = [r for r in recipes if r.status == "check"]
+    if not decisions:
+        target.unlink(missing_ok=True)
+        return 0
     examples = _examples(recipes)
     parts = [_page_head(f"Prüfung {album}", DECIDE_STYLE), f"<h1>Zuordnung prüfen – {html.escape(album)}</h1>"]
-    if decisions:
-        parts.append(
-            f"<div class='status todo' id=progress><b>{len(decisions)} "
-            f"{'Rezept braucht' if len(decisions) == 1 else 'Rezepte brauchen'} deine Entscheidung.</b> "
-            "<span id=count></span><button id=download>Fertig – review-freigabe.csv herunterladen</button>"
-            "<span class='summary'>Meine Empfehlung ist vorausgewählt. Klick nur, wo du anderer Meinung bist.</span></div>"
-            f"<h2>Deine Entscheidung <span class='count'>({len(decisions)})</span></h2>"
-        )
-        parts += [_decision_card(r, pages, target.parent) for r in decisions]
-    else:
-        parts.append(
-            f"<div class='status clear'><b>✓ Keine Entscheidung nötig.</b><span class='summary'>Alle "
-            f"{sum(r.status != SKIP_STATUS for r in recipes)} Rezepte sind zugeordnet. Unten einige Beispiele "
-            "zur Kontrolle.</span></div>"
-        )
+    parts.append(
+        f"<div class='status todo' id=progress><b>{len(decisions)} "
+        f"{'Rezept braucht' if len(decisions) == 1 else 'Rezepte brauchen'} deine Entscheidung.</b> "
+        "<span id=count></span><button id=download>Fertig – review-freigabe.csv herunterladen</button>"
+        "<span class='summary'>Meine Empfehlung ist vorausgewählt. Klick nur, wo du anderer Meinung bist.</span></div>"
+        f"<h2>Deine Entscheidung <span class='count'>({len(decisions)})</span></h2>"
+    )
+    parts += [_decision_card(r, pages, target.parent) for r in decisions]
     parts.append(
         "<h2>Beispiele <span class='count'>– nur zum Ansehen, nichts zu tun</span></h2><div class='examples'>"
         + "".join(_example_card(r, pages) for r in examples)
@@ -503,8 +499,9 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
         f"<p class='summary'>Nicht fotografierte Seiten: {_ranges(result.missing_page_numbers) or 'keine'}</p>"
         f"<table class='all'>{rows}</table>{''.join(extra)}</details>"
     )
-    parts.append(f"<script>{LIGHTBOX_SCRIPT}{DECIDE_SCRIPT if decisions else ''}</script></body></html>")
+    parts.append(f"<script>{LIGHTBOX_SCRIPT}{DECIDE_SCRIPT}</script></body></html>")
     target.write_text("\n".join(parts))
+    return len(decisions)
 
 
 # Typische Lesefehler bei Handschrift (Buch 2): unleserliche Stellen, Personenzahl (gehört in
@@ -580,27 +577,24 @@ def write_notes_html(result: Result, pages: dict[str, Page], album: str, target:
         r.id: note_hints(r.notes, r.servings) for r in recipes if not any(NOTES_CHECKED in x for x in r.reasons)
     }
     decisions = [r for r in recipes if open_hints.get(r.id)]
+    if not decisions:
+        target.unlink(missing_ok=True)
+        return 0
     parts = [_page_head(f"Notizen {album}", NOTES_STYLE), f"<h1>Notizen prüfen – {html.escape(album)}</h1>"]
-    if decisions:
+    parts.append(
+        f"<div class='status todo'><b>{len(decisions)} "
+        f"{'Notiz braucht' if len(decisions) == 1 else 'Notizen brauchen'} deine Entscheidung.</b>"
+        "<span class='summary'>Sag mir, was richtig ist - ich trage es ein.</span></div>"
+        f"<h2>Deine Entscheidung <span class='count'>({len(decisions)})</span></h2>"
+    )
+    for r in decisions:
+        labels = list(dict.fromkeys(r.text_pages + ([r.photo_page] if r.photo_page else [])))
+        figures = "".join(_figure(pages[label]) for label in labels if label in pages)
+        questions = "".join(f"<p class='question'><b>Frage:</b> {html.escape(h)}</p>" for h in open_hints[r.id])
         parts.append(
-            f"<div class='status todo'><b>{len(decisions)} "
-            f"{'Notiz braucht' if len(decisions) == 1 else 'Notizen brauchen'} deine Entscheidung.</b>"
-            "<span class='summary'>Sag mir, was richtig ist - ich trage es ein.</span></div>"
-            f"<h2>Deine Entscheidung <span class='count'>({len(decisions)})</span></h2>"
-        )
-        for r in decisions:
-            labels = list(dict.fromkeys(r.text_pages + ([r.photo_page] if r.photo_page else [])))
-            figures = "".join(_figure(pages[label]) for label in labels if label in pages)
-            questions = "".join(f"<p class='question'><b>Frage:</b> {html.escape(h)}</p>" for h in open_hints[r.id])
-            parts.append(
-                f"<div class='card decision'><div class='meta'><span class='id'>{r.id}</span><br>"
-                f"<b>{html.escape(r.title)}</b><br>S. {r.page_number if r.page_number is not None else '?'}"
-                f"{questions}<dl class='mealie'>{_notes_list(r)}</dl></div><div class='thumbs'>{figures}</div></div>"
-            )
-    else:
-        parts.append(
-            f"<div class='status clear'><b>✓ Keine Entscheidung nötig.</b><span class='summary'>{len(recipes)} "
-            "Rezepte haben Notizen, alle sind geprüft. Unten einige Beispiele, wie sie nach Mealie gehen.</span></div>"
+            f"<div class='card decision'><div class='meta'><span class='id'>{r.id}</span><br>"
+            f"<b>{html.escape(r.title)}</b><br>S. {r.page_number if r.page_number is not None else '?'}"
+            f"{questions}<dl class='mealie'>{_notes_list(r)}</dl></div><div class='thumbs'>{figures}</div></div>"
         )
     examples = "".join(
         f"<div class='example'><span class='badge'>Beispiel · nichts zu tun</span><br><b>{html.escape(r.title)}</b>"

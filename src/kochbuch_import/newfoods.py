@@ -228,7 +228,6 @@ table.parts td { padding:2px 14px 2px 0; vertical-align:top; }
 .status { font-size:1.15rem; padding:12px 16px; border-radius:10px; margin:12px 0; display:flex; gap:12px;
           flex-wrap:wrap; align-items:center; position:sticky; top:0; z-index:2; }
 .status.todo { background:var(--warnbg); border:2px solid var(--warn); }
-.status.clear { background:var(--okbg); border:2px solid var(--ok); }
 .status .sub { font-size:.9rem; color:var(--muted); flex-basis:100%; }
 .item.ask { border:3px solid var(--warn); box-shadow:0 2px 10px rgba(0,0,0,.12); }
 .item.decided { border-color:var(--accent); }
@@ -428,6 +427,32 @@ def _food_item(n: int, item: dict, proposal: dict, ask: bool = False) -> str:
 
 
 EXAMPLES = 5  # so viele geklärte Fälle zeigt die Seite offen als Beispiel
+RECOMMENDED = "empfehlungen"  # review-foods --apply empfehlungen: Claudes Empfehlungen ohne Seite übernehmen
+
+
+def _finding_hint(f: dict, hints: dict) -> dict | None:
+    return hints.get((f["recipe"].upper(), f["line"].strip()))
+
+
+def open_cases(items: list[dict], proposals: dict[str, dict], findings: list[dict], hints: dict) -> list[str]:
+    """Was der Nutzer entscheiden muss: Funde ohne/mit ask-Empfehlung, Lebensmittel ohne geprüfte Empfehlung."""
+    cases = [f"{f['recipe']}: {f['line']}" for f in findings if (h := _finding_hint(f, hints)) is None or _ask(h)]
+    return cases + [i["name"] for i in items if not proposals.get(i["name"], {}).get("settled")]
+
+
+def recommended_rows(items: list[dict], proposals: dict[str, dict], findings: list[dict], hints: dict) -> list[dict]:
+    """Die Freigabe, die die Seite mit lauter vorausgewählten Empfehlungen herunterladen würde."""
+    rows = []
+    for f in findings:
+        h = _finding_hint(f, hints)
+        if h and h["decision"] == "fix" and h.get("replacement"):
+            rows.append({"decision": "fix", "name": f["line"], "target": h["replacement"], "note": f["recipe"]})
+    for item in items:
+        p = proposals[item["name"]]
+        target = "" if p["action"] == "keep" else p.get("target") or ""
+        note = p.get("note") or "" if p["action"] == "map" else ""
+        rows.append({"decision": p["action"], "name": item["name"], "target": target, "note": note})
+    return rows
 
 
 def _fix_example(f: dict, hint: dict) -> str:
@@ -466,12 +491,18 @@ def write_review(
     target: Path,
     findings: list[dict] | None = None,
     hints: dict[tuple[str, str], dict] | None = None,
-) -> None:
+) -> int:
     """Gemeinsame Prüfseite für Zutaten mit Funden und neue Lebensmittel, aufgebaut wie review.html:
     oben nur, was der Nutzer entscheiden soll; was Claude geprüft hat (finding_hints.csv,
     food_hints.csv), zeigt die Seite an wenigen Beispielen und sonst eingeklappt. Vorausgewählt ist
-    überall die Empfehlung; die Freigabedatei enthält alles."""
+    überall die Empfehlung; die Freigabedatei enthält alles.
+
+    Gibt es nichts zu entscheiden, schreibt sie keine Seite (eine alte wird entfernt) - dann gelten
+    die Empfehlungen (review-foods --apply empfehlungen). Gibt die Zahl der offenen Fälle zurück."""
     esc = html.escape
+    if not open_cases(items, proposals, findings or [], hints or {}):
+        target.unlink(missing_ok=True)
+        return 0
     findings = findings or []
     default = {"action": "keep", "target": None, "note": "", "reason": ""}
     hints = hints or {}
@@ -495,20 +526,13 @@ def write_review(
     shown = (shown + _spread(examples + food_examples, EXAMPLES))[:EXAMPLES] if len(shown) < EXAMPLES else shown
     shown = list(dict.fromkeys(shown))
 
-    total = len(findings) + len(items)
     button = '<button id="dl" class="primary">Fertig – freigabe.csv herunterladen</button><span id="progress"></span>'
-    if asked:
-        status = (
-            f'<div class="status todo"><b>{len(asked)} {"Fall braucht" if len(asked) == 1 else "Fälle brauchen"} '
-            f"deine Entscheidung.</b>{button}<span class=sub>Meine Empfehlung ist vorausgewählt. Klick nur, wo "
-            f"du anderer Meinung bist. Die übrigen {len(settled)} habe ich geprüft und entschieden.</span></div>"
-            f'<h2 class="section">Deine Entscheidung <span class="count">({len(asked)})</span></h2>' + "".join(asked)
-        )
-    else:
-        status = (
-            f'<div class="status clear"><b>✓ Keine Entscheidung nötig.</b>{button}<span class=sub>Ich habe alle '
-            f"{total} Fälle geprüft und entschieden. Bitte nur die Freigabe herunterladen.</span></div>"
-        )
+    status = (
+        f'<div class="status todo"><b>{len(asked)} {"Fall braucht" if len(asked) == 1 else "Fälle brauchen"} '
+        f"deine Entscheidung.</b>{button}<span class=sub>Meine Empfehlung ist vorausgewählt. Klick nur, wo "
+        f"du anderer Meinung bist. Die übrigen {len(settled)} habe ich geprüft und entschieden.</span></div>"
+        f'<h2 class="section">Deine Entscheidung <span class="count">({len(asked)})</span></h2>' + "".join(asked)
+    )
     example_html = (
         f'<h2 class="section">Beispiele <span class="count">– nur zum Ansehen, nichts zu tun</span></h2>'
         f'<div class="examples">{"".join(shown)}</div>'
@@ -533,6 +557,7 @@ def write_review(
         f"{example_html}{rest}"
         f'<datalist id="foods">{datalist}</datalist><script>{SCRIPT}</script></body></html>'
     )
+    return len(asked)
 
 
 def apply_line_fixes(rows: list[dict], path: Path) -> list[str]:

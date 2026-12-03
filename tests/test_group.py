@@ -84,7 +84,8 @@ def test_leftovers_duplicates_gaps():
 
 def test_review_output(tmp_path):
     pages, _, result = build()
-    review.write_html(result, {p.label: p for p in pages}, "Test", tmp_path / "review.html")
+    result.recipes[0].flag("Foto unsicher")  # eine Entscheidung, sonst gibt es keine Seite
+    assert review.write_html(result, {p.label: p for p in pages}, "Test", tmp_path / "review.html") == 1
     review.write_csv(result, tmp_path / "recipes.csv")
     assert "Zitronenkuchen" in (tmp_path / "review.html").read_text()
     assert (tmp_path / "recipes.csv").read_text().count("\n") == 5  # Kopfzeile + 4 Rezepte
@@ -148,10 +149,10 @@ def test_note_and_verdict_output(tmp_path):
         {"text": "halbe Zuckermenge", "kind": "ingredients", "verdict": None, "person": None},
     ]
     recipe.verdict = group.verdict_tag(recipe.notes)
-    review.write_notes_html(result, {p.label: p for p in pages}, "Test", tmp_path / "notizen.html")
+    (tmp_path / "notizen.html").write_text("alt")
+    assert review.write_notes_html(result, {p.label: p for p in pages}, "Test", tmp_path / "notizen.html") == 0
+    assert not (tmp_path / "notizen.html").exists()  # keine Hinweise: keine Seite, alte entfernt
     review.write_csv(result, tmp_path / "recipes.csv")
-    notes_page = (tmp_path / "notizen.html").read_text()
-    assert "<b>lecker</b>" in notes_page and "halbe Zuckermenge" in notes_page
     csv_text = (tmp_path / "recipes.csv").read_text()
     assert ",lecker,Bewertung (P): [Smiley] lecker | Zutaten: halbe Zuckermenge" in csv_text
 
@@ -340,6 +341,8 @@ def test_review_shows_corrections_from_csv(tmp_path):
     salad = next(r for r in rows if r["title"] == "Salat")
     cake.update(status="skip", verdict="umstritten", notes="Zutaten (P): halbe Zuckermenge")
     salad.update(photo_page="P011", servings="3")
+    soup = next(r for r in rows if r["title"] == "Linsensuppe")
+    soup.update(status="check", reasons="Foto unsicher")  # eine Entscheidung, damit es eine Seite gibt
     with (tmp_path / "recipes.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=review.CSV_FIELDS)
         writer.writeheader()
@@ -519,10 +522,13 @@ def test_review_page_has_click_choices(tmp_path):
 def test_review_page_separates_decisions_from_examples(tmp_path):
     pages, _, result = build()
     by_label = {p.label: p for p in pages}
+    # nichts zu entscheiden: keine Seite (Nutzerwunsch 03.12.2026)
+    assert review.write_html(result, by_label, "Testbuch", tmp_path / "review.html") == 0
+    assert not (tmp_path / "review.html").exists()
+    result.recipes[0].flag("Foto unsicher")
     review.write_html(result, by_label, "Testbuch", tmp_path / "review.html")
     page = (tmp_path / "review.html").read_text()
-    # nichts zu entscheiden: keine Klick-Optionen, nur Beispiele
-    assert "Keine Entscheidung nötig" in page and "data-act='ok'" not in page
+    assert "1 Rezept braucht" in page
     assert page.count("Beispiel · nichts zu tun") == len(review._examples(result.recipes)) >= 3
 
 

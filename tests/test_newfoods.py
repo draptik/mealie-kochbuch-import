@@ -150,8 +150,8 @@ def test_review_page_shows_parts_and_preselects_hint(tmp_path):
     ]
     hints_file = tmp_path / "finding_hints.csv"
     hints_file.write_text(
-        "recipe,line,decision,replacement,reason\n"
-        f'r049,{line},fix,"1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)",Alternative ging verloren\n'
+        "recipe,line,decision,replacement,reason,ask\n"
+        f'r049,{line},fix,"1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)",Alternative ging verloren,ja\n'
     )
     hints = newfoods.load_finding_hints(hints_file)
     newfoods.write_review([], {}, [], "Buch", tmp_path / "p.html", findings, hints)
@@ -165,7 +165,7 @@ def test_review_page_shows_parts_and_preselects_hint(tmp_path):
 def test_food_hints_override_proposal_and_preselect_rename(tmp_path):
     hints = tmp_path / "food_hints.csv"
     hints.write_text(
-        "name,decision,target,note,reason\nfrittierter Tofu**,rename,frittierter Tofu,,Sternchen ist Fußnote\n"
+        "name,decision,target,note,reason,ask\nfrittierter Tofu**,rename,frittierter Tofu,,Sternchen ist Fußnote,ja\n"
     )
     proposals = {"frittierter Tofu**": {"action": "keep", "target": None, "note": "", "reason": "Modell"}}
     merged = newfoods.with_food_hints(proposals, hints)
@@ -211,5 +211,9 @@ def test_review_page_asks_only_unsettled(tmp_path):
     assert "2 Fälle brauchen" in page and page.count('class="item ask"') == 2
     assert page.count("Beispiel · nichts zu tun") == 2  # R001 und Tahin
     assert "Alle 2 von mir entschiedenen Fälle" in page
-    newfoods.write_review(items, proposals, [], "Buch", tmp_path / "q.html")
-    assert "Keine Entscheidung nötig" in (tmp_path / "q.html").read_text()
+    # alles geklärt: keine Seite; die Freigabe ergibt sich aus den Empfehlungen
+    assert newfoods.write_review(items, proposals, [], "Buch", tmp_path / "q.html") == 0
+    assert not (tmp_path / "q.html").exists()
+    assert newfoods.recommended_rows(items, proposals, findings[:1], hints) == [
+        {"decision": "map", "name": "Tahin", "target": "Tahini", "note": ""}
+    ]  # R001 ok: keine Zeile; Tahin zugeordnet
