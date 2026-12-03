@@ -361,8 +361,14 @@ def cmd_duplicates(settings: Settings, args) -> None:
     _report_duplicates(settings, Mealie(settings.mealie_url, settings.mealie_api_key), args.album, folder, only)
 
 
+def halt_limit(halt: int | None, size: int) -> int:
+    """Ab wie vielen Rezepten mit Funden ein Batch anhält: --halt oder ein Viertel des Batches."""
+    return halt if halt is not None else max(3, size // 4)
+
+
 def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Path, line_fixes: dict, args) -> list:
-    """Alle Batches nacheinander; hält an, wenn ein Batch mehr als --halt Rezepte mit Funden hat."""
+    """Alle Batches nacheinander; hält an, wenn ein Batch mehr als --halt Rezepte mit Funden hat
+    (Standard: ein Viertel des Batches - bei Buch 4 hielt die feste 3 wegen Kleinigkeiten an)."""
     state_file = folder / "imported.json"
     chunks = importer.batches(plans, importer.load_state(state_file), args.batch_size)
     first = int(args.batch or 1)
@@ -376,8 +382,9 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
         result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
         flagged = [r["id"] for r in result["recipes"] if r["findings"]]
         print(f"  Batch {number}: {len(flagged)} Rezepte mit Funden {' '.join(flagged)}".rstrip(), flush=True)
-        if len(flagged) > args.halt:
-            print(f"Angehalten: mehr als {args.halt} Rezepte mit Funden - erst prüfen (zutaten.html)")
+        limit = halt_limit(args.halt, len(chunk))
+        if len(flagged) > limit and number < first + len(chunks) - 1:
+            print(f"Angehalten: mehr als {limit} Rezepte mit Funden - erst prüfen (zutaten.html)")
             break
     return created
 
@@ -790,8 +797,8 @@ def main() -> None:
     p.add_argument(
         "--halt",
         type=int,
-        default=3,
-        help="mit --batch-size: anhalten, wenn ein Batch mehr Rezepte mit Funden hat (Standard 3)",
+        help="mit --batch-size: anhalten, wenn ein Batch mehr Rezepte mit Funden hat (Standard: ein "
+        "Viertel des Batches, mindestens 3; nach dem letzten Batch nie)",
     )
     p.add_argument(
         "--portionen",

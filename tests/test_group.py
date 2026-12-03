@@ -555,3 +555,11 @@ def test_review_drops_manually_assigned_photo_from_unassigned(tmp_path):
     (tmp_path / "recipes.csv").write_text(text)
     review.apply_corrections(result, tmp_path / "recipes.csv", {p.label: p for p in pages})
     assert result.unassigned_photos == []
+
+
+def test_batch_halts_only_on_many_findings():
+    from kochbuch_import.cli import halt_limit
+
+    assert halt_limit(None, 25) == 6  # Buch 4, Batch 1: 4 Kleinigkeiten hielten an
+    assert halt_limit(None, 8) == 3
+    assert halt_limit(2, 25) == 2
