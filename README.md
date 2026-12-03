@@ -1,3 +1,5 @@
+Dies ist mein erstes 100% AI-Slop Projekt
+
 # mealie-kochbuch-import
 
 Abfotografierte Kochbücher aus Immich als Rezepte nach Mealie bringen.
