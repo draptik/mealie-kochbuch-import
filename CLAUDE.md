@@ -107,8 +107,6 @@ OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
 - Dubletten-Prüfung (seit 02.12.2026: Import legt immer die Buchfassung an, Prüfung nach Titel
   und Lebensmitteln): im Probelauf von Buch 4 (03.12.2026) 2 Titel-Treffer, beide Fehlalarm
   (kurzer Buchtitel ist Teil eines längeren Web-Titels), beim echten Import 0 Treffer.
-- Gebeugte Formen („schwarzem Pfeffer“, „saurer Sahne“) als Regel im Code erkennen statt je
-  Buch über `food_aliases.csv` (Buch 4: ~20 solche Fälle).
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.

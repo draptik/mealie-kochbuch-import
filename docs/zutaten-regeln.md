@@ -10,6 +10,14 @@ Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
 - Lebensmittel/Einheiten werden einmal komplett geladen (Mealies Suche liefert nur die ersten
   Treffer). Nachschlagen ohne Bindestriche („Dijon-Senf“ = „Dijonsenf“), Plural -> vorhandener
   Singular, Einheiten auch über ihre Abkürzung.
+- Gebeugte Formen werden auf Vorhandenes zurückgeführt (`uninflected`, seit Buch 4): „schwarzem
+  Pfeffer“ -> schwarzer Pfeffer, „saurer Sahne“ -> saure Sahne, „Kräutern der Provence“ ->
+  Kräuter der Provence, auch über `food_aliases.csv` („edelsüßem Paprikapulver“). Nur wenn die
+  Grundform als Lebensmittel oder Alias schon existiert; das letzte Wort behält sein Ende
+  („Fenchelgrün“). Sorten bleiben eigene Lebensmittel, weil alle Wörter erhalten bleiben.
+- Vor dem Parser umgestellt (`for_parser`), weil Mealie sonst kein Lebensmittel findet:
+  „wenige/ein paar/einige Tropfen X (…)“ -> „X (…; wenige Tropfen)“, „Spritzern“ -> „Spritzer“.
+  `originalText` bleibt wie im Buch.
 - Unscharfe Treffer des Parsers werden verworfen (`_names_food`).
 - `food_aliases.csv` gilt auch, wenn der Parser schon verknüpft hat (Chiliflocke ->
   Chiliflocken); siehe [stammdaten.md](stammdaten.md).
