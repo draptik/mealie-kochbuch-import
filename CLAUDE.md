@@ -87,7 +87,11 @@ Portionsangabe; 2 „mögliche Dubletten“ sind Fehlalarm (R020 Wok-Spargel ≠
 Kräuterseitlinge ≠ Web-Fassung mit Paste) - nicht ersetzen. `pruefung.html` nach neuem Muster
 umgebaut (03.12.2026). Schritte 5-8 erledigt: Batch 0 (16 Rezepte: R006 R020 R037 R039 R050
 R058 R059 R075 R082 R091 R094 R100 R107 R112 R115 R116), Freigabe übernommen, 0 Funde; „Pkg.“ als
-Kilogramm im Code behoben. Weiter: Schritt 9 (Nutzer-OK für den Rest, ~100 Rezepte). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
+Kilogramm im Code behoben. Schritte 9-11 erledigt: Batch 1-4 (R001-R117) importiert, Funde und
+neue Lebensmittel mit Empfehlungen übernommen (R102 „Belag“ und R034 direkt in `line_fixes.csv`,
+„Spritzer“ wieder aus `approved_foods.csv`). Bewusst gelassen: „Text verloren“ bei R089 (Jalapeños),
+R111 (Gewürzliste im Text), R117; R013/R014 „Plural zweifelhaft“ ist Fehlalarm. „Frisée“ neu,
+vorhandenes „Frisèes“ später zusammenführen. Weiter: Schritt 12 (Stichprobe des Nutzers, `freigeben`). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
 `analysis-backup/`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
 mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`), Randspalten als Notiz. Von Hand
 in `recipes.csv`: Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos (R047-R063), Pizza als
