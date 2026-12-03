@@ -28,7 +28,11 @@ Hinweis „süßer“, egal wie der Parser die Zeile zerlegt. Lieber hier als Al
 ```sh
 mise run kochbuch -- review-foods "Kochbuch: Pilot"                 # Prüfseite pruefung.html
 mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply ~/Downloads/freigabe.csv
+mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply empfehlungen   # ohne Seite: Claudes Empfehlungen
 ```
+
+Ist alles mit einer geprüften Empfehlung geklärt (`finding_hints.csv`, `food_hints.csv`, siehe
+Skill `pruefseite`), schreibt `review-foods` keine Seite; dann übernimmt `--apply empfehlungen`.
 
 Gemeinsame Prüfseite `data/<album>/pruefung.html` mit zwei Teilen und einer Freigabedatei:
 
@@ -55,7 +59,7 @@ mise run kochbuch -- check-units --apply   # anlegen bzw. Plural setzen
 `units.csv` ist die Prüfliste typischer Kochbuch-Einheiten (`name,pluralName,abbreviation`).
 Fehlt eine Einheit in Mealie, weicht der Parser auf eine ähnlich klingende aus („1 Rolle
 Blätterteig“ -> Knolle). Bewusst nicht in der Liste (Nutzer): Würfel („in Würfel geschnitten“) und
-Päckchen (gibt es als „Pck“). Vor dem ersten Import eines Buchs laufen lassen; danach betroffene
+Päckchen (gibt es als Packung, Abkürzung „Pck“). Vor dem ersten Import eines Buchs laufen lassen; danach betroffene
 Zeilen mit `refresh --neu-fragen` neu zerlegen.
 
 ## Namen korrigieren (`fix-names`)
@@ -116,8 +120,3 @@ Der Plan legt nichts an (neue Lebensmittel werden nur vorgemerkt) und markiert Z
 Text verloren ginge. `--apply` sichert vorher die komplette Zutatenliste jedes Rezepts
 (`data/stammdaten/reparse-log.json`) und ist idempotent: ein zweiter Aufruf schreibt nichts
 doppelt.
-
-## Stand nach dem Aufräumen (Phase 2b, 28.11.2026)
-
-Ergebnis und Protokolle: [strategie.md](strategie.md), Abschnitt Phase 2b. Danach: 158 Rezepte,
-3083 Lebensmittel, 45 Einheiten. EL/TL/tablespoon sind in Esslöffel/Teelöffel zusammengeführt.

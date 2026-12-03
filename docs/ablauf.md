@@ -22,7 +22,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 7 | Nutzer | Nur wenn `review-foods` Fälle ohne geprüfte Empfehlung meldet: `data/<album>/pruefung.html` (oben nur diese Fälle, Empfehlung vorausgewählt, Geklärtes eingeklappt), `freigabe.csv` herunterladen. Ist alles geklärt, gibt es keine Seite (Nutzerwunsch 03.12.2026) | – |
 | 8 | Claude | Freigabe übernehmen bzw. ohne Seite die Empfehlungen; zerlegt betroffene Rezepte selbst neu (`refresh`) | `… review-foods "<album>" --apply ~/Downloads/freigabe.csv` oder `--apply empfehlungen` |
 | 9 | beide | Schritte 6-8 höchstens noch einmal; dann Nutzer-OK für den Rest (Guthaben!) | – |
-| 10 | Claude | **Rest automatisch** in Batches, hält bei > 3 Rezepten mit Funden 🌐 | `… import "<album>" --portionen N --batch-size 25 --batch 1` |
+| 10 | Claude | **Rest automatisch** in Batches, hält bei zu vielen Rezepten mit Funden (ein Viertel des Batches) 🌐 | `… import "<album>" --portionen N --batch-size 25 --batch 1` |
 | 11 | beide | einmal am Ende: Schritte 6-8 für alle neuen Lebensmittel und Funde | – |
 | 12 | beide | Nutzer: Stichprobe in Mealie. Passt sie, nimmt Claude `ungeprüft` und `Batch N` von allen Rezepten (Abschnitt „Rückgängig machen“) | `mise run kochbuch -- freigeben "<album>" --dry-run`, dann ohne |
 
@@ -35,7 +35,6 @@ Regeln dabei:
 - Neue Einheit angelegt? Betroffene Rezepte mit `refresh --only … --neu-fragen`, sonst bleibt die
   gespeicherte Parser-Antwort (z. B. „Knolle“ statt „Rolle“).
 - Erst `--dry-run`, dann schreiben; destruktive Schritte (`rollback`) nur nach Freigabeliste.
-- Kosten: ca. 1 Cent pro Rezept beim Import, Analyse ca. 0,25 $ pro 400 Fotos.
 
 ## 1. Fotos laden und analysieren
 
@@ -73,7 +72,10 @@ Bildseiten und meldet nur echte Lücken. Außerdem:
 
 `review.html` im Browser öffnen (filterbar: nur zu prüfen, ohne Foto, mit Notizen, Suche; Klick
 auf ein Bild zeigt es groß). Orange umrandete Rezepte prüfen (unsichere Foto-Zuordnung, mehrere
-Rezepte auf einer Seite, unscharfe Textseite), Korrekturen in `data/<album>/recipes.csv`:
+Rezepte auf einer Seite, unscharfe Textseite). Entscheidungen lassen sich auf der Seite anklicken
+(Foto wählen, Rezept auslassen) und als `review-freigabe.csv` herunterladen;
+`mise run kochbuch -- review-freigabe "<album>" <datei>` schreibt sie in
+`data/<album>/recipes.csv`. Von Hand lässt sich dort ändern:
 
 - `photo_page`: Foto ändern (Labels wie `P017` aus der Prüfseite)
 - `verdict`: Bewertungs-Tag (`lecker`, `nicht unser Geschmack`, `umstritten` oder leer)
@@ -127,7 +129,8 @@ Was der Import macht (`importer.py`, Plan aus `recipes.csv` in `planning.py`, Zu
 - KI-Import in Mealie aus den Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild,
   keine Zeitangaben. Abkürzungen im Titel korrigiert („Blt“ -> „BLT“).
 - Tags `Buch: <album>` und `ungeprüft` (plus Bewertung, mit `--batch N` auch `Batch N` zum
-  Filtern in Mealie), Notiz „Quelle“ mit Seitenzahl, die Post-it-Notizen (Notizen gleicher Überschrift werden zu einer zusammengefasst).
+  Filtern in Mealie), Notiz „Quelle“ mit Seitenzahl, die Post-it-Notizen (Notizen gleicher
+  Überschrift werden zu einer zusammengefasst).
 - Portionen: Wert in `recipes.csv` vor Angabe auf der Seite vor `--portionen N` (Standard des
   Buchs). Ohne alles bleibt, was Mealies KI gelesen hat; der Probelauf zeigt solche Rezepte als
   „ohne Portionen“.
@@ -170,10 +173,9 @@ Was schon importiert ist, steht in `data/<album>/imported.json`.
 `--batch-size 25` laufen alle übrigen Rezepte in Batches nacheinander (Schlagwort `Batch N` ab
 `--batch`, Standard 1); nach jedem Batch prüft der Import dessen Zutaten und hält an, wenn mehr
 als `--halt` Rezepte Funde haben (Standard: ein Viertel des Batches, mindestens 3; nach dem
-letzten Batch nie - Funde kläre ich ohnehin mit `review-foods`, Anhalten nur bei systematischen
-Fehlern). Neue Lebensmittel danach einmal gesammelt mit
-`review-foods` freigeben. Lange
-Läufe brechen nicht ab, wenn das Claude-Kontingent während des Laufs voll wird: Der Import ist
+letzten Batch nie - Funde werden ohnehin mit `review-foods` geklärt, Anhalten nur bei
+systematischen Fehlern). Neue Lebensmittel danach einmal gesammelt mit `review-foods` freigeben.
+Lange Läufe brechen nicht ab, wenn das Claude-Kontingent während des Laufs voll wird: Der Import ist
 ein eigener Prozess und spricht nur mit Mealie und OpenAI, Claude antwortet dann nur nicht, bis
 das Kontingent erneuert ist. Das Terminal mit Claude Code dabei offen lassen. Bricht ein Lauf
 trotzdem ab, macht der nächste Aufruf dort weiter (`imported.json`); nur ein Rezept, das gerade
@@ -355,11 +357,11 @@ Vorschaubilder (Immich-Preview, ohne EXIF/GPS).
 Vorschaubilder - die Fotos in Immich dürfen danach weg (Nutzer, 02.12.2026: Bücher sind da,
 Fotos jederzeit neu machbar). `mise run backup-data` sichert `data/` mit restic verschlüsselt in
 `<KOCHBUCH_BACKUP_DIR>/restic` (Pfad in `mise.local.toml`, nicht im Repo; z. B. ein mit einem
-Cloud-Speicher synchronisierter Ordner - deshalb verschlüsselt). Passwort: Zeile `RESTIC_PASSWORD=…` in `.env` (trägt der Nutzer ein, Kopie im
-Passwortmanager; das Skript liest nur diese Zeile). Danach dünnt es alte Schnappschüsse aus: die
-letzten 10, dazu je der letzte von 14 Tagen, 8 Wochen, 24 Monaten und 5 Jahren (gezählt werden
-nur Zeiträume mit Sicherung, Pausen kosten nichts). Nur an ruhigen Punkten aufrufen, nie während eines
-Laufs: Mitten im Import sind die Zustandsdateien halb geschrieben.
+Cloud-Speicher synchronisierter Ordner - deshalb verschlüsselt). Passwort: Zeile
+`RESTIC_PASSWORD=…` in `.env` (trägt der Nutzer ein, Kopie im Passwortmanager; das Skript liest
+nur diese Zeile). Danach dünnt es alte Schnappschüsse aus: die letzten 10, dazu je der letzte von
+14 Tagen, 8 Wochen, 24 Monaten und 5 Jahren (gezählt werden nur Zeiträume mit Sicherung, Pausen
+kosten nichts). Nur an ruhigen Punkten aufrufen, nie während eines Laufs: Mitten im Import sind die Zustandsdateien halb geschrieben.
 
 ```sh
 mise run backup-data -- init            # einmalig: Repository anlegen

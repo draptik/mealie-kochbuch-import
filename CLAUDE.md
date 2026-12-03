@@ -30,6 +30,10 @@ Doku (bei Bedarf gezielt lesen, Inhalt steht jeweils nur an einer Stelle):
 - Prüfen: `mise run check` (pytest + ruff check + ruff format --check); `mise run fmt` behebt.
 - `tests/test_group.py` testet die Zuordnungslogik offline mit einem Fake-Bildmodell - bei
   Änderungen an `group.py` erweitern, keine API-Aufrufe in Tests.
+- Korrekturen nur über Dateien, nie von Hand in Mealie und nicht per Rückbau + Neuimport:
+  Rezeptzeilen über `line_fixes.csv` + `refresh` (nach neuer Einheit `refresh --neu-fragen`);
+  Notizen, Portionen, Foto, Buchdaten über `recipes.csv` bzw. `descriptions.csv` + `sync`.
+  Plural als Name bei Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ## Commit-Nachrichten
 
@@ -60,7 +64,7 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (2026-12-02) - hier weitermachen
+## Stand (03.12.2026) - hier weitermachen
 
 Phasen 1-3 erledigt, **Phase 4 (weitere Bücher)** läuft; Verlauf und Lehren: `docs/strategie.md`,
 Phase 4. Alle vier Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
@@ -76,37 +80,29 @@ Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibu
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
 
-**Fotos der drei Bücher in Immich gelöscht** (02.12.2026, Alben weg): `fetch`
-geht für diese Bücher nicht mehr; lokal bleiben die Vorschaubilder in `data/` (restic-Sicherung,
-`mise run backup-data`). Fehlt etwas, fotografiert der Nutzer die Seite neu (Bücher vorhanden).
+**Fotos in Immich:** Buch 1-3 gelöscht (02.12.2026), `fetch` geht für diese Bücher nicht mehr; die
+Vorschaubilder liegen lokal in `data/` (`mise run backup-data`). Fehlt etwas, fotografiert der
+Nutzer die Seite neu. Buch 4 ist noch in Immich - löschen nur auf Wunsch des Nutzers.
 
-**Buch 4 (Simple & Clever, 03.12.2026):** neues Layout - Sammelseiten mit nummerierten
-Kurzrezepten, Bildseite mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`),
-Randspalten „X lieben auch“ als Notiz. Von Hand: Bildanalysen P011/P015/P028/P044 (Original in
-`analysis-backup/`), in `recipes.csv` Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos
-(R047-R063), Randspalte R005-R008; Zeilen R034 und R102 direkt in `line_fixes.csv`. Bewusst nicht
-fotografiert: S. 42/43, 46/47, 58-75, 154/155, 167, 210/211. Falsches „Frisèes“ mit
-„Frisée“ zusammengeführt (03.12.2026). **Fotos von Buch 4 sind noch in Immich** (Löschen wie bei 1-3 erst
-auf Wunsch des Nutzers).
+**Handarbeit in Buch 4** (bei erneutem `group` beachten): Bildanalysen P011/P015/P028/P044 von
+Hand (Original in `analysis-backup/`); in `recipes.csv` Fotos R037-R040, R093/R094, Teller auf
+Doppelseiten-Fotos R047-R063, Randspalte R005-R008. Bewusst nicht fotografiert: S. 42/43, 46/47,
+58-75, 154/155, 167, 210/211.
 
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
-OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
+OpenAI-Guthaben, Besonderheiten des Layouts.
 
 **Offen (Code):**
 
 - **WICHTIG - Konzept der Prüf-/Review-Seiten überarbeiten** (Nutzerwunsch 03.12.2026, eigene
-  Sitzung, vor den nächsten Büchern): Die Seiten werden mit jedem Buch wichtiger. Heute sind es sieben
-  einzeln gewachsene Seiten mit je eigenem Stil, Skript, Download und Übernahme-Befehl
-  (`review.html`, `notizen.html`, `pruefung.html`, `beschreibungen.html`, `zutaten.html`,
-  `reparse-review.html`, `merge-review.html`). Am 03.12. wurden nur `review`, `notizen` und `pruefung`
-  auf das Muster „oben nur Entscheidungen mit vorausgewählter Empfehlung, wenige Beispiele, Rest
-  eingeklappt“ umgestellt, die übrigen sind noch unübersichtlich. Ziel: ein gemeinsames Konzept
-  (Bausteine für Status, Entscheidungskarte, Beispiel, Download/Übernahme), alle Seiten danach,
-  vorher mit dem Nutzer Zielbild und Varianten abstimmen.
-- Dubletten-Prüfung (seit 02.12.2026: Import legt immer die Buchfassung an, Prüfung nach Titel
-  und Lebensmitteln): im Probelauf von Buch 4 (03.12.2026) 2 Titel-Treffer, beide Fehlalarm
-  (kurzer Buchtitel ist Teil eines längeren Web-Titels), beim echten Import 0 Treffer.
+  Sitzung, vor den nächsten Büchern): sieben einzeln gewachsene Seiten mit je eigenem Stil,
+  Skript, Download und Übernahme-Befehl (`review.html`, `notizen.html`, `pruefung.html`,
+  `beschreibungen.html`, `zutaten.html`, `reparse-review.html`, `merge-review.html`). Nur
+  `review`, `notizen` und `pruefung` folgen schon dem Muster „oben nur Entscheidungen mit
+  vorausgewählter Empfehlung, wenige Beispiele, Rest eingeklappt“. Ziel: gemeinsame Bausteine
+  (Status, Entscheidungskarte, Beispiel, Download/Übernahme), alle Seiten danach; vorher mit dem
+  Nutzer Zielbild und Varianten abstimmen.
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
@@ -114,30 +110,26 @@ OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
 - Nach dem Fotografieren neu aufgenommene Seiten übernimmt `group` nicht in eine vorhandene
   `recipes.csv` (nur `recipes.suggested.csv`) - von Hand abgleichen.
 
-Wichtig: Rezeptzeilen nur über `line_fixes.csv` + `refresh` korrigieren, nie von Hand in Mealie
-und nicht per Rückbau + Neuimport; Notizen, Portionen, Foto, Buchdaten über `recipes.csv` bzw.
-`descriptions.csv` + `sync`. Nach neuer Einheit `refresh --neu-fragen`. Plural als Name bei
-Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
+**Später:**
 
-### Arbeitsweise mit dem Nutzer
+- Perspektivkorrektur schräg fotografierter Fotos (ein Versuch mit geraden Kanten scheiterte an
+  gewölbten Seiten).
+- Zuschnitt aus Originalen statt Vorschaubildern (bräuchte Immich-Recht `asset.download`).
+- Kantensuche im Zuschnitt beschleunigen (ca. 785.000 `median`-Aufrufe pro Foto).
+- Infokästen aus dem Buch kommen als Notiz ohne Überschrift (ggf. „Aus dem Buch“).
+- Dubletten auf der Prüfseite als „schon in Mealie“ anzeigen (bisher nur im `--dry-run`).
+- Stammdaten: 79 kaputte Lebensmittel stecken noch in nicht freigegebenen alten Zeilen; 33
+  englische/ungewöhnliche Einträge geblieben.
+
+## Arbeitsweise mit dem Nutzer
 
 - Destruktive Schritte in Mealie nur nach Freigabeliste und mit Backup (der Nutzer sichert die
   Mealie-Instanz selbst); vorher genau ansagen, was passiert, und sich daran halten.
 - Teilmengen eines Laufs heißen „Batch“, „Portionen“ nur für Rezept-Portionen.
 - Bei längeren Jobs die geschätzte Endzeit als Uhrzeit nennen.
-- Immer anzeigen, welche Ressource gerade aktiv ist (Nutzerwunsch): Statuszeile in Claude Code
-  (`scripts/statusline.py`: vorhandene Statuszeile + Segment aus `data/activity.json`; 🌐 OpenAI / 🌐 OpenAI über Mealie /
-  🏠 Mealie / 🏠 Immich / 🏠 lokal, dahinter OpenAI-Kosten des Tages) und in jeder Nachricht über laufende Jobs nennen.
+- Immer nennen, welche Ressource gerade arbeitet (🌐 OpenAI / 🌐 OpenAI über Mealie / 🏠 Mealie /
+  🏠 Immich / 🏠 lokal), auch in jeder Nachricht über laufende Jobs; die Statuszeile zeigt es
+  ebenfalls (`docs/architektur.md`, „Live-Anzeige“).
 - OpenAI-Guthaben kann nur der Nutzer sehen: vor großen Läufen nachfragen.
-
-### Offen / später
-
-- Perspektivkorrektur schräg fotografierter Fotos (R004 im Testlauf wirkt leicht oval); ein
-  Versuch mit geraden Kanten scheiterte an gewölbten Seiten.
-- Zuschnitt aus Originalen statt Vorschaubildern (bräuchte Immich-Recht `asset.download`).
-- Kantensuche im Zuschnitt beschleunigen (ca. 785.000 `median`-Aufrufe pro Foto); lohnt erst bei
-  vielen Büchern.
-- Infokästen aus dem Buch kommen als Notiz ohne Überschrift (ggf. „Aus dem Buch“).
-- Dubletten auf der Prüfseite als „schon in Mealie“ anzeigen (bisher nur im `--dry-run`).
-- Stammdaten: 79 kaputte Lebensmittel stecken noch in nicht freigegebenen alten Zeilen; 33
-  englische/ungewöhnliche Einträge geblieben.
+- Das Repo ist öffentlich: keine persönlichen Angaben, Namen privater Repos, lokalen Pfade oder
+  Details der Heim-Infrastruktur in Dateien oder Commit-Nachrichten.

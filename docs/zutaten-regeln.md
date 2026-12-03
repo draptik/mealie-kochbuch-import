@@ -1,7 +1,7 @@
 # Zutaten-Regeln
 
 Wie aus einer gedruckten Zutatenzeile Menge, Einheit, Lebensmittel und Hinweis in Mealie werden.
-Grundlage ist Mealies Parser (`openai`), danach repariert `importer.structured_ingredients`.
+Grundlage ist Mealies Parser (`openai`), danach repariert `ingredients.structured_ingredients`.
 Alle Regeln sind im echten Lauf bestätigt, die mit „Nutzer“ markierten sind Entscheidungen des
 Nutzers. Prüfung nach jedem Import: `audit` (siehe [ablauf.md](ablauf.md)).
 
@@ -95,13 +95,3 @@ Kugel, Kapsel, Korn usw.).
 Lebensmittels prüfen und falls nötig über `name_fixes.csv` + `fix-names` korrigieren. Beispiel:
 „300 g weißer Rettich“ zeigte „300 Gramm Weiße Rettiche“; abgewogene Ware bekommt auch im Plural
 die Einzahlform (`foods,Weißer Rettich,pluralName,Weißer Rettich`, Nutzer 02.12.2026).
-
-## Freigegebene neue Lebensmittel aus dem Testlauf
-
-Werden beim Import ohne erneute Freigabe angelegt (30): Ananasringe, Bandnudeln, Beeren,
-Cornichons, Erdbeermarmelade, Estragonessig, Himbeer-Baisers, Ingwermarmelade, Kalbsschnitzel,
-Kochschinken, Kokosnussflocken, Lachsfiletschnitte, Lollo bianco, Mini-Zwieback, Ouzo,
-Pflaumensaft, Rhabarber-Erdbeer-Marmelade, Rührkuchen, Salatblätter, Sandwichtoast, Wiener
-Boden, Zunge, Zwetschgen, eingelegte Pflaumen, getrocknete Tomaten, luftgetrockneter Schinken,
-rote Langpaprika, süßer Senf, süßes Popcorn, süßes Zopfbrot; Einheiten Blätter, Stück,
-Schälchen.

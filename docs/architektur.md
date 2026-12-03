@@ -86,7 +86,7 @@ flowchart TD
     G --> H{{"Nutzer: Lebensmittel behalten/zuordnen,<br/>Zeilen korrigieren"}}
     H --> I["review-foods --apply<br/>Tabellen schreiben + refresh<br/>🌐 OpenAI über Mealie: Text (nur neue Zeilen)"]
     I --> F
-    F -->|keine offenen Funde| J{{"Nutzer prüft in Mealie,<br/>entfernt ungeprüft"}}
+    F -->|keine offenen Funde| J{{"Nutzer: Stichprobe in Mealie,<br/>dann freigeben"}}
     E -. "jederzeit" .-> R["rollback<br/>exakt zurück"]
 
     classDef ext fill:#fde2c8,stroke:#c2410c,stroke-width:2px,stroke-dasharray:5 3,color:#7c2d12
@@ -100,9 +100,11 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | Befehl | Immich 🏠 | OpenAI direkt 🌐 | Mealie 🏠 (und darüber OpenAI 🌐) | schreibt lokal 🏠 | Kosten |
 | --- | --- | --- | --- | --- | --- |
 | `albums`, `fetch` | Album lesen, Vorschaubilder laden | – | – | `previews/`, `assets.json` | – |
+| `run` | wie `fetch` | wie `analyze` und `group` | – | wie die drei Einzelbefehle | wie `analyze` + `group` |
 | `analyze` | – | 🌐 **Bild** (detail high): Seite einordnen | – | `analysis/*.json` | ca. 0,06 Cent/Foto |
 | `group` | – | 🌐 **Bild**: Foto zu Rezept (detail low), Post-it-Notizen lesen (high) | – | `pages.json`, `groups.json`, `matches.json`, `crops/`, `review.html`, `notizen.html`, `recipes.suggested.csv`, `answers/` | wenige Cent/Buch |
 | `import` | – | 🌐 **Text**: Singular/Plural neuer Lebensmittel | Rezept aus Textseiten-Bildern (🌐 **Mealie → OpenAI Bild**), Zutaten-Parser (🌐 **Mealie → OpenAI Text**), Zuschnitt hochladen, Tags, Notizen, Lebensmittel/Einheiten anlegen | `imported.json`, `baseline.json`, `parser-cache.json`, `noun-forms.json` | ca. 1 Cent/Rezept |
+| `review-freigabe` | – | – | – | `recipes.csv` (Klick-Entscheidungen aus `review.html`) | – |
 | `audit` | – | – | nur lesen | `audit.json`, `zutaten.html` | – |
 | `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
 | `review-foods --apply` | – | ggf. 🌐 **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
@@ -184,8 +186,7 @@ an OpenAI, keine Originale. Der Zuschnitt
 - **Spricht selbst nicht** mit Immich, Mealie oder OpenAI; das tut nur das Tool. Ausnahme:
   kleine Hilfsskripte (z. B. `probe.py`: Parser fragen ohne anzulegen; `show.py`: Zutaten eines
   Rezepts lesen), die das Tool als Bibliothek benutzen und im Scratchpad liegen, nicht im Repo.
-  Ändernde Hilfsskripte (Phase 3: R172/R185 von Hand gesetzt) sind ersetzt durch
-  `line_fixes.csv` und `refresh` - Änderungen in Mealie nur noch über das Tool.
+  Rezepte ändert nur das Tool (`line_fixes.csv` + `refresh`, `recipes.csv` + `sync`).
 - **Was Claude sieht, geht an Anthropic (🌐 extern):** Protokolle, Code, Auszüge aus Prüfseiten und
   gelegentlich ein Vorschaubild (z. B. Seite von R172, um einen Druckfehler zu prüfen). `.env`
   liest Claude nie.

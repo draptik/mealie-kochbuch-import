@@ -1,6 +1,6 @@
 # Strategie: Kochbücher aus Fotos nach Mealie importieren
 
-Stand: 28.11.2026. Ziel: ganze, bereits abfotografierte Kochbücher mit möglichst wenig
+Ziel: ganze, bereits abfotografierte Kochbücher mit möglichst wenig
 Handarbeit als Rezepte in Mealie haben - inklusive Rezeptbild. Erst ein Buch (ca. 400 Seiten),
 danach weitere.
 
@@ -58,11 +58,11 @@ fotografierte Seiten**.
 
 ## Import nach Mealie
 
-- Tags pro Rezept: `Buch: <Titel>` und `ungeprüft`. Seitenzahl in die Notizen.
-- Nach der Durchsicht in Mealie den Tag `ungeprüft` entfernen.
+- Tags pro Rezept: `Buch: <Titel>` und `ungeprüft`, Seitenzahl in der Notiz „Quelle“.
+- Nach der Stichprobe nimmt `freigeben` den Tag `ungeprüft` von allen Rezepten des Buchs.
 - Rezeptbild: Mealie kann Bilder nur im Import-Dialog zuschneiden, nicht nachträglich. Das
-  Skript schneidet deshalb vor dem Upload lokal zu (bei festem Layout reicht oft ein fester
-  Ausschnitt pro Buch). GPS-Metadaten gehen nicht mit (es werden nur Immich-Vorschaubilder
+  Tool schneidet deshalb vor dem Upload lokal zu (Fotokante plus Gerichtsrahmen des Bildmodells,
+  `crop.py`). GPS-Metadaten gehen nicht mit (es werden nur Immich-Vorschaubilder
   verwendet).
 
 ## Das Mealie-Kochbuch-Feature
@@ -80,15 +80,9 @@ Verwendung hier:
 
 ## Kosten
 
-| Schritt | Kosten (gpt-6-luna) |
-|---|---|
-| Analyse | ca. 0,1-0,2 Cent pro Foto |
-| Foto-Zuordnung | deutlich weniger, nur Bildseiten, niedrige Detailstufe |
-| Import nach Mealie | ca. 1 Cent pro Rezept |
-
-Ein Buch mit 150 Rezepten: grob 1,50-2 $. Zwischenergebnisse werden gespeichert,
-Wiederholungen kosten nichts. Guthaben erst nach dem Pilotbuch aufstocken (Auto-Recharge ist
-aus, das Guthaben ist das harte Limit).
+Grob 1,50-2 $ für ein Buch mit 150 Rezepten; Einzelheiten in [ablauf.md](ablauf.md), Abschnitt
+Kosten. Zwischenergebnisse werden gespeichert, Wiederholungen kosten nichts. Das Guthaben ist
+prepaid ohne Auto-Recharge - das harte Limit.
 
 ## Für künftige Bücher
 
@@ -209,8 +203,8 @@ Ablauf (Befehle als Checkliste: `docs/ablauf.md`, „Kurzablauf für ein neues B
    Zerlegungsfehler werden mit Test behoben, `refresh --dry-run` zeigt die Wirkung vorher.
 4. **Automatischer Import** aller Batches nacheinander (`--batch-size 25`). Neue Lebensmittel
    werden gesammelt und **einmal am Ende** auf `pruefung.html` freigegeben; `--apply` zerlegt
-   betroffene Rezepte neu (`refresh`). Haltepunkt: Hat ein Batch mehr als 3 Rezepte mit Funden
-   (`--halt`), hält der Lauf an.
+   betroffene Rezepte neu (`refresh`). Haltepunkt: Hat ein Batch zu viele Rezepte mit Funden
+   (`--halt`, Standard ein Viertel des Batches), hält der Lauf an.
 5. Stichprobe durch den Nutzer, danach nimmt `freigeben` `ungeprüft` und `Batch N` von allen
    Rezepten.
 
@@ -219,7 +213,7 @@ Werkzeuge (Stand 29.11.2026; Bedienung in `docs/ablauf.md` und `docs/stammdaten.
 - Erledigt: `refresh` (Zutaten an Ort und Stelle neu zerlegen, `--dry-run` legt nichts an),
   `review-foods --apply` ruft es für die betroffenen Rezepte auf; Zeilenkorrekturen
   `data/<buch>/line_fixes.csv`; Parser-Zwischenspeicher `data/parser-cache.json` (für alle
-  Bücher); `import --batch-size 25 --halt 3`; Einheiten-Prüfliste `check-units` (`units.csv`).
+  Bücher); `import --batch-size 25 --halt`; Einheiten-Prüfliste `check-units` (`units.csv`).
 - Probelauf: Ein echter Probelauf ohne Anlegen geht nicht, weil Mealies KI-Import aus Fotos das
   Rezept immer anlegt. Stattdessen werden die 10-20 Beispielrezepte normal importiert (Tag
   `ungeprüft`, jederzeit zurückbaubar), Freigaberunden laufen danach nur noch über `refresh`.
@@ -257,6 +251,7 @@ Verlauf der Bücher (Details je Buch: `CLAUDE.md`, Abschnitt Stand):
 - **Dubletten Buch 1** (02.12.2026): 10 Rezepte gab es schon als Web-Fassung (Effilee). Der
   Import hatte 7 nur ergänzt und 3 übersehen; der Nutzer will die Buchfassung, `dublette`
   ersetzt die Web-Fassung (übernimmt Bewertung, Tags, Link, Bild).
+- **Buch 4, Simple & Clever Cooking** (03.12.2026): 116 Rezepte an einem Abend, neues Layout.
 
 Lehren aus Buch 2 und 3 und den Dubletten (Regeln stehen in `docs/ablauf.md` und
 `docs/zutaten-regeln.md`):
@@ -274,9 +269,8 @@ Lehren aus Buch 2 und 3 und den Dubletten (Regeln stehen in `docs/ablauf.md` und
   Web-Fassung 4 Portionen und schlechter zerlegte Zutaten hat.
 - **„Plural zweifelhaft“ heißt Pluralform prüfen**, nicht „so lassen“ (Weißer Rettich).
 
-Buch 4 „Simple & Clever Cooking“ (03.12.2026, 116 Rezepte, ein Abend): neues Layout mit
-Sammelseiten (nummerierte Kurzrezepte ohne eigene Zutatenliste), nummerierten Tellern auf
-Bildseiten und Randspalten. Lehren:
+Lehren aus Buch 4 - neues Layout mit Sammelseiten (nummerierte Kurzrezepte ohne eigene
+Zutatenliste), nummerierten Tellern auf Bildseiten und Randspalten:
 
 - **Nummern und Teller:** Bildmodell liest Rezeptnummern und Teller (`recipe_numbers`, `dishes`),
   Zuordnung erst über die Bildbeschreibung, dann das Modell; Notizen mit Nummer („③ auch lecker“)
@@ -288,14 +282,11 @@ Bildseiten und Randspalten. Lehren:
   (`review-foods --apply empfehlungen`). Konzept aller Seiten noch überarbeiten (TODO CLAUDE.md).
 - **Gebeugte Formen** („schwarzem Pfeffer“, „saurer Sahne“, „Spritzern“) machten viele neue
   Lebensmittel und verwirrten Mealies Parser; „wenige/ein paar Tropfen X“ ergab gar kein
-  Lebensmittel (Ersatzzeile „X (…; wenige Tropfen)“). Kandidat für eine Regel im Code.
+  Lebensmittel. Inzwischen Regeln im Code (`uninflected`, `for_parser`).
 - **„Pkg.“ las Mealie als Kilogramm** - jetzt gilt die Buch-Schreibweise hinter der Menge.
 - **Dubletten-Prüfung** am neuen Buch: 2 Fehlalarme im Probelauf (kurzer Titel in langem
   Web-Titel), beim Import 0.
 
 ## Offene Punkte
 
-- Umfang: Anzahl Bücher und Fotos (bestimmt das Budget).
-- Mehrere Rezepte auf einer Seite: Beim Import muss dem Modell gesagt werden, welches Rezept
-  gemeint ist (Titel als Hinweis mitgeben).
-- Ob ein festes Zuschnitt-Rechteck pro Buch reicht oder das Modell den Bildausschnitt liefern soll.
+Stehen in `CLAUDE.md`, Abschnitt Stand.

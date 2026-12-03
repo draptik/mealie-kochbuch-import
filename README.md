@@ -24,13 +24,13 @@ Prüfseite, auf der nur die unsicheren Fälle von Hand geklärt werden.
 ## Ein Buch importieren (Kurzfassung)
 
 ```sh
-mise run kochbuch -- fetch   "Kochbuch: Pilot"     # Vorschaubilder laden
-mise run kochbuch -- analyze "Kochbuch: Pilot"     # Seiten mit dem Bildmodell lesen (ca. 0,25 $ / 400 Fotos)
-mise run kochbuch -- group   "Kochbuch: Pilot"     # Rezepte + Fotos zuordnen, Prüfseite review.html
+mise run kochbuch -- run    "Kochbuch: Pilot"     # Vorschaubilder laden, Seiten lesen, Rezepte + Fotos zuordnen
 # review.html und notizen.html prüfen, unscharfe Seiten neu fotografieren, Korrekturen in recipes.csv
-mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --dry-run
-mise run kochbuch -- import  "Kochbuch: Pilot" --portionen 2 --limit 25 --batch 1   # dann --limit 50 --batch 2 …
-# nach jedem Batch: zutaten.html und die neuen Lebensmittel ansehen
+mise run kochbuch -- import "Kochbuch: Pilot" --portionen 2 --dry-run
+mise run kochbuch -- import "Kochbuch: Pilot" --portionen 2 --only R003,R017 --batch 0   # Beispielrezepte
+mise run kochbuch -- review-foods "Kochbuch: Pilot"                       # Funde + neue Lebensmittel freigeben
+mise run kochbuch -- import "Kochbuch: Pilot" --portionen 2 --batch-size 25 --batch 1    # Rest in Batches
+mise run kochbuch -- freigeben "Kochbuch: Pilot"                          # nach der Stichprobe
 mise run kochbuch -- rollback "Kochbuch: Pilot" --dry-run                 # falls nötig: alles zurück
 ```
 
