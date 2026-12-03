@@ -168,7 +168,9 @@ Was schon importiert ist, steht in `data/<album>/imported.json`.
 **Batches und lange Läufe:** Große Bücher in Batches von ca. 25 Rezepten importieren. Mit
 `--batch-size 25` laufen alle übrigen Rezepte in Batches nacheinander (Schlagwort `Batch N` ab
 `--batch`, Standard 1); nach jedem Batch prüft der Import dessen Zutaten und hält an, wenn mehr
-als `--halt` Rezepte (Standard 3) Funde haben. Neue Lebensmittel danach einmal gesammelt mit
+als `--halt` Rezepte Funde haben (Standard: ein Viertel des Batches, mindestens 3; nach dem
+letzten Batch nie - Funde kläre ich ohnehin mit `review-foods`, Anhalten nur bei systematischen
+Fehlern). Neue Lebensmittel danach einmal gesammelt mit
 `review-foods` freigeben. Lange
 Läufe brechen nicht ab, wenn das Claude-Kontingent während des Laufs voll wird: Der Import ist
 ein eigener Prozess und spricht nur mit Mealie und OpenAI, Claude antwortet dann nur nicht, bis
