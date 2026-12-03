@@ -76,12 +76,15 @@ def run(mealie: Mealie, log_file: Path, dry_run: bool, merges: list[dict] | None
     return out
 
 
-def verify(mealie: Mealie, log_file: Path) -> list[str]:
-    """Nach dem Zusammenführen: Quelle weg, jede notierte Zeile zeigt jetzt aufs Ziel."""
+def verify(mealie: Mealie, log_file: Path, since: str = "") -> list[str]:
+    """Nach dem Zusammenführen: Quelle weg, jede notierte Zeile zeigt jetzt aufs Ziel. Mit since nur
+    die Einträge ab diesem Zeitpunkt - ältere Zeilen hat refresh/reparse seither oft neu zerlegt."""
     if not log_file.exists():
         return []
     refs, problems = usages(mealie), []
     for entry in json.loads(log_file.read_text())["merges"]:
+        if entry.get("at", "") < since:
+            continue
         if mealie.organizer_by_id(entry["kind"], entry["from"]["id"]) is not None:
             problems.append(f"'{entry['from']['name']}' existiert noch")
         at_target = {(r["recipe"], r["index"]) for r in refs.get(entry["to"]["id"], [])}

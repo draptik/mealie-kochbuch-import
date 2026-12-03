@@ -1,6 +1,7 @@
 """Offline-Test fürs Zusammenführen: notieren, umhängen, prüfen (Fake-Mealie)."""
 
 import copy
+import json
 
 from kochbuch_import import merge
 
@@ -44,6 +45,20 @@ def test_merge_logs_lines_and_verifies(tmp_path):
     assert "Ziel fehlt" in out[1]  # Teelöffel gibt es im Fake nicht: tl bleibt
     assert [u["name"] for u in mealie.units] == ["Esslöffel", "tl"]
     assert merge.verify(mealie, log) == []
+    data = json.loads(log.read_text())  # alter Eintrag, dessen Quelle es noch gibt (später neu zerlegt)
+    data["merges"].insert(
+        0,
+        {
+            "at": "2026-11-28T18:45:26",
+            "kind": "units",
+            "from": {"id": "u3", "name": "tl"},
+            "to": {"id": "u2", "name": "Esslöffel"},
+            "lines": [],
+        },
+    )
+    log.write_text(json.dumps(data))
+    assert merge.verify(mealie, log) == ["'tl' existiert noch"]
+    assert merge.verify(mealie, log, since="2026-12-01") == []  # nur der aktuelle Lauf zählt
     assert merge.run(mealie, log, dry_run=False, merges=PLAN[:1]) == []  # schon erledigt
     assert merge.load_merges()  # Datei im Repo lesbar
 
