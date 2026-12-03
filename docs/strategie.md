@@ -274,6 +274,25 @@ Lehren aus Buch 2 und 3 und den Dubletten (Regeln stehen in `docs/ablauf.md` und
   Web-Fassung 4 Portionen und schlechter zerlegte Zutaten hat.
 - **„Plural zweifelhaft“ heißt Pluralform prüfen**, nicht „so lassen“ (Weißer Rettich).
 
+Buch 4 „Simple & Clever Cooking“ (03.12.2026, 116 Rezepte, ein Abend): neues Layout mit
+Sammelseiten (nummerierte Kurzrezepte ohne eigene Zutatenliste), nummerierten Tellern auf
+Bildseiten und Randspalten. Lehren:
+
+- **Nummern und Teller:** Bildmodell liest Rezeptnummern und Teller (`recipe_numbers`, `dishes`),
+  Zuordnung erst über die Bildbeschreibung, dann das Modell; Notizen mit Nummer („③ auch lecker“)
+  gehören nur zu diesem Rezept.
+- **Gedruckte Zierschrift ist keine Notiz** („Kiss the Cook“, „ALL IN“) - beim Notizen-Prüfen
+  am Foto aussortieren.
+- **Prüfseiten nur bei echten Entscheidungen:** Die alten Seiten waren zu unübersichtlich;
+  jetzt oben nur offene Fragen mit vorausgewählter Empfehlung, und ohne offene Frage keine Seite
+  (`review-foods --apply empfehlungen`). Konzept aller Seiten noch überarbeiten (TODO CLAUDE.md).
+- **Gebeugte Formen** („schwarzem Pfeffer“, „saurer Sahne“, „Spritzern“) machten viele neue
+  Lebensmittel und verwirrten Mealies Parser; „wenige/ein paar Tropfen X“ ergab gar kein
+  Lebensmittel (Ersatzzeile „X (…; wenige Tropfen)“). Kandidat für eine Regel im Code.
+- **„Pkg.“ las Mealie als Kilogramm** - jetzt gilt die Buch-Schreibweise hinter der Menge.
+- **Dubletten-Prüfung** am neuen Buch: 2 Fehlalarme im Probelauf (kurzer Titel in langem
+  Web-Titel), beim Import 0.
+
 ## Offene Punkte
 
 - Umfang: Anzahl Bücher und Fotos (bestimmt das Budget).

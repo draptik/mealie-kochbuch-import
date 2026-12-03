@@ -17,7 +17,12 @@ Vom Nutzer brauchst du (fehlt etwas, in einem ganzen Satz nachfragen):
 1. Albumname in Immich (genau so, wie er in Immich steht),
 2. Standard-Portionen des Buchs (`--portionen N`; gedruckte Angaben haben Vorrang),
 3. OK fürs OpenAI-Guthaben - nur der Nutzer sieht es. Kosten vorher schätzen
-   (`docs/ablauf.md`, Abschnitt Kosten).
+   (`docs/ablauf.md`, Abschnitt Kosten),
+4. ob etwas anders ist als bei den bisherigen Büchern (Nutzerwunsch 03.12.2026) - konkret
+   nachfragen: Layout (Sammelseiten mit Nummern, Bildseiten mit mehreren Tellern, Randspalten,
+   zwei Rezepte pro Seite, Rezepte über mehrere Seiten), bewusst nicht fotografierte Seiten,
+   abweichende Portionen, Notizen/Post-its, gedruckte Zierschrift. Bei Buch 4 kam das erst nach
+   dem ersten Lauf heraus und kostete Nacharbeit.
 
 Fortsetzung eines Buchs: Stand aus `data/<ordner>/` ablesen (`recipes.csv`, `imported.json`,
 `audit.json`) statt raten, dann beim nächsten offenen Schritt weitermachen.

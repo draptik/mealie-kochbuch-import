@@ -63,7 +63,7 @@ Wenn nichts passt: fragen statt raten.
 ## Stand (2026-12-02) - hier weitermachen
 
 Phasen 1-3 erledigt, **Phase 4 (weitere Bücher)** läuft; Verlauf und Lehren: `docs/strategie.md`,
-Phase 4. Alle drei Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
+Phase 4. Alle vier Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
 Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibung.
 
 | Buch (Album) | Ordner `data/…` | Portionen | Rezepte, `skip` | bewusst gelassen |
@@ -71,6 +71,7 @@ Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibu
 | Kochbuch Schneller Teller | `kochbuch-schneller-teller` | 2 | 190, R126; 10 Web-Dubletten durch Buchfassung ersetzt (`dublette`) | „oder“-Essige R152/R165, „kleine“ beim Staudensellerie |
 | Kochbuch Japanische Küche | `kochbuch-japanische-kueche` | 2 (R004/R026/R045: 4 laut Notiz) | 60, R001 R002 R031 R052 | „Salat – Mischung“, „oder“-Essige R014/R022/R025/R049 |
 | Kochbuch Meine Grüne Japanische Küche | `kochbuch-meine-gruene-japanische-kueche` | 2 (gedruckte Angabe hat Vorrang) | 80 + Shabu Shabu/Sukiyaki an Buch 2 ergänzt, R005 R022 R042 | R020 „1 Teelöffelspitze“, R056 Druckfehler „Shitake“ |
+| Kochbuch Simple & Clever Cooking | `kochbuch-simple-clever-cooking` | 2 (gedruckt 4/6 hat Vorrang; R094/R098: 2, R100 Pizza: 4) | 116, R099 (Pizza als ein Rezept R100) | „Text verloren“ R089/R111/R117, Fehlalarm „Plural zweifelhaft“ R013/R014 |
 
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
@@ -79,24 +80,14 @@ Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `description
 geht für diese Bücher nicht mehr; lokal bleiben die Vorschaubilder in `data/` (restic-Sicherung,
 `mise run backup-data`). Fehlt etwas, fotografiert der Nutzer die Seite neu (Bücher vorhanden).
 
-**Buch 4 in Arbeit:** „Kochbuch Simple & Clever Cooking“ (`kochbuch-simple-clever-cooking`, 2 Portionen,
-Autor Stevan Paul). Schritte 1-2 erledigt (03.12.2026: review.html mit Empfehlungen freigegeben,
-Notizen geprüft - gedruckte Zierschrift wie „Kiss the Cook“, „ALL IN“ ist keine Notiz), Schritt 3
-(`check-units`) ohne Befund, Schritt 4 (Probelauf) erledigt: 116 Rezepte, 16 mit gedruckter
-Portionsangabe; 2 „mögliche Dubletten“ sind Fehlalarm (R020 Wok-Spargel ≠ Beef-Wok, R059
-Kräuterseitlinge ≠ Web-Fassung mit Paste) - nicht ersetzen. `pruefung.html` nach neuem Muster
-umgebaut (03.12.2026). Schritte 5-8 erledigt: Batch 0 (16 Rezepte: R006 R020 R037 R039 R050
-R058 R059 R075 R082 R091 R094 R100 R107 R112 R115 R116), Freigabe übernommen, 0 Funde; „Pkg.“ als
-Kilogramm im Code behoben. Schritte 9-11 erledigt: Batch 1-4 (R001-R117) importiert, Funde und
-neue Lebensmittel mit Empfehlungen übernommen (R102 „Belag“ und R034 direkt in `line_fixes.csv`,
-„Spritzer“ wieder aus `approved_foods.csv`). Bewusst gelassen: „Text verloren“ bei R089 (Jalapeños),
-R111 (Gewürzliste im Text), R117; R013/R014 „Plural zweifelhaft“ ist Fehlalarm. „Frisée“ neu,
-vorhandenes „Frisèes“ später zusammenführen. Weiter: Schritt 12 (Stichprobe des Nutzers, `freigeben`). Bildanalysen P011/P015/P028/P044 von Hand korrigiert (Original in
-`analysis-backup/`). Neues Layout: Sammelseiten mit nummerierten Kurzrezepten, Bildseite
-mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`), Randspalten als Notiz. Von Hand
-in `recipes.csv`: Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos (R047-R063), Pizza als
-ein Rezept R100 (R099 skip), Randspalte Kartoffeln R005-R008, Seiten R044-R049 und R058-R060.
-Bewusst nicht fotografiert (keine Rezepte zum Import): S. 42/43, 46/47, 58-75, 154/155, 167, 210/211.
+**Buch 4 (Simple & Clever, 03.12.2026):** neues Layout - Sammelseiten mit nummerierten
+Kurzrezepten, Bildseite mit nummerierten Tellern (Spalten `number`/`dish` in `recipes.csv`),
+Randspalten „X lieben auch“ als Notiz. Von Hand: Bildanalysen P011/P015/P028/P044 (Original in
+`analysis-backup/`), in `recipes.csv` Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos
+(R047-R063), Randspalte R005-R008; Zeilen R034 und R102 direkt in `line_fixes.csv`. Bewusst nicht
+fotografiert: S. 42/43, 46/47, 58-75, 154/155, 167, 210/211. „Frisée“ neu, vorhandenes falsches
+„Frisèes“ später zusammenführen. **Fotos von Buch 4 sind noch in Immich** (Löschen wie bei 1-3 erst
+auf Wunsch des Nutzers).
 
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
@@ -115,7 +106,9 @@ OpenAI-Guthaben. Wer mit wem spricht (intern/extern): `docs/architektur.md`.
   vorher mit dem Nutzer Zielbild und Varianten abstimmen.
 - Dubletten-Prüfung (seit 02.12.2026: Import legt immer die Buchfassung an, Prüfung nach Titel
   und Lebensmitteln): im Probelauf von Buch 4 (03.12.2026) 2 Titel-Treffer, beide Fehlalarm
-  (kurzer Buchtitel ist Teil eines längeren Web-Titels) - nach dem echten Import erneut ansehen.
+  (kurzer Buchtitel ist Teil eines längeren Web-Titels), beim echten Import 0 Treffer.
+- Gebeugte Formen („schwarzem Pfeffer“, „saurer Sahne“) als Regel im Code erkennen statt je
+  Buch über `food_aliases.csv` (Buch 4: ~20 solche Fälle).
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
