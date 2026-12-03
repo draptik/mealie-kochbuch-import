@@ -85,8 +85,8 @@ Kurzrezepten, Bildseite mit nummerierten Tellern (Spalten `number`/`dish` in `re
 Randspalten „X lieben auch“ als Notiz. Von Hand: Bildanalysen P011/P015/P028/P044 (Original in
 `analysis-backup/`), in `recipes.csv` Fotos R037-R040, R093/R094, Teller auf Doppelseiten-Fotos
 (R047-R063), Randspalte R005-R008; Zeilen R034 und R102 direkt in `line_fixes.csv`. Bewusst nicht
-fotografiert: S. 42/43, 46/47, 58-75, 154/155, 167, 210/211. „Frisée“ neu, vorhandenes falsches
-„Frisèes“ später zusammenführen. **Fotos von Buch 4 sind noch in Immich** (Löschen wie bei 1-3 erst
+fotografiert: S. 42/43, 46/47, 58-75, 154/155, 167, 210/211. Falsches „Frisèes“ mit
+„Frisée“ zusammengeführt (03.12.2026). **Fotos von Buch 4 sind noch in Immich** (Löschen wie bei 1-3 erst
 auf Wunsch des Nutzers).
 
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
