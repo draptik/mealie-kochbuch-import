@@ -25,6 +25,7 @@ from .importer import (
     fingerprint,
     load_state,
     save_state,
+    shorten,
 )
 
 SOURCE_TITLE = "Quelle"
@@ -79,12 +80,7 @@ def _description_change(recipe: dict, plan: Plan) -> str | None:
 
 def _description_lines(recipe: dict, new: str) -> list[str]:
     old = (recipe.get("description") or "").strip()
-    return [f"  Beschreibung: {_cut(old) or '(leer)'} -> {_cut(new) or '(leer)'}"]
-
-
-def _cut(text: str, width: int = 70) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= width else text[: width - 1] + "…"
+    return [f"  Beschreibung: {shorten(old, 70) or '(leer)'} -> {shorten(new, 70) or '(leer)'}"]
 
 
 def _tag_lines(add: list[str], remove: list[str]) -> list[str]:

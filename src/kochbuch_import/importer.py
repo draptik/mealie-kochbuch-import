@@ -93,10 +93,10 @@ def parse_notes(value: str) -> list[dict]:
         if not sep:
             title, text = "Notiz", part
         texts.setdefault(title, []).append(text.strip())
-    return [{"title": title, "text": _note_text(items)} for title, items in texts.items()]
+    return [{"title": title, "text": _bulleted(items)} for title, items in texts.items()]
 
 
-def _note_text(items: list[str]) -> str:
+def _bulleted(items: list[str]) -> str:
     """Ein Eintrag bleibt wie er ist; mehrere werden Aufzählungspunkte (Folgezeilen eingerückt)."""
     if len(items) == 1:
         return items[0]
@@ -1370,7 +1370,7 @@ def _differences(book: dict, web: dict, log: list[str]) -> None:
     log.append(f"  Zutaten nur online, entfallen ({len(lost)}): {' | '.join(lost) or '-'}")
     log.append(f"  Portionen Buch/online: {book.get('recipeServings') or '-'}/{web.get('recipeServings') or '-'}")
     if " ".join((book.get("description") or "").split()) != " ".join((web.get("description") or "").split()):
-        log.append(f"  Beschreibung online, entfällt: {_cut(web.get('description') or '-')}")
+        log.append(f"  Beschreibung online, entfällt: {shorten(web.get('description') or '-')}")
 
 
 def replace_web_copy(
@@ -1418,7 +1418,7 @@ def replace_web_copy(
     log.append(f"  übernimmt Quell-Link: {org_url or '-'}")
     log.append(f"  übernimmt Nährwerte: {'ja' if nutrition else '-'}")
     log.append(
-        f"  übernimmt Notizen: {'; '.join((n.get('title') or '-') + ': ' + _cut(n.get('text') or '', 60) for n in notes) or '-'}"
+        f"  übernimmt Notizen: {'; '.join((n.get('title') or '-') + ': ' + shorten(n.get('text') or '', 60) for n in notes) or '-'}"
     )
     fav = (rating or {}).get("isFavorite")
     stars = (rating or {}).get("rating")
@@ -1502,9 +1502,10 @@ def unmerge(mealie: Mealie, state_file: Path, recipe_id: str, dry_run: bool = Fa
     return log
 
 
-def _cut(text: str, size: int = 160) -> str:
+def shorten(text: str, width: int = 160) -> str:
+    """Einzeilig und höchstens width Zeichen, für Protokollzeilen ("…" am Ende, wenn gekürzt)."""
     text = " ".join(text.split())
-    return text if len(text) <= size else text[: size - 1] + "…"
+    return text if len(text) <= width else text[: width - 1] + "…"
 
 
 def _refresh_stale_fingerprints(mealie: Mealie, state: dict, state_file: Path) -> list[str]:

@@ -354,7 +354,7 @@ def test_review_shows_corrections_from_csv(tmp_path):
     assert "<td>ausgelassen</td>" in page
     cake_recipe = next(r for r in result.recipes if r.title == "Zitronenkuchen")
     assert (cake_recipe.status, cake_recipe.verdict) == ("skip", "umstritten")
-    assert review._note_text(cake_recipe.notes[0]) == "Zutaten (P): halbe Zuckermenge"
+    assert review._note_line(cake_recipe.notes[0]) == "Zutaten (P): halbe Zuckermenge"
     salad_recipe = next(r for r in result.recipes if r.title == "Salat")
     assert (salad_recipe.photo_page, salad_recipe.photo_method, salad_recipe.servings) == ("P011", "manual", 3)
 

@@ -39,6 +39,10 @@ REVIEW_PAGE = "pruefung.html"  # Zutaten mit Funden + neue Lebensmittel, eine Fr
 PARSER_CACHE = "parser-cache.json"  # Antworten von Mealies Parser pro Zeile, für alle Bücher
 
 
+def _mealie(settings: Settings) -> Mealie:
+    return Mealie(settings.mealie_url, settings.mealie_api_key)
+
+
 def _album_dir(settings: Settings, album: str) -> Path:
     path = settings.data_dir / slugify(album)
     path.mkdir(parents=True, exist_ok=True)
@@ -272,7 +276,7 @@ def cmd_import(settings: Settings, args) -> None:
             plan.tags.append(f"Batch {args.batch}")
     if args.dry_run:
         # Dubletten-Prüfung nur lesend; ohne Mealie-Zugang wird sie übersprungen
-        mealie = Mealie(settings.mealie_url, settings.mealie_api_key) if settings.mealie_api_key else None
+        mealie = _mealie(settings) if settings.mealie_api_key else None
         state = importer.load_state(folder / "imported.json")
         recipes = mealie.all_recipes() if mealie else []
         book_slugs = _book_slugs(settings)
@@ -295,7 +299,7 @@ def cmd_import(settings: Settings, args) -> None:
                 print(f"  Notiz {note['title']}: {note['text']}")
         print(f"{len(plans)} Rezepte (Probelauf, nichts angelegt)")
         return
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     # neue Lebensmittel mit Singular/Plural ("Minzeblatt"/"Minzeblätter"), gemerkt für alle Bücher
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
@@ -348,7 +352,7 @@ def _report_duplicates(settings: Settings, mealie: Mealie, album: str, folder: P
 
 
 def cmd_web_source(settings: Settings, args) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     log = sources.tag_web_recipes(mealie, settings.data_dir / "quelle-web-backup.json", args.dry_run)
     tagged = sum(1 for line in log if not line.startswith("  "))
     print("\n".join(log))
@@ -360,7 +364,7 @@ def cmd_duplicates(settings: Settings, args) -> None:
     if not (folder / "imported.json").exists():
         raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
-    _report_duplicates(settings, Mealie(settings.mealie_url, settings.mealie_api_key), args.album, folder, only)
+    _report_duplicates(settings, _mealie(settings), args.album, folder, only)
 
 
 def halt_limit(halt: int | None, size: int) -> int:
@@ -400,7 +404,7 @@ def _audit(settings: Settings, mealie: Mealie, folder: Path, only: set[str] | No
 def cmd_audit(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
-    _audit(settings, Mealie(settings.mealie_url, settings.mealie_api_key), folder, only)
+    _audit(settings, _mealie(settings), folder, only)
 
 
 def cmd_rollback(settings: Settings, args) -> None:
@@ -409,7 +413,7 @@ def cmd_rollback(settings: Settings, args) -> None:
     if not state_file.exists():
         raise SystemExit(f"{state_file} fehlt - aus diesem Album wurde nichts importiert")
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     for line in importer.rollback(mealie, state_file, only, args.force, args.dry_run):
         print(line)
     if args.dry_run:
@@ -419,7 +423,7 @@ def cmd_rollback(settings: Settings, args) -> None:
 def _refresh(
     settings: Settings, folder: Path, only: set[str] | None, dry_run: bool, fresh: bool = False, force: bool = False
 ) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE, fresh)
     state_file = folder / "imported.json"
@@ -463,7 +467,7 @@ def cmd_merge_duplicate(settings: Settings, args) -> None:
     state_file = folder / "imported.json"
     state = importer.load_state(state_file)
     rid = args.rezept.upper()
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     if rid in state["recipes"]:
         print("\n".join(importer.replace_web_copy(mealie, state_file, rid, args.ziel, args.dry_run)))
     elif state["merged"].get(rid, {}).get("slug") == args.ziel:
@@ -496,7 +500,7 @@ def cmd_mark_checked(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "imported.json").exists():
         raise SystemExit(f"{folder / 'imported.json'} fehlt - aus diesem Album wurde nichts importiert")
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     log = importer.mark_checked(mealie, folder / "imported.json", args.dry_run)
     print("\n".join(log) or "nichts zu tun - kein Rezept hat noch 'ungeprüft' oder 'Batch N'")
     count = sum(1 for line in log if "entfernt: " in line)
@@ -511,7 +515,7 @@ def cmd_sync(settings: Settings, args) -> None:
     if args.foto and not only:
         raise SystemExit("--foto nur zusammen mit --only (Bilder werden immer neu hochgeladen)")
     plans = importer.load_plans(args.album, folder, args.portionen)
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     log = sync.sync(
         mealie,
         folder / "imported.json",
@@ -569,7 +573,7 @@ def cmd_descriptions(settings: Settings, args) -> None:
         print(f"Texte: {target}")
     if chosen:
         intros = {rid: chosen.get(rid) for rid in intros}
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key) if state else None
+    mealie = _mealie(settings) if state else None
     pages = {p.recipe_id: p for p in plans}
     rows = {r["recipe_id"]: r for r in csv.DictReader((folder / "recipes.csv").open(newline="", encoding="utf-8"))}
     items = []
@@ -621,7 +625,7 @@ def _food_review_data(settings: Settings, folder: Path, mealie: Mealie) -> tuple
 
 def cmd_review_foods(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     if args.apply == newfoods.RECOMMENDED:
         items, proposals, findings, hints = _food_review_data(settings, folder, mealie)
         cases = newfoods.open_cases(items, proposals, findings, hints)
@@ -666,7 +670,7 @@ def _apply_food_decisions(settings: Settings, folder: Path, mealie: Mealie, rows
 
 
 def cmd_review_names(settings: Settings, args) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     folder = settings.data_dir / "stammdaten"
     folder.mkdir(parents=True, exist_ok=True)
     print("Lese Lebensmittel, Einheiten und alle Rezepte ...")
@@ -696,7 +700,7 @@ def cmd_review_names(settings: Settings, args) -> None:
 
 
 def cmd_fix_names(settings: Settings, args) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     if args.add:
         added = names.add_fixes(Path(args.add))
         print(f"{added} neue Zeilen in name_fixes.csv übernommen")
@@ -711,7 +715,7 @@ def cmd_fix_names(settings: Settings, args) -> None:
 
 
 def cmd_merge(settings: Settings, args) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     log_file = settings.data_dir / "stammdaten" / "merge-log.json"
     log_file.parent.mkdir(parents=True, exist_ok=True)
     started = datetime.now().isoformat(timespec="seconds")
@@ -730,7 +734,7 @@ JUNK_UNITS = {"kleine", "g slices", "einige Blättchen", "einige Halme"}
 
 
 def cmd_reparse(settings: Settings, args) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     folder = settings.data_dir / "stammdaten"
     plan_file = folder / "reparse-plan.json"
@@ -758,7 +762,7 @@ def cmd_reparse(settings: Settings, args) -> None:
 
 
 def cmd_check_units(settings: Settings, args) -> None:
-    mealie = Mealie(settings.mealie_url, settings.mealie_api_key)
+    mealie = _mealie(settings)
     missing, without_plural = units.check(mealie, units.load_units())
     print(f"Fehlende Einheiten ({len(missing)}): {', '.join(u['name'] for u in missing) or '-'}")
     print(f"Ohne Plural ({len(without_plural)}): {', '.join(f['name'] for f, _ in without_plural) or '-'}")

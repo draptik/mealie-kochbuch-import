@@ -119,7 +119,7 @@ def _figure(page: Page, css_class: str = "") -> str:
     )
 
 
-def _note_text(note: dict) -> str:
+def _note_line(note: dict) -> str:
     person = f" ({note['person']})" if note.get("person") else ""
     return f"{NOTE_KINDS.get(note['kind'], 'Notiz')}{person}: {note['text']}"
 
@@ -148,7 +148,7 @@ NOTE_LABELS = {label: kind for kind, label in NOTE_KINDS.items()}
 
 
 def _parse_note(text: str) -> dict:
-    """Umkehrung von _note_text: "Zutaten (P): halbe Menge" -> {"kind", "person", "text"}."""
+    """Umkehrung von _note_line: "Zutaten (P): halbe Menge" -> {"kind", "person", "text"}."""
     head, sep, body = text.partition(": ")
     label, _, person = head.partition(" (")
     if not sep or label not in NOTE_LABELS:
@@ -545,7 +545,7 @@ NOTES_CHECKED = "Notizen geprüft"  # in reasons: Hinweise zu den Notizen sind e
 
 
 def _notes_list(r: Recipe) -> str:
-    notes = parse_notes(" | ".join(_note_text(n) for n in r.notes))
+    notes = parse_notes(" | ".join(_note_line(n) for n in r.notes))
     return "".join(f"<dt>{html.escape(n['title'])}</dt><dd>{html.escape(n['text'])}</dd>" for n in notes)
 
 
@@ -607,7 +607,7 @@ def write_notes_html(result: Result, pages: dict[str, Page], album: str, target:
     )
     rows = "".join(
         f"<tr><td>{r.id}</td><td>{html.escape(r.title)}</td><td>{html.escape(r.verdict or '')}</td>"
-        f"<td>{html.escape(' | '.join(_note_text(n) for n in r.notes))}</td></tr>"
+        f"<td>{html.escape(' | '.join(_note_line(n) for n in r.notes))}</td></tr>"
         for r in recipes
     )
     parts.append(
@@ -636,6 +636,6 @@ def write_csv(result: Result, target: Path) -> None:
                     "status": r.status,
                     "reasons": "; ".join(r.reasons),
                     "verdict": r.verdict or "",
-                    "notes": " | ".join(_note_text(n) for n in r.notes),
+                    "notes": " | ".join(_note_line(n) for n in r.notes),
                 }
             )
