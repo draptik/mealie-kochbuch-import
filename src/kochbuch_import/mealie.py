@@ -1,13 +1,13 @@
 """Zugriff auf Mealie (API v3): Rezept per KI aus Seitenfotos anlegen, Bild, Tags, Notizen."""
 
 import re
-import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
 
 import httpx
 
 from . import activity
+from .naming import name_key, squeezed
 
 AI_TIMEOUT = 300  # der KI-Import liest mehrere Bilder, das dauert
 SAME_TITLE = 0.9  # ab dieser Ähnlichkeit gilt ein vorhandenes Rezept als Dublette
@@ -125,8 +125,8 @@ class Mealie:
                 if kind == "units":  # "EL" findet Esslöffel - sonst legte der Import "EL" wieder an
                     names += [item.get("abbreviation"), item.get("pluralAbbreviation")]
                 for name in filter(None, names):
-                    index.setdefault(_key(name), item)
-                    index.setdefault(_squeezed(name), item)
+                    index.setdefault(name_key(name), item)
+                    index.setdefault(squeezed(name), item)
             self._organizers[kind] = index
         return self._organizers[kind]
 
@@ -174,7 +174,7 @@ class Mealie:
     def find_organizer(self, kind: str, name: str) -> dict | None:
         """Vorhandenes Lebensmittel/vorhandene Einheit mit genau diesem Namen, Plural oder Alias."""
         index = self._index(kind)
-        return index.get(_key(name)) or index.get(_squeezed(name))
+        return index.get(name_key(name)) or index.get(squeezed(name))
 
     def organizer(self, kind: str, item: dict | None, line: str = "") -> dict | None:
         """Lebensmittel/Einheit aus dem Parser: vorhandenes nehmen, sonst anlegen (kind: foods|units)."""
@@ -197,7 +197,7 @@ class Mealie:
         response.raise_for_status()
         created = response.json()
         for key in filter(None, (created.get("name"), created.get("pluralName"))):
-            self._index(kind)[key.strip().casefold()] = created
+            self._index(kind)[name_key(key)] = created
         (self.created_foods if kind == "foods" else self.created_units).append({"id": created["id"], "name": name})
         return created
 
@@ -353,14 +353,3 @@ def _comparable(name: str) -> str:
     """Für den Namensvergleich: ohne Mealies Zähler "(1)", Groß-/Kleinschreibung und Satzzeichen."""
     name = re.sub(r"\s*\(\d+\)\s*$", "", name).casefold()
     return re.sub(r"[^\w]+", " ", name).strip()
-
-
-def _key(name: str) -> str:
-    """Nachschlage-Schlüssel unabhängig von der Unicode-Form: zerlegtes "ü" (u + Trema) und weiche
-    Trennstriche fanden die saubere Schreibweise nicht - so entstand "stückige Tomaten" doppelt."""
-    return unicodedata.normalize("NFC", name).replace("\u00ad", "").strip().casefold()
-
-
-def _squeezed(name: str) -> str:
-    """Schlüssel ohne Bindestriche und Leerzeichen: "Dijon-Senf" findet "Dijonsenf"."""
-    return re.sub(r"[\s-]+", "", _key(name))

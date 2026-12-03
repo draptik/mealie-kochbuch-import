@@ -18,6 +18,7 @@ from pathlib import Path
 from .audit import PROBLEMS
 from .importer import FOOD_ALIASES_FILE, LIGATURES, load_food_aliases
 from .mealie import Mealie
+from .naming import name_key, squeezed
 from .reparse import show
 
 APPROVED_FILE = Path(__file__).with_name("approved_foods.csv")  # vom Nutzer behaltene neue Lebensmittel
@@ -76,7 +77,7 @@ def load_approved(path: Path = APPROVED_FILE) -> set[str]:
     if not path.exists():
         return set()
     with path.open(newline="", encoding="utf-8") as f:
-        return {row["name"].strip().casefold() for row in csv.DictReader(f)}
+        return {name_key(row["name"]) for row in csv.DictReader(f)}
 
 
 # Reste alter Importe ("Gemüsezwiebel (n)", "Handvoll frische Petersilie", "dünner, weißer Spargel")
@@ -88,34 +89,30 @@ def usable(name: str) -> bool:
     return bool(name) and not BROKEN.search(name) and len(name.split()) <= 3
 
 
-def _plain(text: str) -> str:
-    return text.casefold().replace("-", "").replace(" ", "")
-
-
 def candidates(name: str, foods: list[dict], aliases: dict, exclude: set[str]) -> list[str]:
     """Vorhandene Lebensmittel, die gemeint sein könnten: gleiches Grundwort ("Spinatsalat" ->
     Spinat, "Fetakäse aus Schafsmilch" -> Feta über food_aliases.csv), ähnliche Schreibweise."""
     words = [w for w in re.findall(r"[^\W\d_][\w-]*", name) if len(w) >= 3]
-    targets = {aliases[w.casefold()][0].casefold() for w in words + [name] if w.casefold() in aliases}
+    targets = {name_key(aliases[name_key(w)][0]) for w in words + [name] if name_key(w) in aliases}
     scored = []
     for food in foods:
         other = food["name"].strip()
-        key = other.casefold()
-        if not usable(other) or key in exclude or key == name.casefold():
+        key = name_key(other)
+        if not usable(other) or key in exclude or key == name_key(name):
             continue
         score = 0.0
         if key in targets:
             score = 3
         elif len(key) >= 4 and any(
-            _plain(w).endswith(_plain(other)) or _plain(w).startswith(_plain(other)) for w in words
+            squeezed(w).endswith(squeezed(other)) or squeezed(w).startswith(squeezed(other)) for w in words
         ):
             score = 2 + len(key) / 100  # längeres Grundwort ist genauer ("Babyspinat" vor "Spinat")
-        elif any(len(w) >= 4 and _plain(other).endswith(_plain(w)) for w in words):
+        elif any(len(w) >= 4 and squeezed(other).endswith(squeezed(w)) for w in words):
             score = 1.5
-        elif len(key) >= 5 and any(_plain(other) in _plain(w) for w in words):
+        elif len(key) >= 5 and any(squeezed(other) in squeezed(w) for w in words):
             score = 1.2 + len(key) / 100  # "Baby-Blattspinatsalat" enthält "Spinat"
         else:
-            ratio = SequenceMatcher(None, _plain(name), _plain(other)).ratio()
+            ratio = SequenceMatcher(None, squeezed(name), squeezed(other)).ratio()
             score = ratio if ratio >= 0.75 else 0
         if score:
             scored.append((score, other))
@@ -130,8 +127,8 @@ def collect(mealie: Mealie, state: dict, approved: set[str], aliases: dict) -> l
         f["id"]: existing[f["id"]]
         for f in state.get("created_foods", [])
         if f["id"] in existing
-        and existing[f["id"]]["name"].strip().casefold() not in approved
-        and existing[f["id"]]["name"].strip().casefold() not in aliases
+        and name_key(existing[f["id"]]["name"]) not in approved
+        and name_key(existing[f["id"]]["name"]) not in aliases
     }
     lines: dict[str, list[dict]] = {food_id: [] for food_id in open_items}
     for recipe_id, slug in sorted(state.get("recipes", {}).items()):
@@ -139,7 +136,7 @@ def collect(mealie: Mealie, state: dict, approved: set[str], aliases: dict) -> l
             food_id = (row.get("food") or {}).get("id")
             if food_id in lines:
                 lines[food_id].append({"recipe": recipe_id, "line": row.get("originalText") or "", "now": show(row)})
-    unreviewed = {f["name"].strip().casefold() for f in open_items.values()}
+    unreviewed = {name_key(f["name"]) for f in open_items.values()}
     return [
         {
             "id": food_id,
@@ -590,7 +587,7 @@ def apply(
     es in Mealie geben; ein neuer Name (rename) wird als Zuordnung eingetragen und gleich freigegeben,
     das Lebensmittel entsteht beim Neuzerlegen."""
     approved, aliases = load_approved(approved_file), load_food_aliases(aliases_file)
-    bad = [r["name"] for r in rows if r["decision"] == "map" and r["target"].strip().casefold() not in food_names]
+    bad = [r["name"] for r in rows if r["decision"] == "map" and name_key(r["target"]) not in food_names]
     if bad:
         raise SystemExit("Zuordnung auf unbekanntes Lebensmittel: " + ", ".join(bad))
     empty = [r["name"] for r in rows if r["decision"] == "rename" and not r["target"].strip()]

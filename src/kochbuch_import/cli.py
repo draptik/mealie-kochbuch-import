@@ -32,6 +32,7 @@ from . import (
 from .config import Settings, load_settings, slugify, usd
 from .immich import Immich
 from .mealie import Mealie
+from .naming import name_key
 from .vision import PAGE_SCHEMA, Vision
 
 REVIEW_PAGE = "pruefung.html"  # Zutaten mit Funden + neue Lebensmittel, eine Freigabe
@@ -648,7 +649,7 @@ def cmd_review_foods(settings: Settings, args) -> None:
 
 
 def _apply_food_decisions(settings: Settings, folder: Path, mealie: Mealie, rows: list[dict]) -> None:
-    names = {f["name"].strip().casefold() for f in mealie.organizers("foods")}
+    names = {name_key(f["name"]) for f in mealie.organizers("foods")}
     kept, mapped, renamed = newfoods.apply(rows, names)
     fixed = newfoods.apply_line_fixes(rows, folder / importer.LINE_FIXES_FILE)
     print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")

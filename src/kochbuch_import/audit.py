@@ -9,6 +9,7 @@ from pathlib import Path
 from .importer import load_food_aliases, unit_words
 from .mealie import Mealie
 from .names import same_spelling
+from .naming import name_key
 from .reparse import MIN_COVERAGE, coverage, show
 
 ALTERNATIVE = re.compile(r"\b(oder|wahlweise|alternativ|ersatzweise)\b", re.IGNORECASE)
@@ -41,7 +42,7 @@ def _alias_names(aliases: dict) -> dict[str, list[str]]:
     """Lebensmittel -> freigegebene Namen dafür ("Balsamicoessig" -> ["balsamessig"])."""
     names: dict[str, list[str]] = {}
     for name, (food, _) in aliases.items():
-        names.setdefault(food.casefold(), []).append(name)
+        names.setdefault(name_key(food), []).append(name)
     return names
 
 
@@ -56,7 +57,7 @@ def line_problems(line: str, rows: list[dict], alias_names: dict[str, list[str]]
     if any(not food.get("name") for food in foods):
         problems.append("kein Lebensmittel")
     shown = [show(row) for row in rows]
-    shown += [n for food in foods for n in alias_names.get((food.get("name") or "").strip().casefold(), [])]
+    shown += [n for food in foods for n in alias_names.get(name_key(food.get("name") or ""), [])]
     shown += [w for row in rows for w in unit_words(row.get("unit"))]  # "Tröpfchen" ist Einheit Tropfen
     # "Lieblings-Ramen-Nudeln" -> Ramen-Nudeln: "Lieblings" ist Tonfall des Buchs, kein verlorener Text
     if coverage(re.sub(r"\bLieblings-?", "", line, flags=re.IGNORECASE), shown) < MIN_COVERAGE:

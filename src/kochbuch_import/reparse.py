@@ -12,12 +12,12 @@ sichert vorher die komplette Zutatenliste des Rezepts (reparse-log.json).
 import copy
 import json
 import re
-import unicodedata
 from datetime import datetime
 from pathlib import Path
 
 from .importer import structured_ingredients
 from .mealie import Mealie
+from .naming import accentless
 
 FRACTIONS = {"¹/₂": "½", "¹/₄": "¼", "³/₄": "¾", "¹/₃": "⅓", "²/₃": "⅔", "1/2": "½", "1/4": "¼", "3/4": "¾"}
 DOUBLE_UNITS = re.compile(
@@ -50,10 +50,10 @@ def coverage(line: str, after: list[str]) -> float:
     """Anteil der Wörter der Zeile, die im Ergebnis vorkommen (Endungen und Einheiten-Kürzel
     zählen großzügig: "Zweige" passt zu "Zweig", "Salbeiblätter" zu "Salbeiblatt", "Basmatireis"
     zu "Basmati-Reis", "Shiitakepilze" zu "Shiitake Pilz")."""
-    words = [_plain(w) for w in re.findall(r"[^\W\d_]{3,}", line) if w.casefold() not in FILLER]
+    words = [accentless(w) for w in re.findall(r"[^\W\d_]{3,}", line) if w.casefold() not in FILLER]
     if not words:
         return 1.0
-    text = _plain(" ".join(after))
+    text = accentless(" ".join(after))
     joined = text.replace(" ", "")
 
     def found(word: str) -> bool:
@@ -61,12 +61,6 @@ def coverage(line: str, after: list[str]) -> float:
         return stem in text or stem in joined
 
     return sum(1 for w in words if found(w)) / len(words)
-
-
-def _plain(text: str) -> str:
-    """Kleinbuchstaben ohne Umlautpunkte/Akzente und ohne Bindestriche."""
-    decomposed = unicodedata.normalize("NFKD", text.casefold().replace("-", ""))
-    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 class _Guarded:
@@ -178,7 +172,7 @@ def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = 
     done = set(log.setdefault("applied", []))  # ein zweiter Aufruf darf nichts doppelt schreiben
     by_recipe: dict[str, list[dict]] = {}
     for change in approved:
-        if _key(change) not in done:
+        if _change_key(change) not in done:
             by_recipe.setdefault(change["recipe"], []).append(change)
     if not by_recipe:
         return ["Alle freigegebenen Zeilen sind schon geschrieben"]
@@ -206,13 +200,13 @@ def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = 
                 row["food"] = mealie.organizer("foods", row.get("food"), change["line"])
                 new_list.append(row)
         mealie.set_ingredients(slug, new_list)
-        log["applied"] += [_key(c) for c in changes]
+        log["applied"] += [_change_key(c) for c in changes]
         log_file.write_text(json.dumps(log, indent=1, ensure_ascii=False))
         out.append(f"{slug}: {len(changes)} Zeilen neu")
     return out
 
 
-def _key(change: dict) -> str:
+def _change_key(change: dict) -> str:
     return f"{change['recipe']}#{change['index']}"
 
 

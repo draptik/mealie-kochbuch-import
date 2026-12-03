@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from .mealie import Mealie
+from .naming import name_key
 
 FIXES_FILE = Path(__file__).with_name("name_fixes.csv")
 FORMS_FILE = Path(__file__).with_name("noun_forms.csv")  # vom Nutzer korrigierte Formen, vor dem Modell
@@ -46,8 +47,7 @@ def _find(items: list[dict], name: str, claimed: frozenset[str] = frozenset()) -
         (
             i
             for i in items
-            if (i.get("name") or "").strip().casefold() == name.casefold()
-            and (i.get("name") or "").strip() not in claimed
+            if name_key(i.get("name") or "") == name_key(name) and (i.get("name") or "").strip() not in claimed
         ),
         None,
     )

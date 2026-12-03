@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import crop
 from .mealie import Mealie
+from .naming import name_key
 
 FOOD_ALIASES_FILE = Path(__file__).with_name("food_aliases.csv")  # vom Nutzer freigegebene Zuordnungen
 APPROVED_FOODS_FILE = Path(__file__).with_name("approved_foods.csv")  # vom Nutzer behaltene neue Lebensmittel
@@ -462,7 +463,7 @@ def _alias_with_words_before(line: str, name: str, aliases: dict) -> tuple[tuple
     before = line[:at].split()
     for k in range(min(3, len(before)), 0, -1):
         words = before[-k:]
-        alias = aliases.get(" ".join([*words, name]).casefold())
+        alias = aliases.get(name_key(" ".join([*words, name])))
         if alias:
             return alias, {w.casefold() for w in words}
     return None, set()
@@ -559,7 +560,7 @@ def uninflected(name: str, mealie: Mealie, aliases: dict) -> tuple[str, tuple[st
 
     Gibt (Name, Alias) zurück; nur wenn es die Grundform als Lebensmittel oder Alias schon gibt,
     sonst unverändert."""
-    if aliases.get(name.casefold()) or existing_food(mealie, name):
+    if aliases.get(name_key(name)) or existing_food(mealie, name):
         return name, None
     words = LEADING_PIECE.sub("", name).split()
     options = [_word_forms(w, i == len(words) - 1) for i, w in enumerate(words)]
@@ -567,7 +568,7 @@ def uninflected(name: str, mealie: Mealie, aliases: dict) -> tuple[str, tuple[st
         candidate = " ".join(combo)
         if candidate == name:
             continue
-        alias = aliases.get(candidate.casefold())
+        alias = aliases.get(name_key(candidate))
         if alias:
             return candidate, alias
         found = mealie.find_organizer("foods", candidate)
@@ -646,8 +647,8 @@ def _lost_descriptors(line: str, food: dict | None, note: str) -> str:
 def _resolve_part(part: str, mealie: Mealie, aliases: dict) -> tuple[dict | None, str]:
     """Ein Teil einer Aufzählung -> (vorhandenes Lebensmittel oder None, Beiwörter)."""
     name, descriptors = split_descriptors(part)
-    if name.casefold() in aliases:
-        name, alias_note = aliases[name.casefold()]
+    if name_key(name) in aliases:
+        name, alias_note = aliases[name_key(name)]
         descriptors = merge_note(alias_note, descriptors)
     food = existing_food(mealie, name)
     words = name.split()
@@ -676,9 +677,7 @@ def load_food_aliases(path: Path = FOOD_ALIASES_FILE) -> dict[str, tuple[str, st
     """food_aliases.csv: Name aus dem Parser -> (vorhandenes Lebensmittel, Hinweis), z. B.
     "Gruyère-Käse" -> Gruyère, "süßer Senf" -> Senf + "süßer"."""
     with path.open(newline="", encoding="utf-8") as f:
-        aliases = {
-            row["name"].strip().casefold(): (row["food"].strip(), row["note"].strip()) for row in csv.DictReader(f)
-        }
+        aliases = {name_key(row["name"]): (row["food"].strip(), row["note"].strip()) for row in csv.DictReader(f)}
     # Der Parser schreibt mal ohne Bindestrich ("Zupfsalatmischung"), mal im Plural ("Lammstielkoteletts");
     # ausdrückliche Zeilen gehen vor
     for key, value in list(aliases.items()):
@@ -695,7 +694,7 @@ def load_own_foods(path: Path = APPROVED_FOODS_FILE) -> dict[str, tuple[str, str
     food_aliases.csv behandeln: liefert der Parser Malzbier + "dunkles", bleibt es dunkles Malzbier."""
     with path.open(newline="", encoding="utf-8") as f:
         names = [row["name"].strip() for row in csv.DictReader(f)]
-    return {n.casefold(): (n, "") for n in names if " " in n and n[:1].islower()}
+    return {name_key(n): (n, "") for n in names if " " in n and n[:1].islower()}
 
 
 def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[dict | None, str]:
@@ -703,9 +702,9 @@ def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[d
     Parser Senf + Hinweis "süßer" liefert, wird es "süßer Senf" und der Hinweis verliert das Beiwort."""
     if not food:
         return food, note
-    text, current = line.casefold(), food["name"].strip().casefold()
+    text, current = line.casefold(), name_key(food["name"])
     for key, (target, _) in aliases.items():
-        own = key == target.casefold()
+        own = key == name_key(target)
         if own and current != key and current in key and re.search(r"(?<!\w)" + re.escape(key) + r"(?!\w)", text):
             key_stems = {_stem(w) for w in key.split()}
             rest = [w for w in re.split(r"(?<=,)\s*|\s+", note) if w and _stem(w.rstrip(",")) not in key_stems]
@@ -1053,8 +1052,8 @@ def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[d
         note = _with_range(_with_alternative((new.get("note") or "").strip(), line), line)
         food, unit = _food(new, line), _unit(new.get("unit"), line)
         food, note = _own_food(food, note, line, aliases)
-        alias = aliases.get((food or {}).get("name", "").strip().casefold()) if food and food.get("id") else None
-        if alias and alias[0].casefold() != food["name"].strip().casefold():  # "Chiliflocke" -> Chiliflocken
+        alias = aliases.get(name_key((food or {}).get("name", ""))) if food and food.get("id") else None
+        if alias and name_key(alias[0]) != name_key(food["name"]):  # "Chiliflocke" -> Chiliflocken
             food = existing_food(mealie, alias[0]) or {"id": None, "name": alias[0]}
             note = _with_alias_note(alias[1], note)
         extra = _note_foods(note, mealie, aliases) if food else None
@@ -1087,7 +1086,7 @@ def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[d
             if not unit:  # "einige Zweige Dill": Lebensmittel "Zweige Dill" ohne Einheit
                 name, unit = _unit_word_in_name(name, mealie)
             note = merge_note(descriptors, note)
-            alias = aliases.get(full.casefold()) or aliases.get(name.casefold())
+            alias = aliases.get(name_key(full)) or aliases.get(name_key(name))
             if not alias:  # "abgeriebene Bio-Zitronenschale": Parser hat das Beiwort schon abgetrennt
                 alias, consumed = _alias_with_words_before(line, full, aliases)
                 note = ", ".join(x for x in note.split(", ") if x and x.casefold() not in consumed)

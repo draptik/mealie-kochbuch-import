@@ -20,13 +20,10 @@ from pathlib import Path
 
 from .mealie import Mealie
 from .names import same_spelling
+from .naming import name_key, squeezed
 
 BATCH = 60
 EXAMPLES = 2  # Beispielzeilen pro Eintrag
-
-
-def _squeezed(name: str) -> str:
-    return re.sub(r"[\s\-]+", "", name).casefold()
 
 
 def inventory(mealie: Mealie) -> dict:
@@ -64,7 +61,7 @@ def duplicates(items: list[dict]) -> list[list[dict]]:
     Name gegen Plural des anderen): Kandidaten fürs Zusammenführen."""
     groups: dict[str, list[dict]] = {}
     for item in items:
-        keys = {_squeezed(item["name"])} | ({_squeezed(item["pluralName"])} if item.get("pluralName") else set())
+        keys = {squeezed(item["name"])} | ({squeezed(item["pluralName"])} if item.get("pluralName") else set())
         for key in keys:
             groups.setdefault(key, [])
             if item not in groups[key]:
@@ -105,7 +102,7 @@ def propose(items: list[dict], kind: str, ask, cache_dir: Path) -> list[dict]:
 def _classify(item: dict, answer: dict, by_id: dict) -> dict:
     """Vorschlag einordnen: Kategorie, Konflikt mit vorhandenem Namen, Schreibweise geändert."""
     name, plural = (answer.get("name") or "").strip(), (answer.get("plural_name") or "").strip()
-    current = {(i["name"].strip().casefold()) for i in by_id.values() if i["id"] != item["id"]}
+    current = {name_key(i["name"]) for i in by_id.values() if i["id"] != item["id"]}
     proposal = {
         "id": item["id"],
         "name": item["name"],
@@ -119,7 +116,7 @@ def _classify(item: dict, answer: dict, by_id: dict) -> dict:
     }
     if proposal["problem"]:
         proposal["category"] = "problem"
-    elif name and name.casefold() != item["name"].strip().casefold() and name.casefold() in current:
+    elif name and name_key(name) != name_key(item["name"]) and name_key(name) in current:
         proposal["category"] = "conflict"  # Name gibt es schon -> zusammenführen statt umbenennen
     elif answer.get("translated"):
         proposal["category"] = "translation"
@@ -134,11 +131,11 @@ def _classify(item: dict, answer: dict, by_id: dict) -> dict:
 
 def trims(items: list[dict]) -> list[dict]:
     """Leerzeichen am Rand: nur umbenennen, wenn es den sauberen Namen nicht schon gibt."""
-    clean = {i["name"].casefold() for i in items if i["name"] == i["name"].strip()}
+    clean = {name_key(i["name"]) for i in items if i["name"] == i["name"].strip()}
     result = []
     for item in items:
         if item["name"] != item["name"].strip():
-            conflict = item["name"].strip().casefold() in clean
+            conflict = name_key(item["name"]) in clean
             result.append(
                 {
                     **{k: item[k] for k in ("id", "name", "pluralName", "usage", "lines")},
@@ -239,14 +236,14 @@ def write_review(proposals: dict[str, list[dict]], groups: dict[str, list[list[d
 def _alias_targets() -> set[str]:
     from .importer import load_food_aliases
 
-    return {food.casefold() for food, _ in load_food_aliases().values()}
+    return {name_key(food) for food, _ in load_food_aliases().values()}
 
 
 def _target_score(item: dict, preferred: set[str] = frozenset()) -> tuple:
     """Welcher Eintrag einer Gruppe bleibt: Ziel aus food_aliases.csv (Nutzerentscheidung), dann
     sauberer Name, großgeschrieben, meistverwendet."""
     name = item["name"]
-    return (name.strip().casefold() in preferred, name == name.strip(), name[:1].isupper(), item["usage"], -len(name))
+    return (name_key(name) in preferred, name == name.strip(), name[:1].isupper(), item["usage"], -len(name))
 
 
 PLURAL_MARK = re.compile(r"\s*\((n|s|en|e|er)\)\s*$")  # "Zwiebel (n)" ist nur eine Pluralmarkierung
@@ -260,7 +257,7 @@ def merge_candidates(
     score = lambda item: _target_score(item, preferred)
     by_name = {}
     for food in foods:
-        by_name.setdefault(food["name"].strip().casefold(), []).append(food)
+        by_name.setdefault(name_key(food["name"]), []).append(food)
     by_id = {f["id"]: f for f in foods}
     pairs, seen = [], set()
 
@@ -283,14 +280,14 @@ def merge_candidates(
         target = max(group, key=score)
         for source in group:
             add(source, target, "gleicher Name", True)
-    held = {h.strip().casefold() for h in held_back}
+    held = {name_key(h) for h in held_back}
     for proposal in proposals:
         source = by_id.get(proposal["id"])
         if not source or proposal["category"] != "conflict":
             continue
-        targets = [t for t in by_name.get(proposal["new_name"].strip().casefold(), []) if t["id"] != source["id"]]
+        targets = [t for t in by_name.get(name_key(proposal["new_name"]), []) if t["id"] != source["id"]]
         if targets:
-            english = proposal["name"].strip().casefold() in held or not re.search(r"[äöüß]", proposal["name"])
+            english = name_key(proposal["name"]) in held or not re.search(r"[äöüß]", proposal["name"])
             sure = english and source["name"][:1].islower()  # englischer Seed-Eintrag -> deutsches Ziel
             add(source, max(targets, key=score), proposal["reason"] or "Übersetzung existiert schon", sure)
     return pairs
