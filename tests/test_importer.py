@@ -1945,3 +1945,71 @@ def test_written_package_unit_wins_over_parser():
     assert kilo["unit"]["id"] == "unit-kg"  # echte Kilogramm bleiben
     assert pck["unit"]["id"] == "unit-pck"  # schon richtig: vorhandene Einheit bleibt
     assert pkg["food"]["id"] == "food-Vanillezucker"
+
+
+def test_for_parser_moves_vague_drops_behind_the_food():
+    assert importer.for_parser("wenige Tropfen Rapsöl (oder Olivenöl)") == "Rapsöl (oder Olivenöl; wenige Tropfen)"
+    assert importer.for_parser("ein paar Spritzern Zitronensaft") == "Zitronensaft (ein paar Spritzer)"
+    assert importer.for_parser("1–2 Spritzern Weißweinessig") == "1–2 Spritzer Weißweinessig"
+    assert importer.for_parser("2 Tropfen Vanilleextrakt") == "2 Tropfen Vanilleextrakt"  # Zahl versteht der Parser
+
+
+def test_inflected_names_find_existing_foods():
+    mealie = FakeMealie(
+        existing_foods=(
+            "schwarzer Pfeffer",
+            "saure Sahne",
+            "Kräuter der Provence",
+            "flüssiger Honig",
+            "Paprikapulver",
+            "Fenchelgrü",
+        )
+    )
+    aliases = {"edelsüßes Paprikapulver".casefold(): ("Paprikapulver", "edelsüß")}  # wie load_food_aliases
+    found = {
+        name: importer.uninflected(name, mealie, aliases)
+        for name in (
+            "schwarzem Pfeffer",
+            "Schwarzen Pfeffer",
+            "em schwarzem Pfeffer",  # Rest von "frisch gemahlenem schwarzem Pfeffer"
+            "saurer Sahne",
+            "Kräutern der Provence",
+            "flüssigen Honig",
+            "edelsüßem Paprikapulver",
+            "schnittfesten Joghurt",  # Grundform gibt es nicht: unverändert
+            "Paprikapulver",
+            "Fenchelgrün",  # letztes Wort: kein Dativ-n abschneiden
+        )
+    }
+    assert found == {
+        "schwarzem Pfeffer": ("schwarzer Pfeffer", None),
+        "Schwarzen Pfeffer": ("schwarzer Pfeffer", None),
+        "em schwarzem Pfeffer": ("schwarzer Pfeffer", None),
+        "saurer Sahne": ("saure Sahne", None),
+        "Kräutern der Provence": ("Kräuter der Provence", None),
+        "flüssigen Honig": ("flüssiger Honig", None),
+        "edelsüßem Paprikapulver": ("edelsüßes Paprikapulver", ("Paprikapulver", "edelsüß")),
+        "schnittfesten Joghurt": ("schnittfesten Joghurt", None),
+        "Paprikapulver": ("Paprikapulver", None),
+        "Fenchelgrün": ("Fenchelgrün", None),
+    }
+
+
+def test_inflected_food_in_a_line_uses_the_existing_food():
+    mealie = FakeMealie(existing_foods=("schwarzer Pfeffer",))
+    line = "etwas schwarzem Pfeffer aus der Mühle"
+    mealie.parse_ingredients = lambda lines: [
+        {
+            "input": x,
+            "ingredient": {
+                "quantity": 0,
+                "unit": None,
+                "food": {"id": None, "name": "schwarzem Pfeffer"},
+                "note": "aus der Mühle",
+            },
+        }
+        for x in lines
+    ]
+    (pepper,) = importer.structured_ingredients(mealie, [{"note": line}])
+    assert pepper["food"]["id"] == "food-schwarzer Pfeffer"
+    assert mealie.created_foods == []

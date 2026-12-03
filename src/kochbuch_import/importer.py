@@ -535,6 +535,45 @@ PART_OF = re.compile(
     re.IGNORECASE,
 )
 FRAGMENT = re.compile(r"^[a-zäöüß]{1,2} (?=[A-ZÄÖÜ])")  # "er Fetakäse" aus "eingelegter Fetakäse"
+LEADING_PIECE = re.compile(r"^[a-zäöüß]{1,2} (?=\S)")  # "em schwarzem Pfeffer" aus "frisch gemahlenem …"
+INFLECTED = re.compile(r"^(.{3,}?)(em|en|er|es|e)$")  # Beiwort mit Endung: "schwarz|em"
+MAX_FORMS = 300
+
+
+def _word_forms(word: str, last: bool) -> list[str]:
+    """Mögliche Grundformen eines Worts im Namen: Beiwort in jeder Endung ("schwarzem" ->
+    schwarzer/schwarzes/schwarze/…, auch klein: "Schwarzen"), Nomen ohne Dativ-n ("Kräutern")."""
+    match = INFLECTED.match(word)
+    if not last and word.isalpha() and match:
+        stem = match[1][:1].lower() + match[1][1:]
+        return list(dict.fromkeys([word] + [stem + e for e in ("er", "es", "e", "en", "")]))
+    if not last and word[:1].isupper() and word.endswith("n") and not word.endswith("en") and len(word) > 4:
+        return [word, word[:-1]]  # nur vorn: "Kräutern der Provence", nicht "Fenchelgrün"
+    return [word]
+
+
+def uninflected(name: str, mealie: Mealie, aliases: dict) -> tuple[str, tuple[str, str] | None]:
+    """Gebeugte Formen auf Vorhandenes zurückführen (Buch 4: ~20 neue Lebensmittel nur durch Beugung):
+    "schwarzem Pfeffer" -> schwarzer Pfeffer, "saurer Sahne" -> saure Sahne, "Kräutern der Provence"
+    -> Kräuter der Provence, "edelsüßem Paprikapulver" -> Alias von "edelsüßes Paprikapulver".
+
+    Gibt (Name, Alias) zurück; nur wenn es die Grundform als Lebensmittel oder Alias schon gibt,
+    sonst unverändert."""
+    if aliases.get(name.casefold()) or existing_food(mealie, name):
+        return name, None
+    words = LEADING_PIECE.sub("", name).split()
+    options = [_word_forms(w, i == len(words) - 1) for i, w in enumerate(words)]
+    for combo in itertools.islice(itertools.product(*options), MAX_FORMS):
+        candidate = " ".join(combo)
+        if candidate == name:
+            continue
+        alias = aliases.get(candidate.casefold())
+        if alias:
+            return candidate, alias
+        found = mealie.find_organizer("foods", candidate)
+        if found:
+            return found["name"], None
+    return name, None
 
 
 def _part_of(name: str) -> tuple[str, str]:
@@ -964,6 +1003,23 @@ def expand_suspended_hyphen(line: str) -> str:
     return SUSPENDED_HYPHEN.sub(r"\1-\4 \2 \3-\4", line)
 
 
+# Mealies Parser findet in "wenige Tropfen Rapsöl (oder Olivenöl)" kein Lebensmittel (Buch 4):
+# die ungefähre Menge nach hinten in die Klammer, das Lebensmittel nach vorn
+VAGUE_SMALL_AMOUNT = re.compile(r"^(ein paar|wenige|einige)\s+(Tropfen|Spritzer)\s+(.+)$", re.IGNORECASE)
+
+
+def for_parser(line: str) -> str:
+    """Buchzeile so umstellen, wie Mealies Parser sie versteht ("1–2 Spritzern Weißweinessig" ->
+    "Spritzer"; "wenige Tropfen Rapsöl (oder Olivenöl)" -> "Rapsöl (oder Olivenöl; wenige Tropfen)")."""
+    line = re.sub(r"\bSpritzern\b", "Spritzer", line)
+    match = VAGUE_SMALL_AMOUNT.match(line)
+    if not match:
+        return line
+    amount, rest = f"{match[1]} {match[2]}", match[3].strip()
+    inner = re.match(r"^(.*?)\s*\((.*)\)$", rest)
+    return f"{inner[1]} ({inner[2]}; {amount})" if inner else f"{rest} ({amount})"
+
+
 def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     """Zerlegt die Zutaten-Textzeilen des KI-Imports in Menge, Einheit, Lebensmittel und Hinweis.
 
@@ -972,7 +1028,7 @@ def structured_ingredients(mealie: Mealie, current: list[dict]) -> list[dict]:
     book = [
         (i.get("note") or i.get("display") or i.get("originalText") or "").strip().translate(LIGATURES) for i in current
     ]
-    lines = [expand_suspended_hyphen(line) for line in book]
+    lines = [for_parser(expand_suspended_hyphen(line)) for line in book]
     result = _structured(mealie, current, lines)
     written = {line: original for line, original in zip(lines, book) if line != original}
     for row in result:  # originalText wie im Buch, auch wenn ausgeschrieben zerlegt wurde
@@ -1035,6 +1091,8 @@ def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[d
             if not alias:  # "abgeriebene Bio-Zitronenschale": Parser hat das Beiwort schon abgetrennt
                 alias, consumed = _alias_with_words_before(line, full, aliases)
                 note = ", ".join(x for x in note.split(", ") if x and x.casefold() not in consumed)
+            if not alias:  # "schwarzem Pfeffer", "saurer Sahne": Grundform gibt es schon
+                name, alias = uninflected(name, mealie, aliases)
             if alias:  # "süßer Senf" -> Senf + Hinweis "süßer"
                 name, note = alias[0], _with_alias_note(alias[1], note)
             parts = _split_list(name, mealie, aliases)
