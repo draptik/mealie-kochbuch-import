@@ -121,7 +121,8 @@ mise run kochbuch -- import "Kochbuch: Pilot"                 # Rest (Importiert
 mise run kochbuch -- import "Kochbuch: Pilot" --batch-size 25 --batch 2   # alle übrigen, Batch 2, 3, ...
 ```
 
-Was der Import macht (`importer.py`, `mealie.py`):
+Was der Import macht (`importer.py`, Plan aus `recipes.csv` in `planning.py`, Zutaten in
+`ingredients.py`, Dubletten in `web_copy.py`, API in `mealie.py`):
 
 - KI-Import in Mealie aus den Textseiten (`createNewOrganizers=false`), Zuschnitt als Bild,
   keine Zeitangaben. Abkürzungen im Titel korrigiert („Blt“ -> „BLT“).
