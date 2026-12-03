@@ -19,7 +19,7 @@ def _book_and_web(tmp_path):
     mealie.ratings = {"id-linsensuppe": {"recipeId": "id-linsensuppe", "rating": 5.0, "isFavorite": True}}
     mealie.mealplans = [{"id": 1, "date": "2025-09-15", "entryType": "dinner", "recipeId": "id-linsensuppe"}]
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     importer.run(mealie, [plan], state)  # übersehene Dublette: Buchfassung angelegt
     return mealie, state, plan
 
@@ -72,7 +72,7 @@ def test_unmerge_restores_web_version_so_book_version_can_be_created(tmp_path):
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     importer.run(mealie, [plan], state, merge_existing=True)  # beim Import erkannt: nur ergänzt
     assert "Buch: B" in web["tags"]
     web_copy.unmerge(mealie, state, "R001")

@@ -48,9 +48,9 @@ def synced_recipe(tmp_path, **row_changes):
     """Ein importiertes Rezept mit Infokasten von Mealie vor unseren Notizen."""
     pages = make_pages(tmp_path)
     mealie, state = FakeMealie(), tmp_path / "imported.json"
-    importer.run(mealie, [planning.build_plan(make_row(), "B", tmp_path, pages, {})], state)
+    importer.run(mealie, [planning.build_plan(make_row(), planning.Book("B", tmp_path, pages, {}))], state)
     mealie.recipes["rezept-1"]["notes"].insert(0, {"title": "", "text": "Infokasten aus dem Buch"})
-    plan = planning.build_plan(make_row(**row_changes), "B", tmp_path, pages, {})
+    plan = planning.build_plan(make_row(**row_changes), planning.Book("B", tmp_path, pages, {}))
     return mealie, state, plan
 
 

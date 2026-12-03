@@ -11,7 +11,7 @@ from kochbuch_import import importer, planning
 
 
 def test_run_is_idempotent(tmp_path):
-    plan = planning.build_plan(make_row(), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     mealie, state = FakeMealie(), tmp_path / "imported.json"
     assert importer.run(mealie, [plan], state) == ["rezept-1"]
     assert mealie.recipes["rezept-1"]["photo"] == tmp_path / "crops/a1.jpg"
@@ -41,8 +41,8 @@ def test_run_is_idempotent(tmp_path):
 def _two_imported(tmp_path, existing_tags=()):
     pages = make_pages(tmp_path)
     plans = [
-        planning.build_plan(make_row(), "B", tmp_path, pages, {}),
-        planning.build_plan(make_row(recipe_id="R002", verdict=""), "B", tmp_path, pages, {}),
+        planning.build_plan(make_row(), planning.Book("B", tmp_path, pages, {})),
+        planning.build_plan(make_row(recipe_id="R002", verdict=""), planning.Book("B", tmp_path, pages, {})),
     ]
     mealie, state = FakeMealie(existing_tags), tmp_path / "imported.json"
     importer.run(mealie, plans, state)
@@ -157,7 +157,7 @@ def test_refresh_leaves_checked_recipes_alone(tmp_path):
 
 
 def test_import_applies_line_fixes(tmp_path):
-    plan = planning.build_plan(make_row(), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     mealie, state = FakeMealie(), tmp_path / "imported.json"
     importer.run(mealie, [plan], state, {"R001": {"Salz": "5 Salz"}})
     salt = mealie.recipes["rezept-1"]["ingredients"][1]
@@ -172,7 +172,9 @@ def test_load_line_fixes(tmp_path):
 
 def test_batches_skip_imported(tmp_path):
     pages = make_pages(tmp_path)
-    plans = [planning.build_plan(make_row(recipe_id=f"R00{i}"), "B", tmp_path, pages, {}) for i in range(1, 6)]
+    plans = [
+        planning.build_plan(make_row(recipe_id=f"R00{i}"), planning.Book("B", tmp_path, pages, {})) for i in range(1, 6)
+    ]
     state = importer.load_state(tmp_path / "fehlt.json")
     state["recipes"]["R002"] = "x"
     chunks = importer.batches(plans, state, 2)
@@ -180,7 +182,9 @@ def test_batches_skip_imported(tmp_path):
 
 
 def test_servings_are_set(tmp_path):
-    plan = planning.build_plan(make_row(servings=""), "B", tmp_path, make_pages(tmp_path), {}, default_servings=2)
+    plan = planning.build_plan(
+        make_row(servings=""), planning.Book("B", tmp_path, make_pages(tmp_path), {}, default_servings=2)
+    )
     mealie = FakeMealie()
     importer.run(mealie, [plan], tmp_path / "imported.json")
     assert mealie.recipes["rezept-1"]["servings"] == 2
@@ -190,7 +194,7 @@ def test_duplicate_is_merged_and_rolled_back_exactly(tmp_path):
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="LINSENSUPPE"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="LINSENSUPPE"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
 
     assert importer.run(mealie, [plan], state, merge_existing=True) == []  # nichts neu angelegt
     assert list(mealie.recipes) == ["linsensuppe"]
@@ -211,7 +215,7 @@ def test_merged_recipe_changed_after_import_is_not_touched_without_force(tmp_pat
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     importer.run(mealie, [plan], state, merge_existing=True)
     web["notes"].append({"title": "Kerstin", "text": "mit Speck"})  # jemand ergänzt nach dem Import
 
@@ -228,7 +232,7 @@ def test_abort_during_merge_is_still_rolled_back(tmp_path):
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
 
     def fail_after_change(slug, tags, notes):
         FakeMealie.add_tags_and_notes(mealie, slug, tags, notes)
@@ -289,12 +293,9 @@ def test_import_sets_author_tag_and_read_description(tmp_path):
     mealie = FakeMealie()
     plan = planning.build_plan(
         make_row(),
-        "B",
-        tmp_path,
-        make_pages(tmp_path),
-        {},
-        authors=["Stevan Paul"],
-        descriptions={"R001": "Aus dem Buch."},
+        planning.Book(
+            "B", tmp_path, make_pages(tmp_path), {}, authors=["Stevan Paul"], descriptions={"R001": "Aus dem Buch."}
+        ),
     )
     assert "Autor: Stevan Paul" in plan.tags
     assert "Einleitungstext" in plan.hint
@@ -307,7 +308,7 @@ def test_import_sets_author_tag_and_read_description(tmp_path):
 def test_import_drops_chapter_tags_chosen_by_mealies_ai(tmp_path):
     mealie = FakeMealie(existing_tags=("Kapitel: 30 Minuten", "Dashi"))
     mealie.ai_tags = ["Kapitel: 30 Minuten", "Dashi"]
-    plan = planning.build_plan(make_row(), "B", tmp_path, make_pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {}, chapters=CHAPTERS))
     importer.run(mealie, [plan], tmp_path / "imported.json")
     tags = mealie.recipes["rezept-1"]["tags"]
     assert "Kapitel: 30 Minuten" not in tags and "Kapitel: Snacks, Salate, Starter" in tags
@@ -333,7 +334,7 @@ def test_mark_checked_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     plan.tags.append("Batch 2")
     importer.run(mealie, [plan], state, merge_existing=True)
     assert "Batch 2" in web["tags"]
@@ -347,7 +348,7 @@ def test_mark_checked_refreshes_fingerprint_after_other_book_removed_batch_tag(t
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     plan.tags.append("Batch 3")
     importer.run(mealie, [plan], state, merge_existing=True)
     web["tags"].remove("Batch 3")  # Freigabe des anderen Buchs hat ihn schon entfernt
@@ -362,7 +363,7 @@ def test_mark_checked_keeps_stale_fingerprint_after_manual_change(tmp_path):
     state = tmp_path / "imported.json"
     importer.run(
         mealie,
-        [planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})],
+        [planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))],
         state,
         merge_existing=True,
     )
@@ -374,6 +375,6 @@ def test_run_creates_book_version_even_if_recipe_exists(tmp_path):
     mealie, web = with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = planning.build_plan(make_row(title="Linsensuppe"), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     assert importer.run(mealie, [plan], state) == ["rezept-1"]  # Buchfassung angelegt (Nutzer)
     assert web == original and json.loads(state.read_text())["merged"] == {}

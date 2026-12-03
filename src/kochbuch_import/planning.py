@@ -144,19 +144,27 @@ def servings_for(row: dict, printed: int | None, default: float | None) -> tuple
     return None, ""
 
 
-def build_plan(
-    row: dict,
-    album: str,
-    folder: Path,
-    pages: dict[str, dict],
-    photo_numbers: dict,
-    default_servings: float | None = None,
-    printed_servings: int | None = None,
-    chapters: list[tuple[int, str]] = (),
-    authors: list[str] = (),
-    descriptions: dict[str, str] | None = None,
-) -> Plan:
-    """pages: Label -> {"preview", "analysis", "asset_id"}; photo_numbers: Rezept-ID -> erschlossene Fotoseite."""
+@dataclass
+class Book:
+    """Was für alle Rezepte eines Buchs gleich ist.
+
+    pages: Label -> {"preview", "analysis", "asset_id"}; photo_numbers: Rezept-ID -> erschlossene
+    Fotoseite; printed_servings: Rezept-ID -> gedruckte Portionen (aus groups.json)."""
+
+    album: str
+    folder: Path
+    pages: dict[str, dict]
+    photo_numbers: dict
+    default_servings: float | None = None
+    chapters: list[tuple[int, str]] = ()
+    authors: list[str] = ()
+    descriptions: dict[str, str] = field(default_factory=dict)
+    printed_servings: dict[str, int | None] = field(default_factory=dict)
+
+
+def build_plan(row: dict, book: Book) -> Plan:
+    """Plan für eine Zeile aus recipes.csv."""
+    album, folder, pages, photo_numbers = book.album, book.folder, book.pages, book.photo_numbers
     text_labels = row["text_pages"].split()
     page = row["page"] or "?"
     source = f"{album}, S. {page}"
@@ -190,18 +198,19 @@ def build_plan(
         + "".join(f" Die Randspalte „{heading}“ gehört nicht zum Rezept." for heading, _ in side_notes)
     )
     tags = [f"{BOOK_PREFIX}{album}", UNCHECKED_TAG] + ([row["verdict"]] if row.get("verdict") else [])
-    chapter = chapter_for(row["page"], chapters)
+    chapter = chapter_for(row["page"], book.chapters)
     if chapter:
         tags.append(CHAPTER_PREFIX + chapter)
-    tags += [AUTHOR_PREFIX + a for a in authors]
-    servings, servings_source = servings_for(row, printed_servings, default_servings)
+    tags += [AUTHOR_PREFIX + a for a in book.authors]
+    printed = book.printed_servings.get(row["recipe_id"])
+    servings, servings_source = servings_for(row, printed, book.default_servings)
     return Plan(
         servings=servings,
         servings_source=servings_source,
         chapter=chapter,
-        book_chapters=[name for _, name in chapters],
-        authors=list(authors),
-        description=(descriptions or {}).get(row["recipe_id"]),
+        book_chapters=[name for _, name in book.chapters],
+        authors=list(book.authors),
+        description=book.descriptions.get(row["recipe_id"]),
         recipe_id=row["recipe_id"],
         title=row["title"],
         text_images=[folder / pages[label]["preview"] for label in text_labels],
@@ -265,20 +274,15 @@ def load_plans(album: str, folder: Path, default_servings: float | None = None) 
             photo_numbers[r["recipe_id"]] = original_photo[r["recipe_id"]][1]
         elif r["photo_page"] in pages:  # Foto von Hand geändert: Seitenzahl aus den Nachbarseiten
             photo_numbers[r["recipe_id"]] = inferred_page_number(r["photo_page"], pages)
-    printed = {r["id"]: r.get("servings") for r in groups["recipes"]}
-    chapters, authors, descriptions = load_chapters(folder), load_authors(folder), load_descriptions(folder)
-    return [
-        build_plan(
-            r,
-            album,
-            folder,
-            pages,
-            photo_numbers,
-            default_servings,
-            printed.get(r["recipe_id"]),
-            chapters,
-            authors,
-            descriptions,
-        )
-        for r in rows
-    ]
+    book = Book(
+        album,
+        folder,
+        pages,
+        photo_numbers,
+        default_servings,
+        chapters=load_chapters(folder),
+        authors=load_authors(folder),
+        descriptions=load_descriptions(folder),
+        printed_servings={r["id"]: r.get("servings") for r in groups["recipes"]},
+    )
+    return [build_plan(r, book) for r in rows]

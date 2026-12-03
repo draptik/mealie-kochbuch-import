@@ -23,7 +23,9 @@ def test_parse_notes_merges_same_title():
 
 
 def test_build_plan(tmp_path):
-    plan = planning.build_plan(make_row(), "Kochbuch: Pilot", tmp_path, make_pages(tmp_path), {"R001": 44})
+    plan = planning.build_plan(
+        make_row(), planning.Book("Kochbuch: Pilot", tmp_path, make_pages(tmp_path), {"R001": 44})
+    )
     assert plan.text_images == [tmp_path / "previews/a2.jpg"]
     assert plan.photo == tmp_path / "crops/a1.jpg"
     assert plan.tags == ["Buch: Kochbuch: Pilot", "ungeprüft", "lecker"]
@@ -37,7 +39,9 @@ def test_build_plan(tmp_path):
 def test_build_plan_corrected_photo_without_crop(tmp_path):
     # Foto in recipes.csv auf eine Seite ohne Zuschnitt und ohne Gerichtsrahmen geändert:
     # ganzes Vorschaubild, keine erschlossene Fotoseite in der Quelle
-    plan = planning.build_plan(make_row(photo_page="P003", verdict=""), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(
+        make_row(photo_page="P003", verdict=""), planning.Book("B", tmp_path, make_pages(tmp_path), {})
+    )
     assert plan.photo == tmp_path / "previews/a3.jpg"
     assert plan.tags == ["Buch: B", "ungeprüft"]
     assert plan.notes[0] == {"title": "Quelle", "text": "B, S. 45"}
@@ -97,10 +101,10 @@ def test_load_chapters_and_chapter_for(tmp_path):
 
 
 def test_build_plan_adds_chapter_tag(tmp_path):
-    plan = planning.build_plan(make_row(), "B", tmp_path, make_pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {}, chapters=CHAPTERS))
     assert plan.chapter == "Snacks, Salate, Starter"
     assert plan.tags == ["Buch: B", "ungeprüft", "lecker", "Kapitel: Snacks, Salate, Starter"]
-    assert planning.build_plan(make_row(), "B", tmp_path, make_pages(tmp_path), {}).chapter is None
+    assert planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {})).chapter is None
 
 
 def test_load_authors_and_descriptions(tmp_path):
@@ -119,7 +123,7 @@ def test_build_plan_numbered_recipe_with_side_note_and_own_plate(tmp_path):
         "side_note": {"heading": "Tomaten lieben auch:", "text": "Estragon, Kerbel"},
     }
     (tmp_path / "crops" / "a1-2.jpg").write_bytes(b"jpg")
-    plan = planning.build_plan(make_row(number="2", dish="2", notes=""), "B", tmp_path, pages, {})
+    plan = planning.build_plan(make_row(number="2", dish="2", notes=""), planning.Book("B", tmp_path, pages, {}))
     assert plan.photo == tmp_path / "crops/a1-2.jpg"
     assert plan.notes[1] == {"title": "Tomaten lieben auch", "text": "Estragon, Kerbel"}
     assert "Rezept Nr. 2 „Linsensuppe“" in plan.hint
@@ -129,6 +133,6 @@ def test_build_plan_numbered_recipe_with_side_note_and_own_plate(tmp_path):
 
 def test_build_plan_hint_unchanged_for_old_books(tmp_path):
     # alte Analysen ohne die neuen Felder: Hinweis wie bisher (sonst ändern sich Fingerabdrücke)
-    plan = planning.build_plan(make_row(), "B", tmp_path, make_pages(tmp_path), {})
+    plan = planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     assert plan.hint.startswith("Rezept „Linsensuppe“ von Seite 45")
     assert "Zutaten nur aus der gedruckten Zutatenliste" in plan.hint and "Randspalte" not in plan.hint
