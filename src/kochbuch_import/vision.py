@@ -100,6 +100,11 @@ cut-off recipe page next to it is dish_photo, not recipe_with_photo.
 
 Sticky notes and handwriting are personal notes stuck or written on the page, not printed
 content: never take titles, ingredients or page numbers from them.
+Printed lettering in a handwriting-style or decorative font (slogans like "Kiss the Cook",
+"ALL IN", stamps, labels in the page design, a large hand-lettered word next to or above the
+printed title like "Millionenglück" or "Pappardelle", writing that is part of a photo) is part of
+the book, not a note. A real note is written in pen or pencil, or stuck on, and comments on the
+recipe.
 
 page_type:
 - recipe: recipe text (ingredients and/or steps), no large photo of the dish
@@ -178,7 +183,11 @@ NOTES_PROMPT = """\
 This cookbook page has handwritten notes (sticky notes or writing on the page). Transcribe each
 note word for word in its original language, one entry per note. Describe drawn symbols in
 square brackets in the language of the book (e.g. "[trauriger Smiley]"). Ignore specks and
-printing marks. Return an empty list if there is no real note.
+printing marks. Printed lettering in a handwriting-style or decorative font (slogans like "Kiss the
+Cook", "ALL IN", stamps, labels in the page design, a large hand-lettered word next to or above the
+printed title like "Millionenglück" or "Pappardelle", writing that is part of a photo) is part of
+the book, not a note: leave it out. A real note is written in pen or pencil, or stuck on.
+Return an empty list if there is no real note.
 
 Give each entry a kind; split a note into several entries if it mixes kinds:
 - rating: a verdict on the dish - a smiley or a grumpy face, "lecker", "nie wieder", "nicht
