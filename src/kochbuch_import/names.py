@@ -11,6 +11,7 @@ import csv
 import json
 from pathlib import Path
 
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .naming import name_key
 
@@ -55,7 +56,7 @@ def _find(items: list[dict], name: str, claimed: frozenset[str] = frozenset()) -
 
 def apply(mealie: Mealie, backup_file: Path, dry_run: bool, fixes: list[dict] | None = None) -> list[str]:
     """Korrekturen anwenden; bereits korrekte Werte bleiben unangetastet (mehrfach ausführbar)."""
-    backup = json.loads(backup_file.read_text()) if backup_file.exists() else {"changes": []}
+    backup = read_json(backup_file, {"changes": []})
     log, items = [], {kind: mealie.organizers(kind) for kind in ("foods", "units")}
     fixes = fixes if fixes is not None else load_fixes()
     claimed = {kind: frozenset(f["name"] for f in fixes if f["kind"] == kind) for kind in items}
@@ -75,7 +76,7 @@ def apply(mealie: Mealie, backup_file: Path, dry_run: bool, fixes: list[dict] | 
             continue
         change = {"kind": fix["kind"], "id": item["id"], "field": fix["field"], "before": before, "after": fix["value"]}
         backup["changes"].append(change)
-        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        write_json(backup_file, backup)  # erst sichern, dann ändern
         item.update(mealie.update_organizer(fix["kind"], item["id"], {fix["field"]: fix["value"]}))
     return log
 
@@ -97,7 +98,7 @@ def undo(mealie: Mealie, backup_file: Path, dry_run: bool) -> list[str]:
             mealie.update_organizer(change["kind"], change["id"], {change["field"]: change["before"]})
     if not dry_run:
         backup["changes"] = remaining
-        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))
+        write_json(backup_file, backup)
     return log
 
 
@@ -118,7 +119,7 @@ class NounForms:
 
     def __init__(self, ask, cache_file: Path, overrides_file: Path = FORMS_FILE):
         self._ask, self._file = ask, cache_file  # ask([(name, line)]) -> {"items": [{input, singular, plural}]}
-        self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+        self._cache = read_json(cache_file, {})
         with overrides_file.open(newline="", encoding="utf-8") as f:
             self._overrides = {
                 r["name"].strip(): (r["singular"].strip(), r["plural"].strip()) for r in csv.DictReader(f)

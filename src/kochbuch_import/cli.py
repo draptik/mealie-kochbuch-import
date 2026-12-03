@@ -34,6 +34,7 @@ from . import (
 )
 from .config import Settings, load_settings, slugify, usd
 from .immich import Immich
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .naming import name_key
 from .vision import PAGE_SCHEMA, Vision
@@ -112,7 +113,7 @@ def cmd_analyze(settings: Settings, args) -> None:
         ):
             data = json.loads((out / name).read_text())
             data["_usage"] = {}  # schon in einem anderen Album bezahlt
-            (out / name).write_text(json.dumps(data, indent=1, ensure_ascii=False))
+            write_json(out / name, data)
             reused += 1
     if reused:
         print(f"{reused} Analysen aus anderen Alben übernommen (kostenlos)")
@@ -123,7 +124,7 @@ def cmd_analyze(settings: Settings, args) -> None:
 
     def analyse(entry: dict) -> None:
         result = vision.classify_page(folder / entry["preview"])
-        (out / f"{entry['asset_id']}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+        write_json(out / f"{entry['asset_id']}.json", result)
 
     print(f"Analysiere {len(todo)} von {len(entries)} Fotos ...")
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -142,13 +143,13 @@ class CachedVision:
 
     def __init__(self, vision: Vision, cache_file: Path):
         self._vision, self._file = vision, cache_file
-        self._cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+        self._cache = read_json(cache_file, {})
 
     def _cached(self, key_data: str, ask) -> dict:
         key = hashlib.sha256(key_data.encode()).hexdigest()
         if key not in self._cache:
             self._cache[key] = ask()
-            self._file.write_text(json.dumps(self._cache, indent=1, ensure_ascii=False))
+            write_json(self._file, self._cache)
             return dict(self._cache[key])
         return {**self._cache[key], "_usage": {}}
 
@@ -232,7 +233,7 @@ def cmd_group(settings: Settings, args) -> None:
             crop.crop_dish(folder / photo.preview, dish, target, photo.analysis.get("photo_bbox"))
             recipe.crop = str(target.relative_to(folder))
 
-    (folder / "groups.json").write_text(json.dumps(result.to_json(), indent=1, ensure_ascii=False))
+    write_json(folder / "groups.json", result.to_json())
     (folder / "pages.json").write_text(json.dumps({p.label: p.asset_id for p in pages}, indent=1))
     csv_target = folder / "recipes.csv"
     if csv_target.exists():
@@ -552,7 +553,7 @@ def cmd_descriptions(settings: Settings, args) -> None:
 
     def read(plan) -> None:
         result = vision.read_intro(plan.text_images, planning.normal_case(plan.title))
-        (cache / f"{plan.recipe_id}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+        write_json(cache / f"{plan.recipe_id}.json", result)
 
     print(f"Lese Einleitungstexte: {len(todo)} von {len(plans)} Rezepten ...")
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -606,7 +607,7 @@ def _food_review_data(settings: Settings, folder: Path, mealie: Mealie) -> tuple
     """Neue Lebensmittel (mit Vorschlägen, Claudes Empfehlungen) und Funde für review-foods."""
     state = importer.load_state(folder / "imported.json")
     items = newfoods.collect(mealie, state, newfoods.load_approved(), ingredients.load_food_aliases())
-    (folder / "new-foods.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
+    write_json(folder / "new-foods.json", items)
     proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
     proposals = newfoods.with_food_hints(proposals, folder / newfoods.FOOD_HINTS_FILE)
     result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder)
@@ -665,7 +666,7 @@ def _apply_food_decisions(settings: Settings, folder: Path, mealie: Mealie, rows
     mapped = mapped + renamed
     print(f"Zeilen korrigiert (line_fixes.csv) in: {', '.join(fixed) or '-'}")
     items_file = folder / "new-foods.json"
-    items = json.loads(items_file.read_text()) if items_file.exists() else []
+    items = read_json(items_file, [])
     redo = sorted({x["recipe"] for i in items if i["name"] in mapped for x in i["lines"]} | set(fixed))
     if redo:
         print(f"Zutaten neu zerlegen: {','.join(redo)}")
@@ -678,7 +679,7 @@ def cmd_review_names(settings: Settings, args) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     print("Lese Lebensmittel, Einheiten und alle Rezepte ...")
     inv = stammdaten.inventory(mealie)
-    (folder / "inventory.json").write_text(json.dumps(inv, indent=1, ensure_ascii=False))
+    write_json(folder / "inventory.json", inv)
     vision = Vision(settings.openai_model)
     proposals, groups = {}, {}
     for kind in ("foods", "units"):
@@ -687,7 +688,7 @@ def cmd_review_names(settings: Settings, args) -> None:
         trimmed = {t["id"]: t for t in stammdaten.trims(inv[kind])}
         proposals[kind] = [p for p in found if p["id"] not in trimmed] + list(trimmed.values())
         groups[kind] = stammdaten.duplicates(inv[kind])
-    (folder / "proposals.json").write_text(json.dumps(proposals, indent=1, ensure_ascii=False))
+    write_json(folder / "proposals.json", proposals)
     stammdaten.write_review(proposals, groups, folder / "review.html")
     usage = {"input_tokens": 0, "output_tokens": 0}
     for f in (folder / "answers").glob("*.json"):
@@ -757,7 +758,7 @@ def cmd_reparse(settings: Settings, args) -> None:
     bad_foods = {p["id"] for p in proposals if p["category"] == "problem"}
     bad_units = {u["id"] for u in mealie.organizers("units") if u["name"] in JUNK_UNITS}
     changes = reparse.plan(mealie, bad_foods, bad_units)
-    plan_file.write_text(json.dumps(changes, indent=1, ensure_ascii=False))
+    write_json(plan_file, changes)
     reparse.write_review(changes, folder / "reparse-review.html")
     created = sorted({n for c in changes for _, n in c["new_items"]})
     print(f"{len(changes)} Zeilen in {len({c['recipe'] for c in changes})} Rezepten; neu anzulegen: {len(created)}")

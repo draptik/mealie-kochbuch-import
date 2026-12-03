@@ -11,6 +11,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 
 MERGES_FILE = Path(__file__).with_name("merges.csv")
@@ -52,7 +53,7 @@ def run(mealie: Mealie, log_file: Path, dry_run: bool, merges: list[dict] | None
     plan = merges if merges is not None else load_merges()
     items = {kind: mealie.organizers(kind) for kind in KEY}
     refs = usages(mealie)
-    log = json.loads(log_file.read_text()) if log_file.exists() else {"merges": []}
+    log = read_json(log_file, {"merges": []})
     out = []
     for merge in plan:
         kind = merge["kind"]
@@ -69,7 +70,7 @@ def run(mealie: Mealie, log_file: Path, dry_run: bool, merges: list[dict] | None
         entry = {"at": datetime.now().isoformat(timespec="seconds"), "kind": kind, "from": source, "to": target}
         entry["lines"] = lines
         log["merges"].append(entry)
-        log_file.write_text(json.dumps(log, indent=1, ensure_ascii=False))  # erst notieren, dann ändern
+        write_json(log_file, log)  # erst notieren, dann ändern
         mealie.merge_organizer(kind, source["id"], target["id"])
         items[kind] = [i for i in items[kind] if i["id"] != source["id"]]
         refs.setdefault(target["id"], []).extend(lines)

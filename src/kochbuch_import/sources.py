@@ -5,9 +5,9 @@ und bekommt `Quelle: Web`. Rezepte ohne Buch und ohne Link werden nur gemeldet -
 stammen, weiß nur der Nutzer. Wiederholbar: neue Web-Importe werden beim nächsten Lauf
 nachgezogen, Vorhandenes bleibt."""
 
-import json
 from pathlib import Path
 
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .planning import BOOK_PREFIX
 
@@ -16,7 +16,7 @@ WEB_TAG = "Quelle: Web"
 
 def tag_web_recipes(mealie: Mealie, backup_file: Path, dry_run: bool = False) -> list[str]:
     log, missing_link = [], []
-    backup = json.loads(backup_file.read_text()) if backup_file.exists() else {}
+    backup = read_json(backup_file, {})
     for recipe in sorted(mealie.all_recipes(), key=lambda r: r["name"].casefold()):
         names = [t["name"] for t in recipe.get("tags") or []]
         if any(n.startswith(BOOK_PREFIX) for n in names) or WEB_TAG in names:
@@ -28,6 +28,6 @@ def tag_web_recipes(mealie: Mealie, backup_file: Path, dry_run: bool = False) ->
         if dry_run:
             continue
         backup.setdefault(recipe["slug"], recipe.get("tags") or [])
-        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        write_json(backup_file, backup)  # erst sichern, dann ändern
         mealie.add_tags_and_notes(recipe["slug"], [WEB_TAG], [])
     return log + missing_link

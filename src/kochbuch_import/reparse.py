@@ -10,12 +10,12 @@ sichert vorher die komplette Zutatenliste des Rezepts (reparse-log.json).
 """
 
 import copy
-import json
 import re
 from datetime import datetime
 from pathlib import Path
 
 from .ingredients import structured_ingredients
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .naming import accentless
 
@@ -168,7 +168,7 @@ def plan(mealie: Mealie, bad_foods: set[str], bad_units: set[str]) -> list[dict]
 def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = frozenset()) -> list[str]:
     """Freigegebene Zeilen schreiben; pro Rezept vorher die komplette Zutatenliste sichern."""
     mealie = _Guarded(mealie, set(bad), create=True)
-    log = json.loads(log_file.read_text()) if log_file.exists() else {"recipes": []}
+    log = read_json(log_file, {"recipes": []})
     done = set(log.setdefault("applied", []))  # ein zweiter Aufruf darf nichts doppelt schreiben
     by_recipe: dict[str, list[dict]] = {}
     for change in approved:
@@ -187,7 +187,7 @@ def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = 
         log["recipes"].append(
             {"at": datetime.now().isoformat(timespec="seconds"), "recipe": slug, "before": copy.deepcopy(current)}
         )
-        log_file.write_text(json.dumps(log, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        write_json(log_file, log)  # erst sichern, dann ändern
         new_list = []
         for index, ingredient in enumerate(current):
             change = next((c for c in changes if c["index"] == index), None)
@@ -201,7 +201,7 @@ def apply(mealie: Mealie, approved: list[dict], log_file: Path, bad: set[str] = 
                 new_list.append(row)
         mealie.set_ingredients(slug, new_list)
         log["applied"] += [_change_key(c) for c in changes]
-        log_file.write_text(json.dumps(log, indent=1, ensure_ascii=False))
+        write_json(log_file, log)
         out.append(f"{slug}: {len(changes)} Zeilen neu")
     return out
 

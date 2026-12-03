@@ -4,10 +4,10 @@ Namen, gebeugte Formen, Aufzählungen) und die freigegebenen Zuordnungen aus foo
 import copy
 import csv
 import itertools
-import json
 import re
 from pathlib import Path
 
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .naming import name_key
 
@@ -636,7 +636,7 @@ class ParseCache:
 
     def __init__(self, path: Path, fresh: bool = False):
         self.path, self.fresh = path, fresh
-        self.data = json.loads(path.read_text()) if path.exists() else {}
+        self.data = read_json(path, {})
         self._asked: set[str] = set()
 
     def parse(self, mealie: Mealie, lines: list[str], ask) -> list[dict]:
@@ -645,7 +645,7 @@ class ParseCache:
             for line, answer in zip(missing, ask(missing)):
                 self.data[line] = answer["ingredient"]
                 self._asked.add(line)
-            self.path.write_text(json.dumps(self.data, indent=1, ensure_ascii=False))
+            write_json(self.path, self.data)
         return [{"input": line, "ingredient": self._current(mealie, self.data[line])} for line in lines]
 
     @staticmethod

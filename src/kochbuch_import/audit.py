@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from .ingredients import load_food_aliases, unit_words
+from .jsonfile import read_json
 from .mealie import Mealie
 from .names import same_spelling
 from .naming import name_key
@@ -113,7 +114,7 @@ def recipe_findings(recipe: dict, alias_names: dict[str, list[str]] | None = Non
 def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: set[str] | None = None) -> dict:
     """Prüft alle neu angelegten Rezepte des Albums (Dubletten nicht: deren Zutaten sind
     unverändert), schreibt audit.json + zutaten.html und gibt die Funde zurück."""
-    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+    state = read_json(state_file, {})
     result = {"recipes": [], "new_foods": [f["name"] for f in state.get("created_foods", [])]}
     alias_names = _alias_names(load_food_aliases())
     for recipe_id, slug in sorted(state.get("recipes", {}).items()):

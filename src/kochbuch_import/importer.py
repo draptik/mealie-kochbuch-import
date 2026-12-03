@@ -13,13 +13,14 @@ import re
 from pathlib import Path
 
 from .ingredients import structured_ingredients, without_generic_titles
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .planning import AUTHOR_PREFIX, CHAPTER_PREFIX, UNCHECKED_TAG, Plan, normal_case
 
 
 def load_state(state_file: Path) -> dict:
     """{"recipes": {Rezept-ID: Slug}, "created_tags": [...], "created_foods"/"created_units": [{id, name}]}."""
-    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+    state = read_json(state_file, {})
     return {
         "recipes": state.get("recipes", {}),
         "created_tags": state.get("created_tags", []),
@@ -33,7 +34,7 @@ def load_state(state_file: Path) -> dict:
 
 
 def save_state(state_file: Path, state: dict) -> None:
-    state_file.write_text(json.dumps(state, indent=1, ensure_ascii=False))
+    write_json(state_file, state)
 
 
 def _remember_created(mealie: Mealie, state: dict) -> None:
@@ -130,7 +131,7 @@ def run(
     state = load_state(state_file)
     created = []
     if _is_empty(state):  # erster Import (oder alles zurückgerollt): Ausgangszustand festhalten
-        baseline_file(state_file).write_text(json.dumps(mealie.inventory(), indent=1, ensure_ascii=False))
+        write_json(baseline_file(state_file), mealie.inventory())
     for plan in plans:
         slug = state["recipes"].get(plan.recipe_id) or state["merged"].get(plan.recipe_id, {}).get("slug")
         if slug and mealie.exists(slug):
@@ -202,7 +203,7 @@ def mark_checked(mealie: Mealie, state_file: Path, dry_run: bool = False) -> lis
     Rezepte ohne --force in Ruhe."""
     state, log = load_state(state_file), []
     backup_file = state_file.with_name("ungeprueft-backup.json")
-    backup = json.loads(backup_file.read_text()) if backup_file.exists() else {}
+    backup = read_json(backup_file, {})
     entries = [(rid, slug, None) for rid, slug in state["recipes"].items()]
     entries += [(rid, m["slug"], m) for rid, m in state["merged"].items()]
     for recipe_id, slug, merged in entries:
@@ -218,7 +219,7 @@ def mark_checked(mealie: Mealie, state_file: Path, dry_run: bool = False) -> lis
         if dry_run:
             continue
         backup.setdefault(slug, tags)
-        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        write_json(backup_file, backup)  # erst sichern, dann ändern
         mealie.remove_tags_and_notes(slug, drop, [])
         if merged is not None and merged.get("after"):
             merged["after"] = fingerprint(mealie.recipe(slug))  # Rollback erkennt die Ergänzung weiter als unsere
@@ -445,7 +446,7 @@ def refresh(
     state, log = load_state(state_file), []
     target = PreviewMealie(mealie) if dry_run else mealie
     backup_file = state_file.with_name("refresh-backup.json")
-    backup = json.loads(backup_file.read_text()) if backup_file.exists() else []
+    backup = read_json(backup_file, [])
     for recipe_id, slug in state["recipes"].items():
         if only and recipe_id not in only:
             continue
@@ -464,7 +465,7 @@ def refresh(
         if dry_run or not changes:
             continue
         backup.append({"recipe": recipe_id, "slug": slug, "ingredients": before})
-        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+        write_json(backup_file, backup)  # erst sichern, dann ändern
         try:
             mealie.set_ingredients(slug, after)
         finally:
