@@ -2764,10 +2764,8 @@ foods,Gelbe Linse,name,Gelbe Linse
 units,Handvoll,pluralName,Handvoll
 units,Messerspitze,pluralName,Messerspitzen
 units,Glas,pluralName,Gläser
-units,Msp,pluralName,Msp
 units,Stängel,pluralName,Stängel
 units,cm,pluralName,cm
-units,Pck,pluralName,Pck
 units,Streifen,pluralName,Streifen
 units,Beet,pluralName,Beete
 units,Beutel,pluralName,Beutel
@@ -2793,3 +2791,20 @@ units,Rolle,pluralName,Rollen
 foods,-Tsukemono,name,Tsukemono
 foods,Tsukemono,pluralName,Tsukemono
 foods,Weißer Rettich,pluralName,Weißer Rettich
+units,Messerspitze,abbreviation,Msp
+units,Packung,abbreviation,Pck
+units,Hauch,pluralName,Hauch
+units,Flocke,pluralName,Flocken
+units,Würfel,pluralName,Würfel
+foods,Rapsöl,pluralName,Rapsöl
+foods,Butterschmalz,pluralName,Butterschmalz
+foods,Cornflakes,pluralName,Cornflakes
+foods,Suppengemüse,pluralName,Suppengemüse
+foods,Schnittlauchröllchen,pluralName,Schnittlauchröllchen
+foods,Rinderfilet,pluralName,Rinderfilets
+foods,gemahlener Kreuzkümmel,name,gemahlener Kreuzkümmel
+foods,gemahlener Kreuzkümmel,pluralName,gemahlener Kreuzkümmel
+foods,Ama­rant,name,Amarant
+foods,Amarant,pluralName,Amarant
+foods,Vegane Ma­yon­nai­se,name,Vegane Mayonnaise
+foods,Vegane Mayonnaise,pluralName,Vegane Mayonnaise
