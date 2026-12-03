@@ -12,11 +12,12 @@ ab „Quelle“ (Quelle + handschriftliche Notizen). Ersetzt wird nur der Teil a
 „Quelle“; was davor steht, bleibt. Vor jeder Änderung wird der alte Stand gesichert
 (sync-backup.json, altes Bild in sync-backup/)."""
 
-import json
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .importer import _remember_created, fingerprint, load_state, save_state, shorten
+from .jsonfile import read_json, write_json
 from .planning import AUTHOR_PREFIX, CHAPTER_PREFIX, UNCHECKED_TAG, Plan
 
 SOURCE_TITLE = "Quelle"
@@ -85,37 +86,132 @@ def _apply_tags(mealie, slug: str, add: list[str], remove: list[str]) -> None:
         mealie.remove_tags_and_notes(slug, remove, [])
 
 
-def _sync_book_only(mealie, state, state_file, plan, slug, merged, dry_run, backup, backup_file, log, keep) -> None:
-    """Nur Buchdaten abgleichen - auch bei geprüften Rezepten; Notizen und Portionen bleiben."""
-    recipe = mealie.recipe(slug)
-    add, remove = _tag_diff([t["name"] for t in recipe.get("tags") or []], plan, None if merged is not None else keep)
-    description = None if merged is not None else _description_change(recipe, plan)
-    if plan.chapter is None and not plan.authors and plan.description is None:
-        log.append(f"{plan.recipe_id} {slug}: keine Buchdaten (kein Kapitel, Autor oder Beschreibung)")
-        return
-    if not add and not remove and description is None:
-        log.append(f"{plan.recipe_id} {slug}: passt")
-        return
-    log.append(f"{plan.recipe_id} {slug}: {'würde geändert' if dry_run else 'geändert'}")
-    log += _tag_lines(add, remove)
-    if description is not None:
-        log += _description_lines(recipe, description)
-    if dry_run:
-        return
-    entry = {"recipe": plan.recipe_id, "slug": slug, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
-    entry["tags"] = recipe.get("tags") or []
-    entry["description"] = recipe.get("description") or ""
-    backup.append(entry)
-    backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+@dataclass
+class _Run:
+    """Was alle Rezepte eines sync-Laufs teilen."""
+
+    mealie: object
+    state: dict
+    state_file: Path
+    dry_run: bool
+    backup: list = field(default_factory=list)
+
+    @property
+    def backup_file(self) -> Path:
+        return self.state_file.with_name("sync-backup.json")
+
+    def back_up(self, entry: dict) -> None:
+        self.backup.append(entry)
+        write_json(self.backup_file, self.backup)
+
+    def remember_created_tags(self) -> None:
+        """Neu angelegte Tags notieren: rollback darf sie wieder löschen."""
+        _remember_created(self.mealie, self.state)
+        save_state(self.state_file, self.state)
+
+
+@dataclass
+class _Change:
+    """Geplante Änderung an einem Rezept. before: die alten Werte für sync-backup.json."""
+
+    recipe: dict
+    before: dict
+    lines: list[str]
+    add: list[str]
+    remove: list[str]
+    description: str | None
+    notes: list[dict] | None = None  # neue Notizen; None = bleiben
+    servings: float | None = None
+    photo: Path | None = None
+
+
+def _book_data_change(recipe: dict, plan: Plan, keep: set[str] | None, own_description: bool) -> _Change:
+    """Nur Kapitel/Autor-Tags und Beschreibung. own_description=False bei ergänzten Dubletten."""
+    add, remove = _tag_diff([t["name"] for t in recipe.get("tags") or []], plan, keep)
+    description = _description_change(recipe, plan) if own_description else None
+    lines = _tag_lines(add, remove) + (_description_lines(recipe, description) if description is not None else [])
+    before = {"tags": recipe.get("tags") or [], "description": recipe.get("description") or ""}
+    return _Change(recipe, before, lines, add, remove, description)
+
+
+def _full_change(recipe: dict, plan: Plan, photo: bool, keep: set[str]) -> _Change | None:
+    """Notizen, Portionen, ggf. Foto und Buchdaten; None, wenn unsere Notizen nicht zu finden sind."""
+    notes = recipe.get("notes") or []
+    start = _ours_start(notes)
+    if start is None:
+        return None
+    new_notes = notes[:start] + plan.notes
+    lines = _note_changes(notes[start:], plan.notes)
+    old_servings = recipe.get("recipeServings")
+    servings = plan.servings if plan.servings and plan.servings != old_servings else None
+    if servings:
+        lines.append(f"  Portionen: {old_servings:g} -> {servings:g}" if old_servings else f"  Portionen: {servings:g}")
+    new_photo = plan.photo if photo and plan.photo else None
+    if new_photo:
+        lines.append(f"  Foto: {new_photo.name}")
+    book = _book_data_change(recipe, plan, keep, own_description=True)
+    before = {"notes": notes, "servings": old_servings, **book.before}
+    changed_notes = new_notes if _short(notes) != _short(new_notes) else None
+    return _Change(
+        recipe, before, lines + book.lines, book.add, book.remove, book.description, changed_notes, servings, new_photo
+    )
+
+
+def _back_up_image(run: _Run, slug: str, recipe: dict) -> str | None:
+    """Altes Rezeptbild nach sync-backup/ sichern; Pfad relativ zum Buchordner."""
+    old_image = run.mealie.image_bytes(recipe["id"]) if recipe.get("image") else None
+    if not old_image:
+        return None
+    target = run.state_file.parent / "sync-backup" / f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.webp"
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(old_image)
+    return str(target.relative_to(run.state_file.parent))
+
+
+def _apply(run: _Run, recipe_id: str, slug: str, change: _Change, merged: dict | None = None) -> None:
+    """Erst sichern, dann ändern."""
+    entry = {"recipe": recipe_id, "slug": slug, "time": time.strftime("%Y-%m-%d %H:%M:%S"), **change.before}
+    image = _back_up_image(run, slug, change.recipe) if change.photo else None
+    if image:
+        entry["image"] = image
+    run.back_up(entry)
+    mealie = run.mealie
+    if change.notes is not None:
+        mealie.set_tags_and_notes(slug, change.recipe.get("tags") or [], change.notes)
+    if change.servings:
+        mealie.set_details(slug, change.servings)
+    if change.photo:
+        mealie.set_image(slug, change.photo)
+    if change.description is not None:
+        mealie.set_description(slug, change.description)
     try:
-        if description is not None:
-            mealie.set_description(slug, description)
-        _apply_tags(mealie, slug, add, remove)
+        _apply_tags(mealie, slug, change.add, change.remove)
         if merged is not None and merged.get("after"):
             merged["after"] = fingerprint(mealie.recipe(slug))  # Rollback erkennt die Ergänzung als unsere
     finally:
-        _remember_created(mealie, state)  # neu angelegte Tags: rollback darf sie wieder löschen
-        save_state(state_file, state)
+        run.remember_created_tags()
+
+
+def _report(log: list[str], recipe_id: str, slug: str, change: _Change, dry_run: bool) -> None:
+    status = ("würde geändert" if dry_run else "geändert") if change.lines else "passt"
+    log.append(f"{recipe_id} {slug}: {status}")
+    log += change.lines
+
+
+def _sync_book_only(run: _Run, plan: Plan, slug: str, merged: dict | None, keep: set[str], log: list[str]) -> None:
+    """Nur Buchdaten abgleichen - auch bei geprüften Rezepten; Notizen und Portionen bleiben."""
+    if plan.chapter is None and not plan.authors and plan.description is None:
+        log.append(f"{plan.recipe_id} {slug}: keine Buchdaten (kein Kapitel, Autor oder Beschreibung)")
+        return
+    is_merged = merged is not None  # ergänzte Dublette: Beschreibung nicht von uns, Kapitel nur dieses Buchs
+    change = _book_data_change(run.mealie.recipe(slug), plan, None if is_merged else keep, not is_merged)
+    _report(log, plan.recipe_id, slug, change, run.dry_run)
+    if change.lines and not run.dry_run:
+        _apply(run, plan.recipe_id, slug, change, merged)
+
+
+def _is_checked(mealie, slug: str) -> bool:
+    return UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}
 
 
 def sync(
@@ -133,81 +229,30 @@ def sync(
 
     foreign_chapters: Slug -> Kapitel-Tags anderer Bücher, die dieses Rezept als Dublette ergänzt
     haben; die bleiben."""
-    state, log = load_state(state_file), []
-    backup_file = state_file.with_name("sync-backup.json")
-    backup = json.loads(backup_file.read_text()) if backup_file.exists() else []
+    run = _Run(mealie, load_state(state_file), state_file, dry_run)
+    run.backup = read_json(run.backup_file, [])
+    log: list[str] = []
     for plan in plans:
         recipe_id = plan.recipe_id
-        merged = state["merged"].get(recipe_id)
-        slug = state["recipes"].get(recipe_id) or (merged or {}).get("slug")
+        merged = run.state["merged"].get(recipe_id)
+        slug = run.state["recipes"].get(recipe_id) or (merged or {}).get("slug")
         if (only and recipe_id not in only) or not slug:
             continue
         if not mealie.exists(slug):
             log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
             continue
+        keep = (foreign_chapters or {}).get(slug, set())
         if book_only or merged is not None:  # Dublette: Inhalt nicht von uns, nur die Tags
-            keep = (foreign_chapters or {}).get(slug, set())
-            _sync_book_only(mealie, state, state_file, plan, slug, merged, dry_run, backup, backup_file, log, keep)
+            _sync_book_only(run, plan, slug, merged, keep, log)
             continue
-        if not force and UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}:
+        if not force and _is_checked(mealie, slug):
             log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force ändert)")
             continue
-        recipe = mealie.recipe(slug)
-        notes = recipe.get("notes") or []
-        start = _ours_start(notes)
-        if start is None:
+        change = _full_change(mealie.recipe(slug), plan, photo, keep)
+        if change is None:
             log.append(f"{recipe_id} {slug}: keine Notiz '{SOURCE_TITLE}' - Notizen von Hand geändert? übersprungen")
             continue
-        new_notes = notes[:start] + plan.notes
-        changes = _note_changes(notes[start:], plan.notes)
-        old_servings = recipe.get("recipeServings")
-        servings = plan.servings if plan.servings and plan.servings != old_servings else None
-        if servings:
-            changes.append(
-                f"  Portionen: {old_servings:g} -> {servings:g}" if old_servings else f"  Portionen: {servings:g}"
-            )
-        new_photo = plan.photo if photo and plan.photo else None
-        if new_photo:
-            changes.append(f"  Foto: {new_photo.name}")
-        keep = (foreign_chapters or {}).get(slug, set())
-        add, remove = _tag_diff([t["name"] for t in recipe.get("tags") or []], plan, keep)
-        changes += _tag_lines(add, remove)
-        description = _description_change(recipe, plan)
-        if description is not None:
-            changes += _description_lines(recipe, description)
-        log.append(
-            f"{recipe_id} {slug}: {'würde geändert' if dry_run else 'geändert'}"
-            if changes
-            else f"{recipe_id} {slug}: passt"
-        )
-        log += changes
-        if dry_run or not changes:
-            continue
-        entry = {"recipe": recipe_id, "slug": slug, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "notes": notes}
-        entry["servings"] = old_servings
-        entry["tags"] = recipe.get("tags") or []
-        entry["description"] = recipe.get("description") or ""
-        if new_photo:
-            old_image = mealie.image_bytes(recipe["id"]) if recipe.get("image") else None
-            if old_image:
-                target = state_file.parent / "sync-backup" / f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.webp"
-                target.parent.mkdir(exist_ok=True)
-                target.write_bytes(old_image)
-                entry["image"] = str(target.relative_to(state_file.parent))
-        backup.append(entry)
-        backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
-        if _short(notes) != _short(new_notes):
-            mealie.set_tags_and_notes(slug, recipe.get("tags") or [], new_notes)
-        if servings:
-            mealie.set_details(slug, servings)
-        if new_photo:
-            mealie.set_image(slug, new_photo)
-        if description is not None:
-            mealie.set_description(slug, description)
-        if add or remove:
-            try:
-                _apply_tags(mealie, slug, add, remove)
-            finally:
-                _remember_created(mealie, state)
-                save_state(state_file, state)
+        _report(log, recipe_id, slug, change, dry_run)
+        if change.lines and not dry_run:
+            _apply(run, recipe_id, slug, change)
     return log

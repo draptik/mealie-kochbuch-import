@@ -1,11 +1,12 @@
 """Dublette Buch/Webseite: Buchfassung behalten und mit Tags, Bewertung, Essensplan und Bild der
 Web-Fassung ergänzen, dann die Web-Fassung sichern und löschen (Befehl dublette)."""
 
-import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from .importer import _restore_merged, load_state, save_state, shorten
+from .jsonfile import read_json, write_json
 from .mealie import Mealie
 
 
@@ -41,7 +42,7 @@ def replace_web_copy(
     aus der Sicherung nachgetragen. Mealies Zähler "(1)"
     im Namen der Buchfassung fällt dann weg. Nur für ein Rezept, das als eigenes Rezept importiert
     ist; ein bloß ergänztes erst mit unmerge() zurücksetzen und neu anlegen."""
-    state, log = load_state(state_file), []
+    state = load_state(state_file)
     slug = state["recipes"].get(recipe_id)
     if not slug or not mealie.exists(slug):
         return [f"{recipe_id}: keine Buchfassung in Mealie - nichts zu tun"]
@@ -51,77 +52,114 @@ def replace_web_copy(
         return [f"{recipe_id}: {web_slug} gibt es nicht in Mealie"]
     if web_slug in state["recipes"].values() or web_slug == slug:
         return [f"{recipe_id}: {web_slug} ist selbst ein Buchrezept - abgebrochen"]
-    book, web = mealie.recipe(slug), mealie.recipe(web_slug)
-    on_book = {t["name"].casefold() for t in book.get("tags") or []}
-    tags = [t for t in web.get("tags") or [] if t["name"].casefold() not in on_book]
-    book_cats = {c["id"] for c in book.get("recipeCategory") or []}
-    cats = [c for c in web.get("recipeCategory") or [] if c["id"] not in book_cats]
-    book_notes = [(n.get("title"), n.get("text")) for n in book.get("notes") or []]
-    notes = [n for n in web.get("notes") or [] if (n.get("title"), n.get("text")) not in book_notes]
-    org_url = web.get("orgURL") if not book.get("orgURL") else None
-    nutrition = (
-        web.get("nutrition") if _has_values(web.get("nutrition")) and not _has_values(book.get("nutrition")) else None
-    )
-    rating = mealie.self_rating(web["id"])
-    plans = mealie.mealplan_entries(web["id"])
-    name = re.sub(r"\s*\(\d+\)$", "", book.get("name") or "")
-    verb = "würde" if dry_run else "wird"
-    log.append(f"{recipe_id} {book.get('name')}")
-    log.append(f"  bleibt: Buchfassung {slug}" + (f" - Name ohne Zähler: {name}" if name != book.get("name") else ""))
-    log.append(f"  {verb} gelöscht (vorher gesichert): {web.get('name')} ({web_slug})")
-    log.append(f"  übernimmt Tags: {', '.join(t['name'] for t in tags) or '-'}")
-    log.append(f"  übernimmt Kategorien: {', '.join(c['name'] for c in cats) or '-'}")
-    log.append(f"  übernimmt Quell-Link: {org_url or '-'}")
-    log.append(f"  übernimmt Nährwerte: {'ja' if nutrition else '-'}")
-    log.append(
-        f"  übernimmt Notizen: {'; '.join((n.get('title') or '-') + ': ' + shorten(n.get('text') or '', 60) for n in notes) or '-'}"
-    )
-    fav = (rating or {}).get("isFavorite")
-    stars = (rating or {}).get("rating")
-    log.append(f"  übernimmt deine Bewertung: {f'{stars:g} Sterne' if stars else '-'}{', Favorit' if fav else ''}")
-    log.append(f"  Essensplan umhängen: {', '.join(e['date'] + ' ' + e['entryType'] for e in plans) or '-'}")
-    # nur ein echtes Web-Bild: ohne Quell-Link war es ein früherer Foto-Import der Buchseite (Tandoori-Puffer)
-    take_image = bool(web.get("image") and web.get("orgURL"))
-    log.append(f"  übernimmt Bild: {'ja (Buchfoto wird gesichert)' if take_image else '-'}")
-    _differences(book, web, log)
-    if dry_run:
-        return log
+    takeover = _takeover(mealie, mealie.recipe(slug), mealie.recipe(web_slug))
+    log = _describe(takeover, recipe_id, slug, web_slug, "würde" if dry_run else "wird")
+    if not dry_run:
+        log += _apply_takeover(mealie, state_file, state, recipe_id, slug, web_slug, takeover)
+    return log
 
+
+@dataclass
+class _Takeover:
+    """Was die Buchfassung von der Web-Fassung übernimmt (nur, was ihr fehlt)."""
+
+    book: dict
+    web: dict
+    tags: list[dict]
+    categories: list[dict]
+    notes: list[dict]
+    org_url: str | None
+    nutrition: dict | None
+    rating: dict | None
+    mealplans: list[dict]
+    name: str  # Name der Buchfassung ohne Mealies Zähler "(1)"
+    # nur ein echtes Web-Bild: ohne Quell-Link war es ein früherer Foto-Import der Buchseite (Tandoori-Puffer)
+    take_image: bool
+
+
+def _takeover(mealie: Mealie, book: dict, web: dict) -> _Takeover:
+    on_book = {t["name"].casefold() for t in book.get("tags") or []}
+    book_cats = {c["id"] for c in book.get("recipeCategory") or []}
+    book_notes = [(n.get("title"), n.get("text")) for n in book.get("notes") or []]
+    web_nutrition = web.get("nutrition")
+    return _Takeover(
+        book=book,
+        web=web,
+        tags=[t for t in web.get("tags") or [] if t["name"].casefold() not in on_book],
+        categories=[c for c in web.get("recipeCategory") or [] if c["id"] not in book_cats],
+        notes=[n for n in web.get("notes") or [] if (n.get("title"), n.get("text")) not in book_notes],
+        org_url=web.get("orgURL") if not book.get("orgURL") else None,
+        nutrition=web_nutrition if _has_values(web_nutrition) and not _has_values(book.get("nutrition")) else None,
+        rating=mealie.self_rating(web["id"]),
+        mealplans=mealie.mealplan_entries(web["id"]),
+        name=re.sub(r"\s*\(\d+\)$", "", book.get("name") or ""),
+        take_image=bool(web.get("image") and web.get("orgURL")),
+    )
+
+
+def _describe(t: _Takeover, recipe_id: str, slug: str, web_slug: str, verb: str) -> list[str]:
+    book, web = t.book, t.web
+    renamed = f" - Name ohne Zähler: {t.name}" if t.name != book.get("name") else ""
+    notes = "; ".join((n.get("title") or "-") + ": " + shorten(n.get("text") or "", 60) for n in t.notes)
+    stars, favorite = (t.rating or {}).get("rating"), (t.rating or {}).get("isFavorite")
+    log = [
+        f"{recipe_id} {book.get('name')}",
+        f"  bleibt: Buchfassung {slug}{renamed}",
+        f"  {verb} gelöscht (vorher gesichert): {web.get('name')} ({web_slug})",
+        f"  übernimmt Tags: {', '.join(x['name'] for x in t.tags) or '-'}",
+        f"  übernimmt Kategorien: {', '.join(c['name'] for c in t.categories) or '-'}",
+        f"  übernimmt Quell-Link: {t.org_url or '-'}",
+        f"  übernimmt Nährwerte: {'ja' if t.nutrition else '-'}",
+        f"  übernimmt Notizen: {notes or '-'}",
+        f"  übernimmt deine Bewertung: {f'{stars:g} Sterne' if stars else '-'}{', Favorit' if favorite else ''}",
+        f"  Essensplan umhängen: {', '.join(e['date'] + ' ' + e['entryType'] for e in t.mealplans) or '-'}",
+        f"  übernimmt Bild: {'ja (Buchfoto wird gesichert)' if t.take_image else '-'}",
+    ]
+    _differences(book, web, log)
+    return log
+
+
+def _apply_takeover(
+    mealie: Mealie, state_file: Path, state: dict, recipe_id: str, slug: str, web_slug: str, t: _Takeover
+) -> list[str]:
+    """Erst die Web-Fassung (und ggf. beide Bilder) sichern, dann übernehmen und löschen."""
+    book, web = t.book, t.web
     backup_file = state_file.with_name("dubletten-backup.json")
-    backup = json.loads(backup_file.read_text()) if backup_file.exists() else {}
-    backup[web_slug] = {"recipe": web, "rating": rating, "mealplans": plans, "replaced_by": slug}
-    backup_file.write_text(json.dumps(backup, indent=1, ensure_ascii=False))  # erst sichern, dann ändern
+    backup = read_json(backup_file, {})
+    backup[web_slug] = {"recipe": web, "rating": t.rating, "mealplans": t.mealplans, "replaced_by": slug}
+    write_json(backup_file, backup)
     image = mealie.image_bytes(web["id"])
     web_image = state_file.with_name(f"dubletten-backup-{web_slug}.webp")
     if image:
         web_image.write_bytes(image)
-        own = mealie.image_bytes(book["id"]) if take_image else None
+        own = mealie.image_bytes(book["id"]) if t.take_image else None
         if own:
             state_file.with_name(f"dubletten-backup-{slug}-buchfoto.webp").write_bytes(own)
     fields = {
-        "tags": (book.get("tags") or []) + tags,
-        "recipeCategory": (book.get("recipeCategory") or []) + cats,
-        "notes": (book.get("notes") or []) + notes,
+        "tags": (book.get("tags") or []) + t.tags,
+        "recipeCategory": (book.get("recipeCategory") or []) + t.categories,
+        "notes": (book.get("notes") or []) + t.notes,
     }
-    if org_url:
-        fields["orgURL"] = org_url
-    if nutrition:
-        fields["nutrition"] = nutrition
+    if t.org_url:
+        fields["orgURL"] = t.org_url
+    if t.nutrition:
+        fields["nutrition"] = t.nutrition
     mealie.patch_recipe(slug, fields)
-    if image and take_image:
+    if image and t.take_image:
         mealie.set_image(slug, web_image)
-    if rating and (rating.get("rating") or rating.get("isFavorite")):
-        mealie.set_self_rating(slug, rating.get("rating"), bool(rating.get("isFavorite")))
-    for entry in plans:
+    if t.rating and (t.rating.get("rating") or t.rating.get("isFavorite")):
+        mealie.set_self_rating(slug, t.rating.get("rating"), bool(t.rating.get("isFavorite")))
+    for entry in t.mealplans:
         mealie.set_mealplan_recipe(entry, book["id"])
     mealie.delete_recipe(web_slug)
     state.setdefault("replaced", {})[recipe_id] = {"slug": web_slug, "name": web.get("name")}
     save_state(state_file, state)
-    if name and name != book.get("name"):
-        new_slug = mealie.set_name(slug, name)
+    log = []
+    if t.name and t.name != book.get("name"):
+        new_slug = mealie.set_name(slug, t.name)
         state["recipes"][recipe_id] = new_slug
         save_state(state_file, state)
-        log.append(f"  umbenannt: {name} ({new_slug})")
+        log.append(f"  umbenannt: {t.name} ({new_slug})")
     log.append(f"  erledigt (Sicherung in {backup_file.name})")
     return log
 
