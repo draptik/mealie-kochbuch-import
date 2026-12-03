@@ -121,12 +121,12 @@ Mengenwaren ist Regel (`docs/zutaten-regeln.md`).
 
 ### Arbeitsweise mit dem Nutzer
 
-- Destruktive Schritte in Mealie nur nach Freigabeliste und mit Backup (Nutzer macht
-  Backup der Mealie-Instanz); vorher genau ansagen, was passiert, und sich daran halten.
+- Destruktive Schritte in Mealie nur nach Freigabeliste und mit Backup (der Nutzer sichert die
+  Mealie-Instanz selbst); vorher genau ansagen, was passiert, und sich daran halten.
 - Teilmengen eines Laufs heißen „Batch“, „Portionen“ nur für Rezept-Portionen.
 - Bei längeren Jobs die geschätzte Endzeit als Uhrzeit nennen.
 - Immer anzeigen, welche Ressource gerade aktiv ist (Nutzerwunsch): Statuszeile in Claude Code
-  (`scripts/statusline.py`: globale Statuszeile des Nutzers + Segment aus `data/activity.json`; 🌐 OpenAI / 🌐 OpenAI über Mealie /
+  (`scripts/statusline.py`: vorhandene Statuszeile + Segment aus `data/activity.json`; 🌐 OpenAI / 🌐 OpenAI über Mealie /
   🏠 Mealie / 🏠 Immich / 🏠 lokal, dahinter OpenAI-Kosten des Tages) und in jeder Nachricht über laufende Jobs nennen.
 - OpenAI-Guthaben kann nur der Nutzer sehen: vor großen Läufen nachfragen.
 

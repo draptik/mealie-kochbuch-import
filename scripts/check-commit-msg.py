@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """commit-msg-Hook: prüft das Format <gitmoji> <type>(<scope>): <Betreff>.
 
-Erlaubt sind nur die Emoji/Typ-Paare aus CLAUDE.md ("Commit-Nachrichten") - die, die in den
-anderen Repos tatsächlich verwendet werden. KI-Attribution ist überall in der Nachricht verboten.
+Erlaubt sind nur die Emoji/Typ-Paare aus CLAUDE.md ("Commit-Nachrichten"). KI-Attribution ist
+überall in der Nachricht verboten.
 
 Beispiele:
     ✨ feat(group): Layout pro Buch berücksichtigen

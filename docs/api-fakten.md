@@ -45,4 +45,5 @@ Im echten Betrieb (Homelab) geprüft; bei neuen Versionen nachprüfen.
 
 ## Einrichtung
 
-Mealies KI-Funktionen brauchen einen in Mealie eingerichteten OpenAI-Zugang (Teil der Mealie-Installation).
+Mealies KI-Funktionen (Rezept aus Bildern, Zutaten-Parser) brauchen einen in Mealie eingerichteten
+OpenAI-Zugang; das ist Teil der Mealie-Installation, nicht dieses Repos.
