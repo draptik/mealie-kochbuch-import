@@ -26,8 +26,11 @@ im Kurzablauf und Abschnitt 4.
 4. **Jede Ersatzzeile vorher im Probelauf testen**: in `line_fixes.csv` eintragen,
    `refresh --only R… --dry-run`, Ergebnis ansehen, ggf. wieder austragen. Nichts empfehlen, was
    du nicht gesehen hast.
-5. Seite neu erzeugen, dem Nutzer den Pfad nennen und in einem Satz sagen, wie viele
-   Empfehlungen drinstehen und wo er genau hinsehen sollte.
+5. `review-foods` erneut: Bleibt kein Fall offen, schreibt es **keine Seite** (Nutzerwunsch
+   03.12.2026: „Wenn es nichts zu prüfen gibt, braucht es auch keine Prüfseite“) - dann
+   `review-foods "<album>" --apply empfehlungen` und dem Nutzer kurz berichten, was übernommen
+   wurde (Beispiele, Auffälliges). Sonst die Seite öffnen und in einem Satz sagen, was zu
+   entscheiden ist.
 
 ## Regeln für die Empfehlungen
 
