@@ -16,7 +16,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from .audit import PROBLEMS
-from .importer import FOOD_ALIASES_FILE, LIGATURES, load_food_aliases
+from .ingredients import FOOD_ALIASES_FILE, LIGATURES, load_food_aliases
 from .mealie import Mealie
 from .naming import name_key, squeezed
 from .reparse import show

@@ -19,15 +19,18 @@ from . import (
     duplicates,
     group,
     importer,
+    ingredients,
     merge,
     names,
     newfoods,
+    planning,
     reparse,
     review,
     sources,
     stammdaten,
     sync,
     units,
+    web_copy,
 )
 from .config import Settings, load_settings, slugify, usd
 from .immich import Immich
@@ -265,7 +268,7 @@ def cmd_import(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "recipes.csv").exists():
         raise SystemExit(f"{folder / 'recipes.csv'} fehlt - erst 'kochbuch group' ausführen")
-    plans = importer.load_plans(args.album, folder, args.portionen)
+    plans = planning.load_plans(args.album, folder, args.portionen)
     if args.only:
         wanted = {x.strip().upper() for x in args.only.split(",")}
         plans = [p for p in plans if p.recipe_id in wanted]
@@ -284,7 +287,7 @@ def cmd_import(settings: Settings, args) -> None:
             if plan.recipe_id in state["recipes"] or plan.recipe_id in state["merged"]:
                 print(f"{plan.recipe_id} {plan.title}\n  schon importiert")
                 continue
-            title = importer.normal_case(plan.title)
+            title = planning.normal_case(plan.title)
             for other in duplicates.title_candidates(title, recipes, book_slugs):
                 print(
                     f"{plan.recipe_id} {plan.title}\n  mögliche Dublette (Titel): '{other['name']}' ({other['slug']})"
@@ -302,7 +305,7 @@ def cmd_import(settings: Settings, args) -> None:
     mealie = _mealie(settings)
     # neue Lebensmittel mit Singular/Plural ("Minzeblatt"/"Minzeblätter"), gemerkt für alle Bücher
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
-    mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
+    mealie.parse_cache = ingredients.ParseCache(settings.data_dir / PARSER_CACHE)
     state_file, line_fixes = folder / "imported.json", importer.load_line_fixes(folder)
     if args.batch_size:
         created = _import_batches(settings, mealie, plans, folder, line_fixes, args)
@@ -425,7 +428,7 @@ def _refresh(
 ) -> None:
     mealie = _mealie(settings)
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
-    mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE, fresh)
+    mealie.parse_cache = ingredients.ParseCache(settings.data_dir / PARSER_CACHE, fresh)
     state_file = folder / "imported.json"
     print("\n".join(importer.refresh(mealie, state_file, only, importer.load_line_fixes(folder), dry_run, force)))
     if dry_run:
@@ -456,7 +459,7 @@ def _foreign_chapters(settings: Settings, folder: Path) -> dict[str, set[str]]:
     for other in settings.data_dir.iterdir():
         if other == folder or not (other / "imported.json").exists():
             continue
-        tags = {importer.CHAPTER_PREFIX + name for _, name in importer.load_chapters(other)}
+        tags = {planning.CHAPTER_PREFIX + name for _, name in planning.load_chapters(other)}
         for entry in importer.load_state(other / "imported.json")["merged"].values():
             result.setdefault(entry["slug"], set()).update(tags)
     return result
@@ -469,15 +472,15 @@ def cmd_merge_duplicate(settings: Settings, args) -> None:
     rid = args.rezept.upper()
     mealie = _mealie(settings)
     if rid in state["recipes"]:
-        print("\n".join(importer.replace_web_copy(mealie, state_file, rid, args.ziel, args.dry_run)))
+        print("\n".join(web_copy.replace_web_copy(mealie, state_file, rid, args.ziel, args.dry_run)))
     elif state["merged"].get(rid, {}).get("slug") == args.ziel:
         # Schritt 1 von 2: bisher nur ergänzt - Web-Fassung exakt zurücksetzen, Buchfassung neu anlegen
         if not args.portionen:
             raise SystemExit("Schritt 1 legt die Buchfassung an: --portionen wie beim Import des Buchs angeben")
-        plans = [p for p in importer.load_plans(args.album, folder, args.portionen) if p.recipe_id == rid]
+        plans = [p for p in planning.load_plans(args.album, folder, args.portionen) if p.recipe_id == rid]
         if not plans:
             raise SystemExit(f"{rid} steht nicht (oder als skip) in recipes.csv")
-        print("\n".join(importer.unmerge(mealie, state_file, rid, args.dry_run)))
+        print("\n".join(web_copy.unmerge(mealie, state_file, rid, args.dry_run)))
         if args.dry_run:
             print(f"{rid}: Buchfassung würde neu angelegt (🌐 OpenAI über Mealie), mit Tag 'ungeprüft'")
             print(f'  danach prüfen, dann erneut: dublette "{args.album}" {rid} {args.ziel}')
@@ -485,7 +488,7 @@ def cmd_merge_duplicate(settings: Settings, args) -> None:
             mealie.noun_forms = names.NounForms(
                 Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json"
             )
-            mealie.parse_cache = importer.ParseCache(settings.data_dir / PARSER_CACHE)
+            mealie.parse_cache = ingredients.ParseCache(settings.data_dir / PARSER_CACHE)
             created = importer.run(mealie, plans, state_file, importer.load_line_fixes(folder))
             for slug in created:
                 print(f"{rid}: Buchfassung angelegt {settings.mealie_url}/g/home/r/{slug}")
@@ -514,7 +517,7 @@ def cmd_sync(settings: Settings, args) -> None:
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
     if args.foto and not only:
         raise SystemExit("--foto nur zusammen mit --only (Bilder werden immer neu hochgeladen)")
-    plans = importer.load_plans(args.album, folder, args.portionen)
+    plans = planning.load_plans(args.album, folder, args.portionen)
     mealie = _mealie(settings)
     log = sync.sync(
         mealie,
@@ -535,7 +538,7 @@ def cmd_sync(settings: Settings, args) -> None:
 def cmd_descriptions(settings: Settings, args) -> None:
     """Einleitungstexte lesen (kostet), mit Mealie vergleichen, descriptions.csv + Prüfseite schreiben."""
     folder = _album_dir(settings, args.album)
-    plans = importer.load_plans(args.album, folder)
+    plans = planning.load_plans(args.album, folder)
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
     state = importer.load_state(folder / "imported.json") if (folder / "imported.json").exists() else None
     if state:  # ergänzte Dubletten: deren Beschreibung ist nicht von uns
@@ -548,7 +551,7 @@ def cmd_descriptions(settings: Settings, args) -> None:
     vision = Vision(settings.openai_model)
 
     def read(plan) -> None:
-        result = vision.read_intro(plan.text_images, importer.normal_case(plan.title))
+        result = vision.read_intro(plan.text_images, planning.normal_case(plan.title))
         (cache / f"{plan.recipe_id}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
 
     print(f"Lese Einleitungstexte: {len(todo)} von {len(plans)} Rezepten ...")
@@ -564,8 +567,8 @@ def cmd_descriptions(settings: Settings, args) -> None:
         for key, value in data.get("_usage", {}).items():
             usage[key] += value
     print(f"Einleitungstexte gesamt: {_cost(usage)}")
-    target = folder / importer.DESCRIPTIONS_FILE
-    chosen = importer.load_descriptions(folder)  # schon vorhanden: mit Korrekturen, das schreibt sync
+    target = folder / planning.DESCRIPTIONS_FILE
+    chosen = planning.load_descriptions(folder)  # schon vorhanden: mit Korrekturen, das schreibt sync
     if target.exists() and not only:
         target = folder / "descriptions.suggested.csv"  # Korrekturen in der vorhandenen Datei nicht überschreiben
     if not only:
@@ -583,7 +586,7 @@ def cmd_descriptions(settings: Settings, args) -> None:
         items.append(
             {
                 "id": rid,
-                "title": importer.normal_case(pages[rid].title),
+                "title": planning.normal_case(pages[rid].title),
                 "page": rows[rid]["page"],
                 "pages": [str(i.relative_to(folder)) for i in pages[rid].text_images],
                 "current": current,
@@ -602,7 +605,7 @@ def cmd_descriptions(settings: Settings, args) -> None:
 def _food_review_data(settings: Settings, folder: Path, mealie: Mealie) -> tuple:
     """Neue Lebensmittel (mit Vorschlägen, Claudes Empfehlungen) und Funde für review-foods."""
     state = importer.load_state(folder / "imported.json")
-    items = newfoods.collect(mealie, state, newfoods.load_approved(), importer.load_food_aliases())
+    items = newfoods.collect(mealie, state, newfoods.load_approved(), ingredients.load_food_aliases())
     (folder / "new-foods.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
     proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
     proposals = newfoods.with_food_hints(proposals, folder / newfoods.FOOD_HINTS_FILE)

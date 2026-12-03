@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from .importer import load_food_aliases, unit_words
+from .ingredients import load_food_aliases, unit_words
 from .mealie import Mealie
 from .names import same_spelling
 from .naming import name_key

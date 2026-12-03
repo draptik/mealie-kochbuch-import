@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 from .group import Page, Recipe, Result
-from .importer import SKIP_STATUS, parse_notes
+from .planning import SKIP_STATUS, parse_notes
 
 CSV_FIELDS = [
     "recipe_id",

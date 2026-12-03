@@ -16,17 +16,8 @@ import json
 import time
 from pathlib import Path
 
-from .importer import (
-    AUTHOR_PREFIX,
-    CHAPTER_PREFIX,
-    UNCHECKED_TAG,
-    Plan,
-    _remember_created,
-    fingerprint,
-    load_state,
-    save_state,
-    shorten,
-)
+from .importer import _remember_created, fingerprint, load_state, save_state, shorten
+from .planning import AUTHOR_PREFIX, CHAPTER_PREFIX, UNCHECKED_TAG, Plan
 
 SOURCE_TITLE = "Quelle"
 

@@ -42,9 +42,9 @@ def test_approving_a_decomposed_name_twice_writes_one_row(tmp_path):
 
 
 def test_own_food_found_in_decomposed_line():
-    from kochbuch_import import importer
+    from kochbuch_import import ingredients
 
     aliases = {name_key("süßer Senf"): ("süßer Senf", "")}
     line = "1 TL süßer Senf"
-    food, note = importer._own_food({"id": "senf", "name": "Senf"}, "süßer", line, aliases)
+    food, note = ingredients._own_food({"id": "senf", "name": "Senf"}, "süßer", line, aliases)
     assert food["name"] == "süßer Senf" and note == ""

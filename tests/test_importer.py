@@ -6,22 +6,22 @@ import json
 import httpx
 import pytest
 
-from kochbuch_import import importer, sync
+from kochbuch_import import importer, ingredients, planning, sync, web_copy
 from kochbuch_import.mealie import Mealie
 
 
 def test_parse_notes():
-    assert importer.parse_notes("") == []
-    assert importer.parse_notes("Bewertung (K): [Smiley] lecker | Zutaten: halbe Zuckermenge") == [
+    assert planning.parse_notes("") == []
+    assert planning.parse_notes("Bewertung (K): [Smiley] lecker | Zutaten: halbe Zuckermenge") == [
         {"title": "Bewertung (K)", "text": "[Smiley] lecker"},
         {"title": "Zutaten", "text": "halbe Zuckermenge"},
     ]
-    assert importer.parse_notes("von Hand ergänzt") == [{"title": "Notiz", "text": "von Hand ergänzt"}]
+    assert planning.parse_notes("von Hand ergänzt") == [{"title": "Notiz", "text": "von Hand ergänzt"}]
 
 
 def test_parse_notes_merges_same_title():
     value = "Bewertung: [Smiley] | Zutaten: - 100g Zuckerschoten\n200g weglassen | Bewertung: lecker | Zutaten: Mangold"
-    assert importer.parse_notes(value) == [
+    assert planning.parse_notes(value) == [
         {"title": "Bewertung", "text": "- [Smiley]\n- lecker"},
         {"title": "Zutaten", "text": "- 100g Zuckerschoten\n  200g weglassen\n- Mangold"},
     ]
@@ -54,7 +54,7 @@ def _pages(tmp_path):
 
 
 def test_build_plan(tmp_path):
-    plan = importer.build_plan(_row(), "Kochbuch: Pilot", tmp_path, _pages(tmp_path), {"R001": 44})
+    plan = planning.build_plan(_row(), "Kochbuch: Pilot", tmp_path, _pages(tmp_path), {"R001": 44})
     assert plan.text_images == [tmp_path / "previews/a2.jpg"]
     assert plan.photo == tmp_path / "crops/a1.jpg"
     assert plan.tags == ["Buch: Kochbuch: Pilot", "ungeprüft", "lecker"]
@@ -68,7 +68,7 @@ def test_build_plan(tmp_path):
 def test_build_plan_corrected_photo_without_crop(tmp_path):
     # Foto in recipes.csv auf eine Seite ohne Zuschnitt und ohne Gerichtsrahmen geändert:
     # ganzes Vorschaubild, keine erschlossene Fotoseite in der Quelle
-    plan = importer.build_plan(_row(photo_page="P003", verdict=""), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(photo_page="P003", verdict=""), "B", tmp_path, _pages(tmp_path), {})
     assert plan.photo == tmp_path / "previews/a3.jpg"
     assert plan.tags == ["Buch: B", "ungeprüft"]
     assert plan.notes[0] == {"title": "Quelle", "text": "B, S. 45"}
@@ -267,7 +267,7 @@ class FakeMealie:
 
 
 def test_run_is_idempotent(tmp_path):
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
     mealie, state = FakeMealie(), tmp_path / "imported.json"
     assert importer.run(mealie, [plan], state) == ["rezept-1"]
     assert mealie.recipes["rezept-1"]["photo"] == tmp_path / "crops/a1.jpg"
@@ -297,8 +297,8 @@ def test_run_is_idempotent(tmp_path):
 def _two_imported(tmp_path, existing_tags=()):
     pages = _pages(tmp_path)
     plans = [
-        importer.build_plan(_row(), "B", tmp_path, pages, {}),
-        importer.build_plan(_row(recipe_id="R002", verdict=""), "B", tmp_path, pages, {}),
+        planning.build_plan(_row(), "B", tmp_path, pages, {}),
+        planning.build_plan(_row(recipe_id="R002", verdict=""), "B", tmp_path, pages, {}),
     ]
     mealie, state = FakeMealie(existing_tags), tmp_path / "imported.json"
     importer.run(mealie, plans, state)
@@ -413,7 +413,7 @@ def test_refresh_leaves_checked_recipes_alone(tmp_path):
 
 
 def test_import_applies_line_fixes(tmp_path):
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
     mealie, state = FakeMealie(), tmp_path / "imported.json"
     importer.run(mealie, [plan], state, {"R001": {"Salz": "5 Salz"}})
     salt = mealie.recipes["rezept-1"]["ingredients"][1]
@@ -436,22 +436,22 @@ def test_parse_cache_gives_same_answer_and_current_ids(tmp_path):
         return [{"input": x, "ingredient": {"food": {"id": "food-Salz", "name": next(answers)}}} for x in lines]
 
     mealie.parse_ingredients = parse
-    mealie.parse_cache = importer.ParseCache(tmp_path / "cache.json")
-    first = importer._parse(mealie, ["etwas Salz", "etwas Salz"])
+    mealie.parse_cache = ingredients.ParseCache(tmp_path / "cache.json")
+    first = ingredients._parse(mealie, ["etwas Salz", "etwas Salz"])
     assert calls == [["etwas Salz"]] and first[1]["ingredient"]["food"]["name"] == "Salz"
     del mealie.foods["Salz"]  # Lebensmittel inzwischen entfernt: gespeicherte ID gilt nicht mehr
-    again = importer.ParseCache(tmp_path / "cache.json")  # neuer Lauf liest die Datei
+    again = ingredients.ParseCache(tmp_path / "cache.json")  # neuer Lauf liest die Datei
     mealie.parse_cache = again
-    assert importer._parse(mealie, ["etwas Salz"])[0]["ingredient"]["food"] == {"id": None, "name": "Salz"}
+    assert ingredients._parse(mealie, ["etwas Salz"])[0]["ingredient"]["food"] == {"id": None, "name": "Salz"}
     assert len(calls) == 1
-    mealie.parse_cache = importer.ParseCache(tmp_path / "cache.json", fresh=True)
-    assert importer._parse(mealie, ["etwas Salz"])[0]["ingredient"]["food"]["name"] == "Zucker"
+    mealie.parse_cache = ingredients.ParseCache(tmp_path / "cache.json", fresh=True)
+    assert ingredients._parse(mealie, ["etwas Salz"])[0]["ingredient"]["food"]["name"] == "Zucker"
     assert len(calls) == 2
 
 
 def test_batches_skip_imported(tmp_path):
     pages = _pages(tmp_path)
-    plans = [importer.build_plan(_row(recipe_id=f"R00{i}"), "B", tmp_path, pages, {}) for i in range(1, 6)]
+    plans = [planning.build_plan(_row(recipe_id=f"R00{i}"), "B", tmp_path, pages, {}) for i in range(1, 6)]
     state = importer.load_state(tmp_path / "fehlt.json")
     state["recipes"]["R002"] = "x"
     chunks = importer.batches(plans, state, 2)
@@ -460,56 +460,56 @@ def test_batches_skip_imported(tmp_path):
 
 def test_range_not_twice_when_parser_writes_upper_bound():
     # Batch 8, R183: Parser schreibt "bis 300 ml" in den Hinweis
-    assert importer._with_range("bis 300 ml", "200–300 ml Gemüsebrühe") == "200–300"
-    assert importer._with_range("bis 300 ml, heiß", "200–300 ml Gemüsebrühe") == "heiß, 200–300"
-    assert importer._with_range("", "200–300 ml Gemüsebrühe") == "200–300"
+    assert ingredients._with_range("bis 300 ml", "200–300 ml Gemüsebrühe") == "200–300"
+    assert ingredients._with_range("bis 300 ml, heiß", "200–300 ml Gemüsebrühe") == "heiß, 200–300"
+    assert ingredients._with_range("", "200–300 ml Gemüsebrühe") == "200–300"
 
 
 def test_normal_case():
-    assert importer.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
-    assert importer.normal_case("BLT") == "BLT"
-    assert importer.normal_case("Lauch-Miso-Spaghetti") == "Lauch-Miso-Spaghetti"
-    assert importer.normal_case("MISO-RAMEN") == "Miso-Ramen"
-    assert importer.normal_case("T-BONE-STEAK mit Avocado und Wasabi") == "T-Bone-Steak mit Avocado und Wasabi"
+    assert planning.normal_case("HÄHNCHENBRUST UNGARISCH") == "Hähnchenbrust Ungarisch"
+    assert planning.normal_case("BLT") == "BLT"
+    assert planning.normal_case("Lauch-Miso-Spaghetti") == "Lauch-Miso-Spaghetti"
+    assert planning.normal_case("MISO-RAMEN") == "Miso-Ramen"
+    assert planning.normal_case("T-BONE-STEAK mit Avocado und Wasabi") == "T-Bone-Steak mit Avocado und Wasabi"
     assert (
-        importer.normal_case("CHICKENBURGER mit Mandarinen-Mayonnaise und Wasabi-Ketchup")
+        planning.normal_case("CHICKENBURGER mit Mandarinen-Mayonnaise und Wasabi-Ketchup")
         == "Chickenburger mit Mandarinen-Mayonnaise und Wasabi-Ketchup"
     )
-    assert importer.normal_case("TAMAGOYAKI (Rührei-Rolle)") == "Tamagoyaki (Rührei-Rolle)"
-    assert importer.normal_case("YAKIMESHI „GARNELE“") == "Yakimeshi „Garnele“"
-    assert importer.normal_case("MIXED PICKLES „Japanese Style“") == "Mixed Pickles „Japanese Style“"
-    assert importer.normal_case("SHISHITO- UND SHIITAKE-TERIYAKI") == "Shishito- und Shiitake-Teriyaki"
-    assert importer.normal_case("PILZE IN PONZU-SHOYU-BUTTER") == "Pilze in Ponzu-Shoyu-Butter"
-    assert importer.normal_case("GYOZA, TRADITIONELL") == "Gyoza, traditionell"
-    assert importer.normal_case("SOJA-EI-BENTO") == "Soja-Ei-Bento"
-    assert importer.normal_case("ZARU SOBA") == "Zaru Soba"
+    assert planning.normal_case("TAMAGOYAKI (Rührei-Rolle)") == "Tamagoyaki (Rührei-Rolle)"
+    assert planning.normal_case("YAKIMESHI „GARNELE“") == "Yakimeshi „Garnele“"
+    assert planning.normal_case("MIXED PICKLES „Japanese Style“") == "Mixed Pickles „Japanese Style“"
+    assert planning.normal_case("SHISHITO- UND SHIITAKE-TERIYAKI") == "Shishito- und Shiitake-Teriyaki"
+    assert planning.normal_case("PILZE IN PONZU-SHOYU-BUTTER") == "Pilze in Ponzu-Shoyu-Butter"
+    assert planning.normal_case("GYOZA, TRADITIONELL") == "Gyoza, traditionell"
+    assert planning.normal_case("SOJA-EI-BENTO") == "Soja-Ei-Bento"
+    assert planning.normal_case("ZARU SOBA") == "Zaru Soba"
 
 
 def test_fuzzy_food_match_is_rejected():
     gram = {"name": "Gramm", "abbreviation": "g"}
     spaghetti = {"quantity": 175, "unit": gram, "food": {"id": "f1", "name": "Spaghetti"}, "note": ""}
-    assert importer._food(spaghetti, "175 g Spaghettini") == {"id": None, "name": "Spaghettini"}
+    assert ingredients._food(spaghetti, "175 g Spaghettini") == {"id": None, "name": "Spaghettini"}
     ml = {"name": "Milliliter", "abbreviation": "ml"}
     water = {"quantity": 75, "unit": ml, "food": {"id": "f2", "name": "EL Nudelkochwasser"}, "note": ""}
-    assert importer._food(water, "75 ml Nudelkochwasser") == {"id": None, "name": "Nudelkochwasser"}
+    assert ingredients._food(water, "75 ml Nudelkochwasser") == {"id": None, "name": "Nudelkochwasser"}
     # Plural und Hinweis: vorhandenes Lebensmittel bleibt verknüpft
     onion = {"food": {"id": "f3", "name": "Perlzwiebel"}, "note": "aus dem Glas", "unit": None}
-    assert importer._food(onion, "4 EL Perlzwiebeln aus dem Glas")["id"] == "f3"
+    assert ingredients._food(onion, "4 EL Perlzwiebeln aus dem Glas")["id"] == "f3"
     tofu = {"food": {"id": "f4", "name": "Seidentofu"}, "note": "firm", "unit": gram}
-    assert importer._food(tofu, "300 g Seidentofu „firm“")["id"] == "f4"
+    assert ingredients._food(tofu, "300 g Seidentofu „firm“")["id"] == "f4"
 
 
 def test_servings_precedence():
     # Korrektur in recipes.csv vor gedruckter Angabe vor Standard des Buchs
-    assert importer.servings_for({"servings": "3"}, printed=4, default=2) == (3, "recipes.csv")
-    assert importer.servings_for({"servings": "4"}, printed=4, default=2) == (4, "Seite")
-    assert importer.servings_for({"servings": ""}, printed=None, default=2) == (2, "Buch-Standard")
-    assert importer.servings_for({"servings": "1,5"}, printed=None, default=None) == (1.5, "recipes.csv")
-    assert importer.servings_for({}, printed=None, default=None) == (None, "")
+    assert planning.servings_for({"servings": "3"}, printed=4, default=2) == (3, "recipes.csv")
+    assert planning.servings_for({"servings": "4"}, printed=4, default=2) == (4, "Seite")
+    assert planning.servings_for({"servings": ""}, printed=None, default=2) == (2, "Buch-Standard")
+    assert planning.servings_for({"servings": "1,5"}, printed=None, default=None) == (1.5, "recipes.csv")
+    assert planning.servings_for({}, printed=None, default=None) == (None, "")
 
 
 def test_servings_are_set(tmp_path):
-    plan = importer.build_plan(_row(servings=""), "B", tmp_path, _pages(tmp_path), {}, default_servings=2)
+    plan = planning.build_plan(_row(servings=""), "B", tmp_path, _pages(tmp_path), {}, default_servings=2)
     mealie = FakeMealie()
     importer.run(mealie, [plan], tmp_path / "imported.json")
     assert mealie.recipes["rezept-1"]["servings"] == 2
@@ -532,7 +532,7 @@ def test_duplicate_is_merged_and_rolled_back_exactly(tmp_path):
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="LINSENSUPPE"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="LINSENSUPPE"), "B", tmp_path, _pages(tmp_path), {})
 
     assert importer.run(mealie, [plan], state, merge_existing=True) == []  # nichts neu angelegt
     assert list(mealie.recipes) == ["linsensuppe"]
@@ -553,7 +553,7 @@ def test_merged_recipe_changed_after_import_is_not_touched_without_force(tmp_pat
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     importer.run(mealie, [plan], state, merge_existing=True)
     web["notes"].append({"title": "Kerstin", "text": "mit Speck"})  # jemand ergänzt nach dem Import
 
@@ -570,7 +570,7 @@ def test_abort_during_merge_is_still_rolled_back(tmp_path):
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
 
     def fail_after_change(slug, tags, notes):
         FakeMealie.add_tags_and_notes(mealie, slug, tags, notes)
@@ -613,12 +613,12 @@ def test_comparable_ignores_renamed_food_and_unit():
 
 
 def test_split_descriptors():
-    assert importer.split_descriptors("superfrische Eier") == ("Eier", "superfrische")
-    assert importer.split_descriptors("kalte Gemüsebrühe") == ("Gemüsebrühe", "kalte")
-    assert importer.split_descriptors("eine Handvoll Beeren") == ("Beeren", "eine Handvoll")
-    assert importer.split_descriptors("etwas Öl") == ("Öl", "etwas")
-    assert importer.split_descriptors("getrocknete Tomaten") == ("getrocknete Tomaten", "")  # eigenes Lebensmittel
-    assert importer.split_descriptors("frisch") == ("frisch", "")  # nie alles wegnehmen
+    assert ingredients.split_descriptors("superfrische Eier") == ("Eier", "superfrische")
+    assert ingredients.split_descriptors("kalte Gemüsebrühe") == ("Gemüsebrühe", "kalte")
+    assert ingredients.split_descriptors("eine Handvoll Beeren") == ("Beeren", "eine Handvoll")
+    assert ingredients.split_descriptors("etwas Öl") == ("Öl", "etwas")
+    assert ingredients.split_descriptors("getrocknete Tomaten") == ("getrocknete Tomaten", "")  # eigenes Lebensmittel
+    assert ingredients.split_descriptors("frisch") == ("frisch", "")  # nie alles wegnehmen
 
 
 def test_descriptors_link_existing_food():
@@ -633,7 +633,7 @@ def test_descriptors_link_existing_food():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    result = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    result = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     eggs, oil, tomatoes = result
     assert (eggs["food"]["id"], eggs["note"]) == ("food-Eier", "superfrische")
     assert (oil["food"]["id"], oil["note"]) == ("food-Öl", "etwas")
@@ -676,7 +676,7 @@ def test_parser_quirks_are_repaired():
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
     current = [{"note": line, "referenceId": f"ref{i}"} for i, line in enumerate(parsed)]
-    bay, ham, salt, pepper, sausage, mustard = importer.structured_ingredients(mealie, current)
+    bay, ham, salt, pepper, sausage, mustard = ingredients.structured_ingredients(mealie, current)
     assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)
     assert (ham["unit"], ham["food"]["name"], ham["note"]) == (scheiben, "Kochschinken", "echter")
     assert (salt["food"]["id"], pepper["food"]["id"]) == ("food-Salz", "food-Pfeffer")
@@ -716,7 +716,7 @@ def test_second_food_in_note_gets_own_row():
     current = [
         {"note": line, "referenceId": f"ref{i}", "title": "Teig" if i == 1 else None} for i, line in enumerate(parsed)
     ]
-    salt, pepper, caraway, marjoram, mill, sugar = importer.structured_ingredients(mealie, current)
+    salt, pepper, caraway, marjoram, mill, sugar = ingredients.structured_ingredients(mealie, current)
     assert (salt["food"]["id"], salt["note"], pepper["food"]["id"]) == ("food-Salz", "", "food-Pfeffer")
     assert (salt["referenceId"], pepper["referenceId"]) == ("ref0", None)
     assert (caraway["quantity"], caraway["unit"], caraway["note"], caraway["title"]) == (1, tl, "", "Teig")
@@ -746,11 +746,11 @@ def test_descriptor_not_repeated_and_alternative_kept():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    ham, broth = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])  # keine 3. Zeile
+    ham, broth = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])  # keine 3. Zeile
     assert (ham["food"]["id"], ham["note"]) == ("food-Kochschinken", "echt, ca. 125 g")  # ";" vereinheitlicht
     assert broth["note"] == "oder Gemüsebrühe"
-    assert importer.merge_note("superfrische", "superfrische, M") == "superfrische, M"
-    assert importer.merge_note("lange", "") == "lange"
+    assert ingredients.merge_note("superfrische", "superfrische, M") == "superfrische, M"
+    assert ingredients.merge_note("lange", "") == "lange"
 
 
 def test_food_index_prefers_clean_name():
@@ -791,7 +791,9 @@ def test_aliases_ranges_and_piece_unit():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    cheese, savory, mustard, tomato, cake = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    cheese, savory, mustard, tomato, cake = ingredients.structured_ingredients(
+        mealie, [{"note": line} for line in parsed]
+    )
     assert (cheese["food"]["id"], cheese["note"]) == ("food-Gruyère", "gerieben")
     assert (savory["food"]["id"], savory["note"]) == ("food-Bohnenkraut", "getrocknetes")
     assert (mustard["food"]["name"], mustard["note"]) == ("süßer Senf", "")  # eigenes Lebensmittel, nicht Senf
@@ -802,7 +804,7 @@ def test_aliases_ranges_and_piece_unit():
 
 
 def test_food_aliases_file_is_valid():
-    aliases = importer.load_food_aliases()
+    aliases = ingredients.load_food_aliases()
     assert aliases["getrocknetes Bohnenkraut".casefold()] == ("Bohnenkraut", "getrocknetes")
     assert aliases["süßer Senf".casefold()] == ("süßer Senf", "")  # Nutzer: eigenes Lebensmittel
     assert all(food for food, _ in aliases.values())
@@ -814,7 +816,7 @@ def test_whole_line_in_note_is_split_into_food_and_hint():
     mealie.parse_ingredients = lambda lines: [
         {"input": line, "ingredient": {"quantity": 0, "unit": None, "food": None, "note": line}}
     ]
-    (horseradish,) = importer.structured_ingredients(mealie, [{"note": line}])
+    (horseradish,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert horseradish["food"]["id"] == "food-Meerrettich"
     assert horseradish["note"] == "frisch geriebene, optional, nach Geschmack"
 
@@ -826,7 +828,7 @@ def test_own_food_is_not_mapped_to_base_food():
         "1 EL Senf": {"quantity": 1, "unit": None, "food": {"id": "food-Senf", "name": "Senf"}},
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    sweet, plain = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    sweet, plain = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (sweet["food"]["name"], sweet["note"]) == ("süßer Senf", "")
     assert plain["food"]["id"] == "food-Senf"
     assert [f["name"] for f in mealie.created_foods] == ["süßer Senf"]
@@ -840,13 +842,13 @@ def test_generic_section_titles_are_dropped():
         {"title": "Zutaten", "note": ""},  # allgemeine Überschrift ohne Zeile fällt weg
         {"title": None, "note": "Zucker"},
     ]
-    result = importer.structured_ingredients(mealie, current)
+    result = ingredients.structured_ingredients(mealie, current)
     assert [(row["title"], row.get("originalText")) for row in result] == [
         (None, "300 g Mehl"),
         ("Teig:", None),
         (None, "Zucker"),
     ]
-    assert importer.without_generic_titles([{"title": "Füllung", "text": "x"}]) is None
+    assert ingredients.without_generic_titles([{"title": "Füllung", "text": "x"}]) is None
 
 
 def test_each_splits_with_quantity_and_plural_lookup():
@@ -863,7 +865,7 @@ def test_each_splits_with_quantity_and_plural_lookup():
         "2 EL Minze und Basilikum": {"quantity": 2, "unit": None, "food": {"id": None, "name": "Minze und Basilikum"}},
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    mint, basil, cucumber, mixed_mint, mixed_basil = importer.structured_ingredients(
+    mint, basil, cucumber, mixed_mint, mixed_basil = ingredients.structured_ingredients(
         mealie, [{"note": line} for line in parsed]
     )
     assert (mint["food"]["id"], mint["quantity"], mint["unit"], mint["note"]) == (
@@ -892,7 +894,7 @@ def test_compound_word_taken_for_existing_unit_is_the_food():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    mint, lettuce = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    mint, lettuce = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     # gezählte Blätter sind ein eigenes Lebensmittel (Nutzer: "12 Minzeblätter", nicht "12 Minze")
     assert (mint["food"]["name"], mint["unit"], mint["quantity"], mint["note"]) == ("Minzeblätter", None, 12, "kleine")
     assert lettuce["unit"] == blaetter  # echte Einheit bleibt
@@ -915,7 +917,7 @@ def test_optional_alternative_and_unit_not_repeated():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    liqueur, berries = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    liqueur, berries = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert liqueur["note"] == "wahlweise Orangensaft"
     assert (berries["unit"], berries["note"]) == (handvoll, "nach Marktlage")
 
@@ -934,7 +936,7 @@ def test_explanation_in_parentheses_is_no_second_ingredient():
             },
         }
     ]
-    rows = importer.structured_ingredients(mealie, [{"note": line}])
+    rows = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert [r["food"]["name"] for r in rows] == ["Chiliflocken (Pulbiber)"]
 
 
@@ -970,7 +972,7 @@ def test_unit_in_food_ranges_lists_and_linked_alias():
         "1 Msp. Chiliflocken": {"quantity": 1, "unit": None, "food": {"id": "food-Chiliflocke", "name": "Chiliflocke"}},
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    garlic, limes, fish, sesame, salt, peanuts, chili = importer.structured_ingredients(
+    garlic, limes, fish, sesame, salt, peanuts, chili = ingredients.structured_ingredients(
         mealie, [{"note": line} for line in parsed]
     )
     assert garlic["unit"] is None  # nicht "1 Zehe Knoblauchzehe"
@@ -994,7 +996,7 @@ def test_list_with_quantity_and_compound_unit_word():
         "bestes Olivenöl": {"quantity": 0, "unit": None, "food": {"id": None, "name": "bestes Olivenöl"}},
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    caraway, marjoram, bay, oil = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    caraway, marjoram, bay, oil = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (caraway["food"]["id"], caraway["quantity"], caraway["unit"]) == ("food-Kümmel", 1, tl)  # Tabelle
     assert (marjoram["food"]["id"], marjoram["quantity"], marjoram["note"]) == ("food-Majoran", 0, "getrockneter")
     assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)  # nicht "1 Blatt Lorbeer"
@@ -1015,10 +1017,10 @@ def test_unit_found_by_abbreviation():
 def test_unit_after_number_stays_in_note():
     gramm = {"id": "unit-g", "name": "Gramm", "abbreviation": "g"}
     kopf = {"id": "unit-k", "name": "Kopf", "pluralName": "Köpfe"}
-    assert importer._without_unit("davon 30 g für die Sauce", gramm) == "davon 30 g für die Sauce"
-    assert importer._without_unit("oder ½ Kopf Spitzkohl", kopf) == "oder ½ Kopf Spitzkohl"
-    assert importer._without_unit("TL", {"name": "Teelöffel", "abbreviation": "TL"}) == ""
-    assert importer._without_unit("eine Handvoll, nach Marktlage", {"name": "Handvoll"}) == "nach Marktlage"
+    assert ingredients._without_unit("davon 30 g für die Sauce", gramm) == "davon 30 g für die Sauce"
+    assert ingredients._without_unit("oder ½ Kopf Spitzkohl", kopf) == "oder ½ Kopf Spitzkohl"
+    assert ingredients._without_unit("TL", {"name": "Teelöffel", "abbreviation": "TL"}) == ""
+    assert ingredients._without_unit("eine Handvoll, nach Marktlage", {"name": "Handvoll"}) == "nach Marktlage"
 
 
 def test_new_unit_compound_unit_in_food_name_and_lost_descriptor():
@@ -1057,7 +1059,9 @@ def test_new_unit_compound_unit_in_food_name_and_lost_descriptor():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    bay, fish, dill, dill2, bulgur, jam = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    bay, fish, dill, dill2, bulgur, jam = ingredients.structured_ingredients(
+        mealie, [{"note": line} for line in parsed]
+    )
     assert (bay["food"]["id"], bay["unit"]) == ("food-Lorbeerblatt", None)  # nicht „1 Blatt Lorbeer“
     assert (fish["food"]["name"], fish["unit"], fish["note"]) == ("Rotbarschfilets", None, "à 125–150 g")
     assert (dill["food"]["id"], dill["unit"], dill["note"]) == ("food-Dill", zweig, "einige")
@@ -1113,7 +1117,7 @@ def test_batch2_alternatives_explanations_adjectives_and_parts():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    rows = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    rows = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     fish, pasta, butter, grits, zest, feta = rows  # keine zweite Zeile „Polenta“
     assert fish["note"] == "grätenfrei, stattdessen auch Forellenfilet, Felchen oder Eglifilet"
     assert pasta["note"] == "empfehlenswert z. B. Lasagne-Platten oder Cannelloni"
@@ -1135,7 +1139,7 @@ def test_approved_new_unit_is_created_from_food_name():
         }
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    (row,) = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    (row,) = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (row["food"]["id"], row["unit"]["name"], row["note"]) == ("food-Schnittlauch", "Halm", "einige")
     assert mealie.created_units == [{"id": "unit-Halm", "name": "Halm"}] and mealie.created_foods == []
 
@@ -1153,7 +1157,7 @@ def test_ligature_and_partial_alternative_replaced():
         }
     }
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
-    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    (row,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert row["originalText"] == clean
     assert row["note"] == "kleine, oder 4–6 große Tacofladen, 8–10"
 
@@ -1178,12 +1182,12 @@ def test_unit_equal_to_food_and_alias_variants(tmp_path):
         "name,food,note\nbunte Zupfsalat-mischung,Zupfsalat,bunt\nLammstielkotelett,Lammkotelett,Stiel\n"
     )
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
-    original = importer.FOOD_ALIASES_FILE
-    importer.load_food_aliases.__defaults__ = (aliases,)
+    original = ingredients.FOOD_ALIASES_FILE
+    ingredients.load_food_aliases.__defaults__ = (aliases,)
     try:
-        garlic, salad, lamb = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+        garlic, salad, lamb = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     finally:
-        importer.load_food_aliases.__defaults__ = (original,)
+        ingredients.load_food_aliases.__defaults__ = (original,)
     assert (garlic["food"]["id"], garlic["unit"]) == ("food-Knoblauchzehe", None)
     assert (salad["food"]["id"], salad["note"]) == ("food-Zupfsalat", "bunt")
     assert (lamb["food"]["id"], lamb["note"]) == ("food-Lammkotelett", "Stiel")
@@ -1212,12 +1216,12 @@ def test_alias_with_split_adjective_and_hyphen_enumeration(tmp_path):
         '"Somen-, Ramen- oder Udon-Nudeln",Somen-Nudeln,oder Ramen- oder Udon-Nudeln\n'
     )
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
-    original = importer.FOOD_ALIASES_FILE
-    importer.load_food_aliases.__defaults__ = (aliases,)
+    original = ingredients.FOOD_ALIASES_FILE
+    ingredients.load_food_aliases.__defaults__ = (aliases,)
     try:
-        lemon, noodles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+        lemon, noodles = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     finally:
-        importer.load_food_aliases.__defaults__ = (original,)
+        ingredients.load_food_aliases.__defaults__ = (original,)
     assert (lemon["food"]["id"], lemon["note"]) == ("food-Bio-Zitrone", "abgeriebene Schale")
     assert noodles["food"]["name"].startswith("Somen-Nudel")
     assert noodles["note"] == "oder Ramen- oder Udon-Nudeln, 75–100"
@@ -1230,7 +1234,7 @@ def test_existing_food_finds_plural_name():
         ("Cranberry", "Cranberrys"),
         ("Röstzwiebel", "Röstzwiebeln"),
     ):
-        assert importer.existing_food(mealie, name)["name"] == found
+        assert ingredients.existing_food(mealie, name)["name"] == found
 
 
 def test_batch5_singular_alias_ground_descriptor_own_food(tmp_path):
@@ -1262,12 +1266,12 @@ def test_batch5_singular_alias_ground_descriptor_own_food(tmp_path):
     aliases.write_text("name,food,note\nIngwerknollen,Ingwer,Knolle\n")
     approved.write_text("name\ndunkles Malzbier\nPorree\n")
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": parsed[x]} for x in lines]
-    originals = importer.load_food_aliases.__defaults__, importer.load_own_foods.__defaults__
-    importer.load_food_aliases.__defaults__, importer.load_own_foods.__defaults__ = (aliases,), (approved,)
+    originals = ingredients.load_food_aliases.__defaults__, ingredients.load_own_foods.__defaults__
+    ingredients.load_food_aliases.__defaults__, ingredients.load_own_foods.__defaults__ = (aliases,), (approved,)
     try:
-        ginger, cardamom, beer, sushi = importer.structured_ingredients(mealie, [{"note": x} for x in parsed])
+        ginger, cardamom, beer, sushi = ingredients.structured_ingredients(mealie, [{"note": x} for x in parsed])
     finally:
-        importer.load_food_aliases.__defaults__, importer.load_own_foods.__defaults__ = originals
+        ingredients.load_food_aliases.__defaults__, ingredients.load_own_foods.__defaults__ = originals
     assert (ginger["food"]["id"], ginger["note"]) == ("food-Ingwer", "Knolle")
     assert (cardamom["food"]["id"], cardamom["note"]) == ("food-Kardamom", "gemahlener")
     assert (beer["food"]["name"], beer["note"]) == ("dunkles Malzbier", "")
@@ -1293,12 +1297,12 @@ def test_garbled_parse_retried_name_words_and_range_not_repeated():
     garbled = {**good, "25–50 ml Schlagsahne": {**good["25–50 ml Schlagsahne"], "food": {"id": None, "name": "\r6l"}}}
     answers = iter([garbled, good])
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": a[x]} for a in [next(answers)] for x in lines]
-    sushi, cream = importer.structured_ingredients(mealie, [{"note": x} for x in good])
+    sushi, cream = ingredients.structured_ingredients(mealie, [{"note": x} for x in good])
     assert sushi["note"] == ""
     assert (cream["food"]["id"], cream["note"]) == ("food-Schlagsahne", "25–50 ml")
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": garbled[x]} for x in lines]
     with pytest.raises(RuntimeError):
-        importer.structured_ingredients(mealie, [{"note": x} for x in good])
+        ingredients.structured_ingredients(mealie, [{"note": x} for x in good])
 
 
 def test_unit_at_start_of_compound_word():
@@ -1319,7 +1323,7 @@ def test_unit_at_start_of_compound_word():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    young, bunch = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    young, bunch = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (young["quantity"], young["unit"], young["food"]["name"], young["note"]) == (2, None, "Möhre", "junge")
     assert (bunch["unit"]["name"], bunch["food"]["name"]) == ("Bund", "Möhre")  # Einheit steht als Wort da
     assert mealie.created_foods == []
@@ -1337,7 +1341,7 @@ def test_unit_after_hyphen_is_its_own_word():
         "note": "für Börek",
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed}]
-    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    (row,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert (row["quantity"], row["unit"]["name"], row["food"]["name"]) == (2, "Platte", "Yufka")
     assert "für Börek" in row["note"]
 
@@ -1349,7 +1353,7 @@ def test_count_times_piece_weight():
     line = "2 x 80 g Hirschfilet"
     parsed = {"quantity": 2, "unit": None, "food": {"id": "food-Fischfilet", "name": "Fischfilet"}, "note": "je 80 g"}
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed}]
-    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    (row,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert (row["quantity"], row["food"]["name"], row["note"]) == (2, "Hirschfilet", "je 80 g")
 
 
@@ -1367,7 +1371,7 @@ def test_second_food_in_note_after_descriptor_and_alias():
         }
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    juice, zest = importer.structured_ingredients(mealie, [{"note": line}])
+    juice, zest = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert (juice["food"]["name"], juice["note"]) == ("Zitronensaft", "etwas")
     assert zest["food"]["name"] == "Zitrone"
     assert mealie.created_foods == []
@@ -1381,22 +1385,25 @@ def test_alternative_clause_not_in_name_or_twice_in_note():
     for food_name, note in (("Bittersalat", "einige; z. B."), ("Bittersalat, z. B. Rauke oder Frisèe", "einige")):
         parsed = {"quantity": 0, "unit": zweig, "food": {"id": None, "name": food_name}, "note": note}
         mealie.parse_ingredients = lambda lines, parsed=parsed: [{"input": x, "ingredient": parsed} for x in lines]
-        (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+        (row,) = ingredients.structured_ingredients(mealie, [{"note": line}])
         assert (row["food"]["name"], row["note"]) == ("Bittersalat", "einige, z. B. Rauke oder Frisèe")
     mealie.find_organizer = lambda kind, name: zweig if kind == "units" and name == "Zweige" else None
     whole = {"quantity": 0, "unit": None, "food": None, "note": line}  # ganze Zeile im Hinweis
     mealie.parse_ingredients = lambda lines: [{"input": x, "ingredient": whole} for x in lines]
-    (row,) = importer.structured_ingredients(mealie, [{"note": line}])
+    (row,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert (row["unit"]["name"], row["food"]["name"]) == ("Zweig", "Bittersalat")
     assert row["note"] == "einige, z. B. Rauke oder Frisèe"
-    assert importer._without_alternative("Somen-, Ramen- oder Udon-Nudeln") == ("Somen-, Ramen- oder Udon-Nudeln", "")
-    assert importer._without_alternative("Wasabi-Salat oder Mizuna-Salat") == ("Wasabi-Salat", "oder Mizuna-Salat")
-    assert importer._without_alternative("Yakisoba- oder Mie-Bratnudeln") == ("Yakisoba- oder Mie-Bratnudeln", "")
+    assert ingredients._without_alternative("Somen-, Ramen- oder Udon-Nudeln") == (
+        "Somen-, Ramen- oder Udon-Nudeln",
+        "",
+    )
+    assert ingredients._without_alternative("Wasabi-Salat oder Mizuna-Salat") == ("Wasabi-Salat", "oder Mizuna-Salat")
+    assert ingredients._without_alternative("Yakisoba- oder Mie-Bratnudeln") == ("Yakisoba- oder Mie-Bratnudeln", "")
 
 
 def test_young_is_descriptor_but_young_cheese_is_a_variety():
     # Nutzer: bei Möhren ist "jung" wie "frisch", junger Gouda ist eine Sorte (food_aliases.csv)
-    assert importer.split_descriptors("junge Bundmöhren") == ("Bundmöhren", "junge")
+    assert ingredients.split_descriptors("junge Bundmöhren") == ("Bundmöhren", "junge")
     mealie = FakeMealie(existing_foods=("Möhre", "Gouda"))
     parsed = {
         "2 junge Bundmöhren": {"quantity": 2, "unit": None, "food": {"id": None, "name": "junge Bundmöhren"}},
@@ -1407,7 +1414,7 @@ def test_young_is_descriptor_but_young_cheese_is_a_variety():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    carrots, cheese = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    carrots, cheese = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (carrots["food"]["name"], carrots["note"]) == ("Möhre", "junge")
     assert (cheese["food"]["name"], cheese["note"]) == ("junger Gouda", "")
 
@@ -1415,39 +1422,39 @@ def test_young_is_descriptor_but_young_cheese_is_a_variety():
 def test_book_spellings_of_units_are_not_part_of_the_food():
     pack = {"name": "Packung", "pluralName": "Packungen", "abbreviation": "Pck"}
     drop = {"name": "Tropfen", "pluralName": "Tropfen", "abbreviation": ""}
-    assert importer._food_text("1 Pk. Gyoza-Teigblätter (TK, siehe Tipp)", {"unit": pack}) == "Gyoza-Teigblätter"
-    assert importer._drop_unit_word("Pk. Gyoza-Teigblätter", pack) == "Gyoza-Teigblätter"
-    assert importer._drop_unit_word("Tröpfchen Reisessig", drop) == "Reisessig"
-    assert importer._drop_unit_word("Pk. Gyoza-Teigblätter", drop) == "Pk. Gyoza-Teigblätter"
+    assert ingredients._food_text("1 Pk. Gyoza-Teigblätter (TK, siehe Tipp)", {"unit": pack}) == "Gyoza-Teigblätter"
+    assert ingredients._drop_unit_word("Pk. Gyoza-Teigblätter", pack) == "Gyoza-Teigblätter"
+    assert ingredients._drop_unit_word("Tröpfchen Reisessig", drop) == "Reisessig"
+    assert ingredients._drop_unit_word("Pk. Gyoza-Teigblätter", drop) == "Pk. Gyoza-Teigblätter"
     pck = {"name": "Pck", "pluralName": "Pck", "abbreviation": ""}  # so heißt die Einheit in Mealie
-    assert importer._food_text("1 Pk. Gyoza-Teigblätter", {"unit": pck}) == "Gyoza-Teigblätter"
+    assert ingredients._food_text("1 Pk. Gyoza-Teigblätter", {"unit": pck}) == "Gyoza-Teigblätter"
 
 
 def test_alias_note_with_alternative_is_kept_whole():
-    assert importer._with_alias_note("oder Reisessig", "oder Weißweinessig") == "oder Reisessig"
-    assert importer._with_alias_note("oder rote", "oder rote Miso-Paste, 80–100") == "oder rote, 80–100"
-    assert importer._with_alias_note("mild", "hell") == "mild, hell"  # ohne Alternative wie bisher
-    assert importer._with_alias_note("oder Erdnussbutter", "oder Erdnussbutter nach Belieben, 1–2") == (
+    assert ingredients._with_alias_note("oder Reisessig", "oder Weißweinessig") == "oder Reisessig"
+    assert ingredients._with_alias_note("oder rote", "oder rote Miso-Paste, 80–100") == "oder rote, 80–100"
+    assert ingredients._with_alias_note("mild", "hell") == "mild, hell"  # ohne Alternative wie bisher
+    assert ingredients._with_alias_note("oder Erdnussbutter", "oder Erdnussbutter nach Belieben, 1–2") == (
         "oder Erdnussbutter, nach Belieben, 1–2"
     )
 
 
 def test_note_phrase_and_scattered_note_stay_out_of_the_food():
     # Plural auf -er und Bindestriche: Parser-Lebensmittel steht doch in der Zeile
-    assert importer._names_food("Soja-Ei", "2–4 Soja-Eier, nach Belieben (s. S. 120)")
-    assert importer._names_food("Wasabipaste", "Wasabi-Paste (s. S. 11) nach Belieben")
-    assert importer._names_food("Minuten-Schnitzel vom Schwein", "4 kleine Minutenschnitzel vom Schwein, à ca. 50 g")
-    assert not importer._names_food("Reisweinessig", "2 EL Reis- oder 1–2 EL Weißweinessig")
-    assert importer._names_food("Nori", "½ Nori-Blatt")  # Wortteil vor dem Bindestrich
+    assert ingredients._names_food("Soja-Ei", "2–4 Soja-Eier, nach Belieben (s. S. 120)")
+    assert ingredients._names_food("Wasabipaste", "Wasabi-Paste (s. S. 11) nach Belieben")
+    assert ingredients._names_food("Minuten-Schnitzel vom Schwein", "4 kleine Minutenschnitzel vom Schwein, à ca. 50 g")
+    assert not ingredients._names_food("Reisweinessig", "2 EL Reis- oder 1–2 EL Weißweinessig")
+    assert ingredients._names_food("Nori", "½ Nori-Blatt")  # Wortteil vor dem Bindestrich
     # Hinweis steht nicht am Stück in der Zeile
     line = "4 kleine Minutenschnitzel vom Schwein, à ca. 50 g"
-    assert importer._food_text(line, {"note": "kleine, à ca. 50 g"}) == "Minutenschnitzel vom Schwein"
-    assert importer._food_text("Wasabi-Paste (s. S. 11) nach Belieben", {"note": "s. S. 11; nach Belieben"}) == (
+    assert ingredients._food_text(line, {"note": "kleine, à ca. 50 g"}) == "Minutenschnitzel vom Schwein"
+    assert ingredients._food_text("Wasabi-Paste (s. S. 11) nach Belieben", {"note": "s. S. 11; nach Belieben"}) == (
         "Wasabi-Paste"
     )
     # "nach Belieben" ist nie eine zweite Zutat, auch wenn es versehentlich als Lebensmittel existiert
     mealie = FakeMealie(existing_foods=("Salz", "nach Belieben"))
-    assert importer._note_foods("nach Belieben", mealie) is None
+    assert ingredients._note_foods("nach Belieben", mealie) is None
 
 
 def test_inferred_page_number_from_both_neighbours():
@@ -1456,19 +1463,19 @@ def test_inferred_page_number_from_both_neighbours():
 
     # Buch 2: S. 134 (Karaage), zwei Fotoseiten, S. 137 (Saibling-Karaage)
     pages = {"P067": page(134), "P068": page(None), "P069": page(None), "P070": page(137)}
-    assert importer.inferred_page_number("P068", pages) == 135
-    assert importer.inferred_page_number("P069", pages) == 136
+    assert planning.inferred_page_number("P068", pages) == 135
+    assert planning.inferred_page_number("P069", pages) == 136
     pages["P070"] = page(140)  # Lücke oder Doppelaufnahme dazwischen: lieber keine Zahl
-    assert importer.inferred_page_number("P069", pages) is None
+    assert planning.inferred_page_number("P069", pages) is None
 
 
 def _synced(tmp_path, **row_changes):
     """Ein importiertes Rezept mit Infokasten von Mealie vor unseren Notizen."""
     pages = _pages(tmp_path)
     mealie, state = FakeMealie(), tmp_path / "imported.json"
-    importer.run(mealie, [importer.build_plan(_row(), "B", tmp_path, pages, {})], state)
+    importer.run(mealie, [planning.build_plan(_row(), "B", tmp_path, pages, {})], state)
     mealie.recipes["rezept-1"]["notes"].insert(0, {"title": "", "text": "Infokasten aus dem Buch"})
-    plan = importer.build_plan(_row(**row_changes), "B", tmp_path, pages, {})
+    plan = planning.build_plan(_row(**row_changes), "B", tmp_path, pages, {})
     return mealie, state, plan
 
 
@@ -1514,29 +1521,29 @@ CHAPTERS = [(16, "Snacks, Salate, Starter"), (76, "Sushi & Rice Dishes")]
 
 
 def test_load_chapters_and_chapter_for(tmp_path):
-    assert importer.load_chapters(tmp_path) == []  # Buch ohne chapters.csv
+    assert planning.load_chapters(tmp_path) == []  # Buch ohne chapters.csv
     (tmp_path / "chapters.csv").write_text('first_page,chapter\n76,Sushi & Rice Dishes\n16,"Snacks, Salate, Starter"\n')
-    chapters = importer.load_chapters(tmp_path)
+    chapters = planning.load_chapters(tmp_path)
     assert chapters == CHAPTERS  # nach Seite sortiert
-    assert importer.chapter_for("16", chapters) == "Snacks, Salate, Starter"
-    assert importer.chapter_for("75", chapters) == "Snacks, Salate, Starter"
-    assert importer.chapter_for("76", chapters) == "Sushi & Rice Dishes"
-    assert importer.chapter_for("12", chapters) is None  # vor dem ersten Kapitel
-    assert importer.chapter_for("", chapters) is None  # Seitenzahl unbekannt
+    assert planning.chapter_for("16", chapters) == "Snacks, Salate, Starter"
+    assert planning.chapter_for("75", chapters) == "Snacks, Salate, Starter"
+    assert planning.chapter_for("76", chapters) == "Sushi & Rice Dishes"
+    assert planning.chapter_for("12", chapters) is None  # vor dem ersten Kapitel
+    assert planning.chapter_for("", chapters) is None  # Seitenzahl unbekannt
 
 
 def test_build_plan_adds_chapter_tag(tmp_path):
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     assert plan.chapter == "Snacks, Salate, Starter"
     assert plan.tags == ["Buch: B", "ungeprüft", "lecker", "Kapitel: Snacks, Salate, Starter"]
-    assert importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}).chapter is None
+    assert planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}).chapter is None
 
 
 def test_sync_chapter_only_also_for_checked_recipes(tmp_path):
     mealie, state, _ = _synced(tmp_path)
     mealie.recipes["rezept-1"]["tags"].remove("ungeprüft")  # Buch abgeschlossen
     notes = copy.deepcopy(mealie.recipes["rezept-1"]["notes"])
-    plan = importer.build_plan(
+    plan = planning.build_plan(
         _row(notes="Zubereitung: anders"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS
     )
 
@@ -1554,7 +1561,7 @@ def test_sync_chapter_only_also_for_checked_recipes(tmp_path):
     assert sync.sync(mealie, state, [plan], None, book_only=True) == ["R001 rezept-1: passt"]
 
     # Kapitel in chapters.csv korrigiert: alter Kapitel-Tag geht, neuer kommt
-    moved = importer.build_plan(_row(page="80"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    moved = planning.build_plan(_row(page="80"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     sync.sync(mealie, state, [moved], None, book_only=True)
     assert recipe["tags"] == ["Buch: B", "lecker", "Kapitel: Sushi & Rice Dishes"]
 
@@ -1570,7 +1577,7 @@ def test_sync_without_chapters_leaves_chapter_tags(tmp_path):
 
 def test_sync_adds_chapter_tag_with_notes(tmp_path):
     mealie, state, _ = _synced(tmp_path)
-    plan = importer.build_plan(_row(servings="4"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(_row(servings="4"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     log = sync.sync(mealie, state, [plan], None)
     assert "  + Tag Kapitel: Snacks, Salate, Starter" in log and "  Portionen: 4" in log
     assert mealie.recipes["rezept-1"]["tags"][-1] == "Kapitel: Snacks, Salate, Starter"
@@ -1582,12 +1589,12 @@ def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     state = tmp_path / "imported.json"
     importer.run(
         mealie,
-        [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
+        [planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
         state,
         merge_existing=True,
     )
 
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     sync.sync(mealie, state, [plan], None, book_only=True)
     assert web["tags"][-1] == "Kapitel: Snacks, Salate, Starter"
 
@@ -1598,9 +1605,9 @@ def test_sync_chapter_on_merged_duplicate_keeps_exact_rollback(tmp_path):
 
 
 def test_suspended_hyphen_is_written_out_for_the_parser():
-    assert importer.expand_suspended_hyphen("Daikon- und Shiso-Kresse") == "Daikon-Kresse und Shiso-Kresse"
-    assert importer.expand_suspended_hyphen("Somen-, Ramen- oder Udon-Nudeln") == "Somen-, Ramen- oder Udon-Nudeln"
-    assert importer.expand_suspended_hyphen("einige Zweige Wasabi- oder Mizuna-Salat") == (
+    assert ingredients.expand_suspended_hyphen("Daikon- und Shiso-Kresse") == "Daikon-Kresse und Shiso-Kresse"
+    assert ingredients.expand_suspended_hyphen("Somen-, Ramen- oder Udon-Nudeln") == "Somen-, Ramen- oder Udon-Nudeln"
+    assert ingredients.expand_suspended_hyphen("einige Zweige Wasabi- oder Mizuna-Salat") == (
         "einige Zweige Wasabi-Salat oder Mizuna-Salat"
     )
     mealie = FakeMealie(existing_foods=("Daikon-Kresse", "Shiso-Kresse"))
@@ -1614,7 +1621,7 @@ def test_suspended_hyphen_is_written_out_for_the_parser():
         ]
 
     mealie.parse_ingredients = parse
-    rows = importer.structured_ingredients(mealie, [{"note": "Daikon- und Shiso-Kresse"}])
+    rows = ingredients.structured_ingredients(mealie, [{"note": "Daikon- und Shiso-Kresse"}])
     assert seen == ["Daikon-Kresse und Shiso-Kresse"]
     assert [r["food"]["name"] for r in rows] == ["Daikon-Kresse", "Shiso-Kresse"]
     assert {r["originalText"] for r in rows} == {"Daikon- und Shiso-Kresse"}  # Buchtext bleibt
@@ -1637,11 +1644,11 @@ def test_optional_range_and_leftover_hyphen_of_lieblings():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    oil, pickles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    oil, pickles = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (oil["quantity"], oil["note"]) == (2, "optional, 2–3")
     assert pickles["food"]["name"] == "Tsukemono"
     parsed["Lieblings-Tsukemono (z. B. Menma)"]["food"] = {"id": "food--Tsukemono", "name": "-Tsukemono"}
-    _, pickles = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    _, pickles = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert pickles["food"]["name"] == "Tsukemono"  # kaputter Name aus einem früheren Lauf gilt nicht
 
 
@@ -1661,23 +1668,23 @@ def test_shared_noun_alternative_and_leading_colon():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    miso, oil = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    miso, oil = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert (miso["food"]["name"], miso["note"]) == ("Miso-Paste", "helle oder hellbraune")
-    assert importer._without_alternative("rote oder braune Miso-Paste") == ("Miso-Paste", "rote oder braune")
+    assert ingredients._without_alternative("rote oder braune Miso-Paste") == ("Miso-Paste", "rote oder braune")
     assert oil["food"]["name"] == "Mayu-Testöl"  # Name nicht in food_aliases.csv
 
 
 def test_load_authors_and_descriptions(tmp_path):
-    assert importer.load_authors(tmp_path) == [] and importer.load_descriptions(tmp_path) == {}
+    assert planning.load_authors(tmp_path) == [] and planning.load_descriptions(tmp_path) == {}
     (tmp_path / "authors.txt").write_text("Stevan Paul\n\n")
     (tmp_path / "descriptions.csv").write_text('recipe_id,description\nr001,"Curry gehört in ...\n\nZweiter Absatz"\n')
-    assert importer.load_authors(tmp_path) == ["Stevan Paul"]
-    assert importer.load_descriptions(tmp_path) == {"R001": "Curry gehört in ...\n\nZweiter Absatz"}
+    assert planning.load_authors(tmp_path) == ["Stevan Paul"]
+    assert planning.load_descriptions(tmp_path) == {"R001": "Curry gehört in ...\n\nZweiter Absatz"}
 
 
 def test_import_sets_author_tag_and_read_description(tmp_path):
     mealie = FakeMealie()
-    plan = importer.build_plan(
+    plan = planning.build_plan(
         _row(), "B", tmp_path, _pages(tmp_path), {}, authors=["Stevan Paul"], descriptions={"R001": "Aus dem Buch."}
     )
     assert "Autor: Stevan Paul" in plan.tags
@@ -1693,7 +1700,7 @@ def test_sync_book_data_sets_author_and_description_with_backup(tmp_path):
     recipe = mealie.recipes["rezept-1"]
     recipe["tags"].remove("ungeprüft")  # geprüft: Buchdaten gehen trotzdem
     recipe["description"] = "Von der KI ausgedacht."
-    plan = importer.build_plan(
+    plan = planning.build_plan(
         _row(),
         "B",
         tmp_path,
@@ -1724,11 +1731,11 @@ def test_sync_book_data_on_merged_duplicate_keeps_its_description(tmp_path):
     state = tmp_path / "imported.json"
     importer.run(
         mealie,
-        [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
+        [planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
         state,
         merge_existing=True,
     )
-    plan = importer.build_plan(
+    plan = planning.build_plan(
         _row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {}, authors=["A"], descriptions={"R001": "Buch"}
     )
     sync.sync(mealie, state, [plan], None, book_only=True)
@@ -1741,7 +1748,7 @@ def test_sync_keeps_chapter_and_author_tags_of_other_books(tmp_path):
     for tag in ("Kapitel: Aus Buch 2", "Autor: Andere Autorin", "Kapitel: Sushi & Rice Dishes"):
         mealie.tags[tag] = f"id-{tag}"
         recipe["tags"].append(tag)
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS, authors=["Stevan Paul"])
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS, authors=["Stevan Paul"])
     log = sync.sync(mealie, state, [plan], None, book_only=True, foreign_chapters={"rezept-1": {"Kapitel: Aus Buch 2"}})
     assert "  - Tag Kapitel: Sushi & Rice Dishes" in log  # anderes Kapitel dieses Buchs: korrigiert
     assert "Kapitel: Aus Buch 2" in recipe["tags"] and "Autor: Andere Autorin" in recipe["tags"]
@@ -1751,7 +1758,7 @@ def test_sync_keeps_chapter_and_author_tags_of_other_books(tmp_path):
 def test_import_drops_chapter_tags_chosen_by_mealies_ai(tmp_path):
     mealie = FakeMealie(existing_tags=("Kapitel: 30 Minuten", "Dashi"))
     mealie.ai_tags = ["Kapitel: 30 Minuten", "Dashi"]
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     importer.run(mealie, [plan], tmp_path / "imported.json")
     tags = mealie.recipes["rezept-1"]["tags"]
     assert "Kapitel: 30 Minuten" not in tags and "Kapitel: Snacks, Salate, Starter" in tags
@@ -1763,7 +1770,7 @@ def test_sync_removes_stray_chapter_of_other_book_from_own_recipe(tmp_path):
     recipe = mealie.recipes["rezept-1"]
     mealie.tags["Kapitel: 30 Minuten"] = "id-30"
     recipe["tags"].append("Kapitel: 30 Minuten")  # von Mealies KI beim Import gewählt
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {}, chapters=CHAPTERS)
     log = sync.sync(mealie, state, [plan], None, book_only=True, foreign_chapters={})
     assert "  - Tag Kapitel: 30 Minuten" in log
     assert "Kapitel: 30 Minuten" not in recipe["tags"]
@@ -1771,11 +1778,11 @@ def test_sync_removes_stray_chapter_of_other_book_from_own_recipe(tmp_path):
 
 def test_approximate_single_amount_drops_ca():
     line = "ca. 400 g Pimientos de Padrón (Bratpaprika)"
-    assert importer._with_range("ca., Bratpaprika", line) == "Bratpaprika"
-    assert importer._with_range("ca. 400 g, Bratpaprika", line) == "Bratpaprika"
-    assert importer._with_range("ca.", "ca. 150 g Bayonne-Schinken") == ""
-    assert importer._with_range("ca. 400, Bratpaprika", line) == "Bratpaprika"
-    assert importer._with_range("ca. 3–4", "ca. 3–4 Limetten") == "ca. 3–4"  # Spanne wie bisher
+    assert ingredients._with_range("ca., Bratpaprika", line) == "Bratpaprika"
+    assert ingredients._with_range("ca. 400 g, Bratpaprika", line) == "Bratpaprika"
+    assert ingredients._with_range("ca.", "ca. 150 g Bayonne-Schinken") == ""
+    assert ingredients._with_range("ca. 400, Bratpaprika", line) == "Bratpaprika"
+    assert ingredients._with_range("ca. 3–4", "ca. 3–4 Limetten") == "ca. 3–4"  # Spanne wie bisher
 
 
 def test_mark_checked_removes_unchecked_and_batch_tags_with_backup(tmp_path):
@@ -1797,7 +1804,7 @@ def test_mark_checked_on_merged_duplicate_keeps_exact_rollback(tmp_path):
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     plan.tags.append("Batch 2")
     importer.run(mealie, [plan], state, merge_existing=True)
     assert "Batch 2" in web["tags"]
@@ -1811,7 +1818,7 @@ def test_mark_checked_refreshes_fingerprint_after_other_book_removed_batch_tag(t
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     plan.tags.append("Batch 3")
     importer.run(mealie, [plan], state, merge_existing=True)
     web["tags"].remove("Batch 3")  # Freigabe des anderen Buchs hat ihn schon entfernt
@@ -1826,7 +1833,7 @@ def test_mark_checked_keeps_stale_fingerprint_after_manual_change(tmp_path):
     state = tmp_path / "imported.json"
     importer.run(
         mealie,
-        [importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
+        [planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})],
         state,
         merge_existing=True,
     )
@@ -1845,7 +1852,7 @@ def _book_and_web(tmp_path):
     mealie.ratings = {"id-linsensuppe": {"recipeId": "id-linsensuppe", "rating": 5.0, "isFavorite": True}}
     mealie.mealplans = [{"id": 1, "date": "2025-09-15", "entryType": "dinner", "recipeId": "id-linsensuppe"}]
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     importer.run(mealie, [plan], state)  # übersehene Dublette: Buchfassung angelegt
     return mealie, state, plan
 
@@ -1854,9 +1861,9 @@ def test_replace_web_copy_keeps_book_version_and_takes_over_web_data(tmp_path):
     mealie, state, _ = _book_and_web(tmp_path)
     book = json.loads(state.read_text())["recipes"]["R001"]
     mealie.recipes[book]["name"] = "Linsensuppe (1)"
-    log = importer.replace_web_copy(mealie, state, "R001", "linsensuppe", dry_run=True)
+    log = web_copy.replace_web_copy(mealie, state, "R001", "linsensuppe", dry_run=True)
     assert "linsensuppe" in mealie.recipes and any("5 Sterne, Favorit" in line for line in log)
-    importer.replace_web_copy(mealie, state, "R001", "linsensuppe")
+    web_copy.replace_web_copy(mealie, state, "R001", "linsensuppe")
     assert "linsensuppe" not in mealie.recipes
     kept = mealie.recipes[book]
     assert {"Suppe", "lecker", "Buch: B"} <= set(kept["tags"])
@@ -1869,7 +1876,7 @@ def test_replace_web_copy_keeps_book_version_and_takes_over_web_data(tmp_path):
     assert (tmp_path / "dubletten-backup-linsensuppe.webp").read_bytes() == b"altes-bild"
     assert kept["photo"] == tmp_path / "dubletten-backup-linsensuppe.webp"  # Web-Bild wird Hauptbild
     assert (tmp_path / f"dubletten-backup-{book}-buchfoto.webp").exists()
-    assert "schon übernommen" in importer.replace_web_copy(mealie, state, "R001", "linsensuppe")[0]
+    assert "schon übernommen" in web_copy.replace_web_copy(mealie, state, "R001", "linsensuppe")[0]
     assert json.loads(state.read_text())["replaced"]["R001"]["slug"] == "linsensuppe"
     log = importer.rollback(mealie, state, None, force=True, dry_run=True)
     assert any("ACHTUNG ersetzt die gelöschte Web-Fassung" in line for line in log)
@@ -1879,10 +1886,10 @@ def test_unmerge_restores_web_version_so_book_version_can_be_created(tmp_path):
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     importer.run(mealie, [plan], state, merge_existing=True)  # beim Import erkannt: nur ergänzt
     assert "Buch: B" in web["tags"]
-    importer.unmerge(mealie, state, "R001")
+    web_copy.unmerge(mealie, state, "R001")
     assert web == original and "R001" not in json.loads(state.read_text())["merged"]
     assert importer.run(mealie, [plan], state) == ["rezept-1"]
 
@@ -1891,7 +1898,7 @@ def test_run_creates_book_version_even_if_recipe_exists(tmp_path):
     mealie, web = _with_web_recipe()
     original = copy.deepcopy(web)
     state = tmp_path / "imported.json"
-    plan = importer.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(title="Linsensuppe"), "B", tmp_path, _pages(tmp_path), {})
     assert importer.run(mealie, [plan], state) == ["rezept-1"]  # Buchfassung angelegt (Nutzer)
     assert web == original and json.loads(state.read_text())["merged"] == {}
 
@@ -1904,7 +1911,7 @@ def test_build_plan_numbered_recipe_with_side_note_and_own_plate(tmp_path):
         "side_note": {"heading": "Tomaten lieben auch:", "text": "Estragon, Kerbel"},
     }
     (tmp_path / "crops" / "a1-2.jpg").write_bytes(b"jpg")
-    plan = importer.build_plan(_row(number="2", dish="2", notes=""), "B", tmp_path, pages, {})
+    plan = planning.build_plan(_row(number="2", dish="2", notes=""), "B", tmp_path, pages, {})
     assert plan.photo == tmp_path / "crops/a1-2.jpg"
     assert plan.notes[1] == {"title": "Tomaten lieben auch", "text": "Estragon, Kerbel"}
     assert "Rezept Nr. 2 „Linsensuppe“" in plan.hint
@@ -1914,7 +1921,7 @@ def test_build_plan_numbered_recipe_with_side_note_and_own_plate(tmp_path):
 
 def test_build_plan_hint_unchanged_for_old_books(tmp_path):
     # alte Analysen ohne die neuen Felder: Hinweis wie bisher (sonst ändern sich Fingerabdrücke)
-    plan = importer.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
+    plan = planning.build_plan(_row(), "B", tmp_path, _pages(tmp_path), {})
     assert plan.hint.startswith("Rezept „Linsensuppe“ von Seite 45")
     assert "Zutaten nur aus der gedruckten Zutatenliste" in plan.hint and "Randspalte" not in plan.hint
 
@@ -1940,7 +1947,7 @@ def test_written_package_unit_wins_over_parser():
         },
     }
     mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
-    pkg, pckg, kilo, pck = importer.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    pkg, pckg, kilo, pck = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
     assert pkg["unit"]["name"] == "Packung" and pckg["unit"]["name"] == "Packung"
     assert kilo["unit"]["id"] == "unit-kg"  # echte Kilogramm bleiben
     assert pck["unit"]["id"] == "unit-pck"  # schon richtig: vorhandene Einheit bleibt
@@ -1948,10 +1955,10 @@ def test_written_package_unit_wins_over_parser():
 
 
 def test_for_parser_moves_vague_drops_behind_the_food():
-    assert importer.for_parser("wenige Tropfen Rapsöl (oder Olivenöl)") == "Rapsöl (oder Olivenöl; wenige Tropfen)"
-    assert importer.for_parser("ein paar Spritzern Zitronensaft") == "Zitronensaft (ein paar Spritzer)"
-    assert importer.for_parser("1–2 Spritzern Weißweinessig") == "1–2 Spritzer Weißweinessig"
-    assert importer.for_parser("2 Tropfen Vanilleextrakt") == "2 Tropfen Vanilleextrakt"  # Zahl versteht der Parser
+    assert ingredients.for_parser("wenige Tropfen Rapsöl (oder Olivenöl)") == "Rapsöl (oder Olivenöl; wenige Tropfen)"
+    assert ingredients.for_parser("ein paar Spritzern Zitronensaft") == "Zitronensaft (ein paar Spritzer)"
+    assert ingredients.for_parser("1–2 Spritzern Weißweinessig") == "1–2 Spritzer Weißweinessig"
+    assert ingredients.for_parser("2 Tropfen Vanilleextrakt") == "2 Tropfen Vanilleextrakt"  # Zahl versteht der Parser
 
 
 def test_inflected_names_find_existing_foods():
@@ -1967,7 +1974,7 @@ def test_inflected_names_find_existing_foods():
     )
     aliases = {"edelsüßes Paprikapulver".casefold(): ("Paprikapulver", "edelsüß")}  # wie load_food_aliases
     found = {
-        name: importer.uninflected(name, mealie, aliases)
+        name: ingredients.uninflected(name, mealie, aliases)
         for name in (
             "schwarzem Pfeffer",
             "Schwarzen Pfeffer",
@@ -2010,7 +2017,7 @@ def test_inflected_food_in_a_line_uses_the_existing_food():
         }
         for x in lines
     ]
-    (pepper,) = importer.structured_ingredients(mealie, [{"note": line}])
+    (pepper,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert pepper["food"]["id"] == "food-schwarzer Pfeffer"
     assert mealie.created_foods == []
 

@@ -2,7 +2,7 @@
 
 Ältere Rezepte (vor diesem Tool importiert) haben Zeilen, bei denen Mealies Parser die ganze
 Zeile zum Lebensmittel gemacht hat ("EL Butter", "Salz und Pfeffer") oder ein Adjektiv zur
-Einheit ("kleine"). Diese Zeilen - nur diese - laufen durch importer.structured_ingredients.
+Einheit ("kleine"). Diese Zeilen - nur diese - laufen durch ingredients.structured_ingredients.
 
 plan(): nur lesend; neue Lebensmittel werden nicht angelegt, nur vorgemerkt.
 apply(): schreibt genau die freigegebenen Zeilen aus dem Plan (legt vorgemerkte Lebensmittel an),
@@ -15,7 +15,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from .importer import structured_ingredients
+from .ingredients import structured_ingredients
 from .mealie import Mealie
 from .naming import accentless
 

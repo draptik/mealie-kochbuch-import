@@ -8,8 +8,8 @@ nachgezogen, Vorhandenes bleibt."""
 import json
 from pathlib import Path
 
-from .importer import BOOK_PREFIX
 from .mealie import Mealie
+from .planning import BOOK_PREFIX
 
 WEB_TAG = "Quelle: Web"
 

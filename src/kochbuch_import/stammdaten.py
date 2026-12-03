@@ -234,7 +234,7 @@ def write_review(proposals: dict[str, list[dict]], groups: dict[str, list[list[d
 
 
 def _alias_targets() -> set[str]:
-    from .importer import load_food_aliases
+    from .ingredients import load_food_aliases
 
     return {name_key(food) for food, _ in load_food_aliases().values()}
 
