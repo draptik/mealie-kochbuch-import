@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .importer import _restore_merged, load_state, save_state, shorten
+from .importer import load_state, restore_merged, save_state, shorten
 from .jsonfile import read_json, write_json
 from .mealie import Mealie
 
@@ -52,10 +52,10 @@ def replace_web_copy(
         return [f"{recipe_id}: {web_slug} gibt es nicht in Mealie"]
     if web_slug in state["recipes"].values() or web_slug == slug:
         return [f"{recipe_id}: {web_slug} ist selbst ein Buchrezept - abgebrochen"]
-    takeover = _takeover(mealie, mealie.recipe(slug), mealie.recipe(web_slug))
-    log = _describe(takeover, recipe_id, slug, web_slug, "würde" if dry_run else "wird")
+    takeover = _takeover(mealie, recipe_id, slug, web_slug)
+    log = _describe(takeover, "würde" if dry_run else "wird")
     if not dry_run:
-        log += _apply_takeover(mealie, state_file, state, recipe_id, slug, web_slug, takeover)
+        log += _apply_takeover(mealie, state_file, state, takeover)
     return log
 
 
@@ -63,6 +63,9 @@ def replace_web_copy(
 class _Takeover:
     """Was die Buchfassung von der Web-Fassung übernimmt (nur, was ihr fehlt)."""
 
+    recipe_id: str
+    slug: str  # Buchfassung
+    web_slug: str
     book: dict
     web: dict
     tags: list[dict]
@@ -77,12 +80,16 @@ class _Takeover:
     take_image: bool
 
 
-def _takeover(mealie: Mealie, book: dict, web: dict) -> _Takeover:
+def _takeover(mealie: Mealie, recipe_id: str, slug: str, web_slug: str) -> _Takeover:
+    book, web = mealie.recipe(slug), mealie.recipe(web_slug)
     on_book = {t["name"].casefold() for t in book.get("tags") or []}
     book_cats = {c["id"] for c in book.get("recipeCategory") or []}
     book_notes = [(n.get("title"), n.get("text")) for n in book.get("notes") or []]
     web_nutrition = web.get("nutrition")
     return _Takeover(
+        recipe_id=recipe_id,
+        slug=slug,
+        web_slug=web_slug,
         book=book,
         web=web,
         tags=[t for t in web.get("tags") or [] if t["name"].casefold() not in on_book],
@@ -97,8 +104,8 @@ def _takeover(mealie: Mealie, book: dict, web: dict) -> _Takeover:
     )
 
 
-def _describe(t: _Takeover, recipe_id: str, slug: str, web_slug: str, verb: str) -> list[str]:
-    book, web = t.book, t.web
+def _describe(t: _Takeover, verb: str) -> list[str]:
+    recipe_id, slug, web_slug, book, web = t.recipe_id, t.slug, t.web_slug, t.book, t.web
     renamed = f" - Name ohne Zähler: {t.name}" if t.name != book.get("name") else ""
     notes = "; ".join((n.get("title") or "-") + ": " + shorten(n.get("text") or "", 60) for n in t.notes)
     stars, favorite = (t.rating or {}).get("rating"), (t.rating or {}).get("isFavorite")
@@ -119,11 +126,9 @@ def _describe(t: _Takeover, recipe_id: str, slug: str, web_slug: str, verb: str)
     return log
 
 
-def _apply_takeover(
-    mealie: Mealie, state_file: Path, state: dict, recipe_id: str, slug: str, web_slug: str, t: _Takeover
-) -> list[str]:
+def _apply_takeover(mealie: Mealie, state_file: Path, state: dict, t: _Takeover) -> list[str]:
     """Erst die Web-Fassung (und ggf. beide Bilder) sichern, dann übernehmen und löschen."""
-    book, web = t.book, t.web
+    recipe_id, slug, web_slug, book, web = t.recipe_id, t.slug, t.web_slug, t.book, t.web
     backup_file = state_file.with_name("dubletten-backup.json")
     backup = read_json(backup_file, {})
     backup[web_slug] = {"recipe": web, "rating": t.rating, "mealplans": t.mealplans, "replaced_by": slug}
@@ -186,11 +191,12 @@ def _image_from_backup(
 def unmerge(mealie: Mealie, state_file: Path, recipe_id: str, dry_run: bool = False) -> list[str]:
     """Beim Import nur ergänzte Dublette exakt auf den Stand vor dem Import zurücksetzen und aus
     merged nehmen - damit die Buchfassung danach als eigenes Rezept angelegt werden kann."""
-    state, log = load_state(state_file), []
+    state = load_state(state_file)
     merged = state["merged"].get(recipe_id)
     if not merged:
         return [f"{recipe_id}: nicht als Dublette ergänzt"]
-    if _restore_merged(mealie, recipe_id, merged, force=False, dry_run=dry_run, log=log) and not dry_run:
+    restored, log = restore_merged(mealie, recipe_id, merged, dry_run=dry_run)
+    if restored and not dry_run:
         del state["merged"][recipe_id]
         save_state(state_file, state)
     return log

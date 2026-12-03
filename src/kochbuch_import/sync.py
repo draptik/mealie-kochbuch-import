@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .importer import _remember_created, fingerprint, load_state, save_state, shorten
+from .importer import fingerprint, is_checked, load_state, remember_created, save_state, shorten
 from .jsonfile import read_json, write_json
 from .planning import AUTHOR_PREFIX, CHAPTER_PREFIX, UNCHECKED_TAG, Plan
 
@@ -106,7 +106,7 @@ class _Run:
 
     def remember_created_tags(self) -> None:
         """Neu angelegte Tags notieren: rollback darf sie wieder löschen."""
-        _remember_created(self.mealie, self.state)
+        remember_created(self.mealie, self.state)
         save_state(self.state_file, self.state)
 
 
@@ -210,10 +210,6 @@ def _sync_book_only(run: _Run, plan: Plan, slug: str, merged: dict | None, keep:
         _apply(run, plan.recipe_id, slug, change, merged)
 
 
-def _is_checked(mealie, slug: str) -> bool:
-    return UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}
-
-
 def sync(
     mealie,
     state_file: Path,
@@ -245,7 +241,7 @@ def sync(
         if book_only or merged is not None:  # Dublette: Inhalt nicht von uns, nur die Tags
             _sync_book_only(run, plan, slug, merged, keep, log)
             continue
-        if not force and _is_checked(mealie, slug):
+        if not force and is_checked(mealie, slug):
             log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force ändert)")
             continue
         change = _full_change(mealie.recipe(slug), plan, photo, keep)

@@ -37,7 +37,7 @@ def save_state(state_file: Path, state: dict) -> None:
     write_json(state_file, state)
 
 
-def _remember_created(mealie: Mealie, state: dict) -> None:
+def remember_created(mealie: Mealie, state: dict) -> None:
     for name in mealie.created_tags:
         if name not in state["created_tags"]:
             state["created_tags"].append(name)
@@ -157,7 +157,7 @@ def run(
                 mealie.add_tags_and_notes(existing["slug"], tags, plan.notes)
                 entry["after"] = fingerprint(mealie.recipe(existing["slug"]))
             finally:
-                _remember_created(mealie, state)
+                remember_created(mealie, state)
                 save_state(state_file, state)
             continue
         print(f"  {plan.recipe_id} {plan.title} ...", flush=True)
@@ -186,7 +186,7 @@ def run(
                 mealie.remove_tags_and_notes(slug, stray, [])
             mealie.add_tags_and_notes(slug, plan.tags, plan.notes)
         finally:
-            _remember_created(mealie, state)  # auch bei Abbruch: Angelegtes bleibt rückrollbar
+            remember_created(mealie, state)  # auch bei Abbruch: Angelegtes bleibt rückrollbar
             save_state(state_file, state)
         created.append(slug)
     return created
@@ -260,54 +260,73 @@ def _refresh_stale_fingerprints(mealie: Mealie, state: dict, state_file: Path) -
     return log
 
 
-def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: bool, dry_run: bool) -> list[str]:
-    """Löscht importierte Rezepte wieder; geprüfte (ohne Tag "ungeprüft") nur mit force.
+def is_checked(mealie: Mealie, slug: str) -> bool:
+    """Geprüft heißt: der Nutzer hat den Tag 'ungeprüft' entfernt."""
+    return UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}
 
-    Danach werden vom Import angelegte Tags, Lebensmittel und Einheiten entfernt, die kein
-    Rezept mehr verwendet. Gibt Protokollzeilen zurück.
-    """
-    state = load_state(state_file)
+
+def _replaced_warning(state: dict, recipe_id: str, slug: str) -> list[str]:
+    """Die von dublette gelöschte Web-Fassung kommt beim Rückbau nicht von selbst zurück."""
+    web = state["replaced"].get(recipe_id)
+    if web is None:
+        return []
+    return [
+        (
+            f"{recipe_id} {slug}: ACHTUNG ersetzt die gelöschte Web-Fassung '{web['name']}' ({web['slug']}) - "
+            "Inhalt in dubletten-backup.json, ganz zurück nur über das Mealie-Backup"
+        )
+    ]
+
+
+def _rollback_recipes(mealie: Mealie, state: dict, state_file: Path, only, force: bool, dry_run: bool) -> list[str]:
+    """Eigene Rezepte löschen; geprüfte nur mit force."""
     log = []
     for recipe_id, slug in list(state["recipes"].items()):
         if only and recipe_id not in only:
             continue
-        if recipe_id in state["replaced"]:  # die Web-Fassung kommt nicht von selbst zurück
-            web = state["replaced"][recipe_id]
-            log.append(
-                f"{recipe_id} {slug}: ACHTUNG ersetzt die gelöschte Web-Fassung '{web['name']}' ({web['slug']}) - "
-                "Inhalt in dubletten-backup.json, ganz zurück nur über das Mealie-Backup"
-            )
-        if not mealie.exists(slug):
-            log.append(f"{recipe_id} {slug}: schon gelöscht")
-            if not dry_run:
-                del state["recipes"][recipe_id]
-            continue
-        unchecked = UNCHECKED_TAG.casefold() in {t.casefold() for t in mealie.tag_names(slug)}
-        if not unchecked and not force:
+        log += _replaced_warning(state, recipe_id, slug)
+        exists = mealie.exists(slug)
+        if exists and is_checked(mealie, slug) and not force:
             log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force löscht)")
             continue
-        log.append(f"{recipe_id} {slug}: {'würde gelöscht' if dry_run else 'gelöscht'}")
-        if not dry_run:
+        status = ("würde gelöscht" if dry_run else "gelöscht") if exists else "schon gelöscht"
+        log.append(f"{recipe_id} {slug}: {status}")
+        if dry_run:
+            continue
+        if exists:
             mealie.delete_recipe(slug)
-            del state["recipes"][recipe_id]
-            save_state(state_file, state)
+        del state["recipes"][recipe_id]
+        save_state(state_file, state)
+    return log
 
-    # umgekehrte Reihenfolge: wurde dasselbe Rezept zweimal ergänzt, gilt am Ende der erste Schnappschuss
+
+def _rollback_merged(mealie: Mealie, state: dict, state_file: Path, only, force: bool, dry_run: bool) -> list[str]:
+    """Ergänzte Dubletten auf den Stand vor dem Import zurücksetzen. Umgekehrte Reihenfolge: wurde
+    dasselbe Rezept zweimal ergänzt, gilt am Ende der erste Schnappschuss."""
+    log = []
     for recipe_id, merged in reversed(list(state["merged"].items())):
         if only and recipe_id not in only:
             continue
-        restored = _restore_merged(mealie, recipe_id, merged, force, dry_run, log)
+        restored, lines = restore_merged(mealie, recipe_id, merged, force, dry_run)
+        log += lines
         if restored and not dry_run:
             del state["merged"][recipe_id]
             save_state(state_file, state)
+    return log
 
-    if dry_run:
-        for key, label in (("created_tags", "Tags"), ("created_foods", "Lebensmittel"), ("created_units", "Einheiten")):
-            names = [x if isinstance(x, str) else x["name"] for x in state[key]]
-            if names:
-                log.append(f"danach, falls unbenutzt: {label} aus diesem Import entfernen ({', '.join(names)})")
-        return log
 
+def _cleanup_preview(state: dict) -> list[str]:
+    log = []
+    for key, label in (("created_tags", "Tags"), ("created_foods", "Lebensmittel"), ("created_units", "Einheiten")):
+        names = [x if isinstance(x, str) else x["name"] for x in state[key]]
+        if names:
+            log.append(f"danach, falls unbenutzt: {label} aus diesem Import entfernen ({', '.join(names)})")
+    return log
+
+
+def _cleanup(mealie: Mealie, state: dict, state_file: Path) -> list[str]:
+    """Vom Import angelegte Tags, Lebensmittel und Einheiten entfernen, die niemand mehr nutzt."""
+    log = []
     ours = {name.casefold() for name in state["created_tags"]}
     for tag in mealie.empty_tags():
         if tag["name"].casefold() in ours:
@@ -319,6 +338,18 @@ def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: boo
     if _is_empty(state):
         log += verify_baseline(mealie, state_file)
     return log
+
+
+def rollback(mealie: Mealie, state_file: Path, only: set[str] | None, force: bool, dry_run: bool) -> list[str]:
+    """Löscht importierte Rezepte wieder; geprüfte (ohne Tag "ungeprüft") nur mit force.
+
+    Danach werden vom Import angelegte Tags, Lebensmittel und Einheiten entfernt, die kein
+    Rezept mehr verwendet. Gibt Protokollzeilen zurück.
+    """
+    state = load_state(state_file)
+    log = _rollback_recipes(mealie, state, state_file, only, force, dry_run)
+    log += _rollback_merged(mealie, state, state_file, only, force, dry_run)
+    return log + (_cleanup_preview(state) if dry_run else _cleanup(mealie, state, state_file))
 
 
 def _remove_unused_organizers(mealie: Mealie, state: dict) -> list[str]:
@@ -444,7 +475,7 @@ def refresh(
     only, ein ganzes geprüftes Buch neu zu zerlegen brächte auch Verschlechterungen). Die alten Zutaten werden vorher in
     refresh-backup.json gesichert; danach unbenutzte, vom Import angelegte Lebensmittel entfernen."""
     state, log = load_state(state_file), []
-    target = PreviewMealie(mealie) if dry_run else mealie
+    target = PreviewMealie(mealie) if dry_run else mealie  # Probelauf: neue Lebensmittel nur vormerken
     backup_file = state_file.with_name("refresh-backup.json")
     backup = read_json(backup_file, [])
     for recipe_id, slug in state["recipes"].items():
@@ -453,76 +484,86 @@ def refresh(
         if not mealie.exists(slug):
             log.append(f"{recipe_id} {slug}: nicht mehr in Mealie")
             continue
-        if not force and UNCHECKED_TAG.casefold() not in {t.casefold() for t in mealie.tag_names(slug)}:
+        if not force and is_checked(mealie, slug):
             log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force mit --only)")
             continue
         before = mealie.ingredient_lines(slug)
-        fixes = (line_fixes or {}).get(recipe_id)
-        after = with_book_text(structured_ingredients(target, with_line_fixes(source_lines(before), fixes)), fixes)
+        after = _reparsed(target, before, (line_fixes or {}).get(recipe_id))
         changes = _changes(before, after)
         log.append(f"{recipe_id} {slug}: {len(changes)} Zeilen {'würden ' if dry_run else ''}geändert")
         log += changes
-        if dry_run or not changes:
-            continue
-        backup.append({"recipe": recipe_id, "slug": slug, "ingredients": before})
-        write_json(backup_file, backup)  # erst sichern, dann ändern
-        try:
-            mealie.set_ingredients(slug, after)
-        finally:
-            _remember_created(mealie, state)
-            save_state(state_file, state)
+        if changes and not dry_run:
+            backup.append({"recipe": recipe_id, "slug": slug, "ingredients": before})
+            write_json(backup_file, backup)  # erst sichern, dann ändern
+            _set_ingredients(mealie, state, state_file, slug, after)
     if dry_run:
         new = sorted({x["name"] for x in target.created_foods})
-        if new:
-            log.append(f"würde neue Lebensmittel anlegen: {', '.join(new)}")
-        return log
+        return log + ([f"würde neue Lebensmittel anlegen: {', '.join(new)}"] if new else [])
     log += _remove_unused_organizers(mealie, state)
     save_state(state_file, state)
     return log
 
 
-def _restore_merged(mealie: Mealie, recipe_id: str, merged: dict, force: bool, dry_run: bool, log: list) -> bool:
-    """Setzt Tags und Notizen eines ergänzten Rezepts exakt auf den Schnappschuss zurück."""
+def _reparsed(mealie, before: list[dict], fixes: dict[str, str] | None) -> list[dict]:
+    """Zutaten neu zerlegt aus dem Buchtext der Zeilen, mit den Korrekturen aus line_fixes.csv."""
+    return with_book_text(structured_ingredients(mealie, with_line_fixes(source_lines(before), fixes)), fixes)
+
+
+def _set_ingredients(mealie: Mealie, state: dict, state_file: Path, slug: str, rows: list[dict]) -> None:
+    try:
+        mealie.set_ingredients(slug, rows)
+    finally:
+        remember_created(mealie, state)
+        save_state(state_file, state)
+
+
+def restore_merged(
+    mealie: Mealie, recipe_id: str, merged: dict, force: bool = False, dry_run: bool = False
+) -> tuple[bool, list[str]]:
+    """Setzt Tags und Notizen eines ergänzten Rezepts exakt auf den Schnappschuss zurück.
+
+    Gibt (erledigt, Protokollzeilen) zurück; erledigt=False, wenn es seit dem Import von Hand
+    geändert wurde (ohne force) oder danach nicht dem Schnappschuss entspricht."""
     slug = merged["slug"]
     if not mealie.exists(slug):
-        log.append(f"{recipe_id} {slug}: vorhandenes Rezept inzwischen gelöscht - nichts wiederherzustellen")
-        return True
+        return True, [f"{recipe_id} {slug}: vorhandenes Rezept inzwischen gelöscht - nichts wiederherzustellen"]
     if "before" not in merged:  # Zustand aus einer älteren Version ohne Schnappschuss
-        log.append(
-            f"{recipe_id} {slug}: Ergänzungen {'würden entfernt' if dry_run else 'entfernt'} (ohne Schnappschuss)"
-        )
         if not dry_run:
             mealie.remove_tags_and_notes(slug, merged["tags"], merged["notes"])
-        return True
-    current = mealie.recipe(slug)
-    if merged.get("after") and fingerprint(current) != merged["after"] and not force:
-        log.append(
-            f"{recipe_id} {slug}: NICHT zurückgesetzt - Tags/Notizen wurden seit dem Import geändert "
-            "(--force setzt sie trotzdem auf den Stand vor dem Import)"
-        )
-        return False
+        verb = "würden entfernt" if dry_run else "entfernt"
+        return True, [f"{recipe_id} {slug}: Ergänzungen {verb} (ohne Schnappschuss)"]
+    if merged.get("after") and fingerprint(mealie.recipe(slug)) != merged["after"] and not force:
+        return False, [
+            (
+                f"{recipe_id} {slug}: NICHT zurückgesetzt - Tags/Notizen wurden seit dem Import geändert "
+                "(--force setzt sie trotzdem auf den Stand vor dem Import)"
+            )
+        ]
     if dry_run:
-        log.append(f"{recipe_id} {slug}: Tags/Notizen würden auf den Stand vor dem Import gesetzt (Rezept bleibt)")
-        return True
+        return True, [f"{recipe_id} {slug}: Tags/Notizen würden auf den Stand vor dem Import gesetzt (Rezept bleibt)"]
     before = merged["before"]
     mealie.set_tags_and_notes(slug, before["tags"], before["notes"])
-    now = comparable(mealie.recipe(slug))
-    full = merged.get("before_full")
+    return _compare_restored(recipe_id, slug, merged, comparable(mealie.recipe(slug)))
+
+
+def _compare_restored(recipe_id: str, slug: str, merged: dict, now: dict) -> tuple[bool, list[str]]:
+    """Zurückgesetztes Rezept mit dem Schnappschuss vergleichen - möglichst mit allen Feldern."""
+    before, full = merged["before"], merged.get("before_full")
+    tags_and_notes_back = fingerprint(now) == fingerprint(before)
     if full is None:
-        ok = fingerprint(now) == fingerprint(before)
-        log.append(
-            f"{recipe_id} {slug}: Tags/Notizen {'wiederhergestellt' if ok else 'WEICHEN AB'} (ohne Vollvergleich)"
-        )
-        return ok
+        state = "wiederhergestellt" if tags_and_notes_back else "WEICHEN AB"
+        return tags_and_notes_back, [f"{recipe_id} {slug}: Tags/Notizen {state} (ohne Vollvergleich)"]
     differing = sorted(k for k in full.keys() | now.keys() if full.get(k) != now.get(k))
-    if differing:
-        log.append(f"{recipe_id} {slug}: WEICHT AB vom Stand vor dem Import in: {', '.join(differing)}")
-        return fingerprint(now) == fingerprint(before)  # Tags/Notizen zurück; der Rest ist eine fremde Änderung
-    log.append(
-        f"{recipe_id} {slug}: exakt wiederhergestellt (alle Felder; neu sind nur Änderungszeitpunkt "
-        "und interne Schritt-IDs)"
-    )
-    return True
+    if differing:  # Tags/Notizen zurück zählt als erledigt; der Rest ist eine fremde Änderung
+        return tags_and_notes_back, [
+            f"{recipe_id} {slug}: WEICHT AB vom Stand vor dem Import in: {', '.join(differing)}"
+        ]
+    return True, [
+        (
+            f"{recipe_id} {slug}: exakt wiederhergestellt (alle Felder; neu sind nur Änderungszeitpunkt "
+            "und interne Schritt-IDs)"
+        )
+    ]
 
 
 def verify_baseline(mealie: Mealie, state_file: Path) -> list[str]:
