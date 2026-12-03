@@ -63,7 +63,10 @@ def test_undo_keeps_values_changed_since(tmp_path):
 
 def test_fixes_file_is_valid():
     fixes = names.load_fixes()
-    assert all(f["kind"] in ("foods", "units") and f["field"] in ("name", "pluralName") and f["value"] for f in fixes)
+    assert all(
+        f["kind"] in ("foods", "units") and f["field"] in ("name", "pluralName", "abbreviation") and f["value"]
+        for f in fixes
+    )
 
 
 def test_noun_forms_are_cached(tmp_path):
