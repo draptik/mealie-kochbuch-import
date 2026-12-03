@@ -4,23 +4,18 @@ import copy
 import json
 
 import httpx
+from fakes import FakeOrganizers
 
 from kochbuch_import import names
 from kochbuch_import.mealie import Mealie
 
 
-class FakeMealie:
+class FakeMealie(FakeOrganizers):
     def __init__(self):
-        self.items = {
-            "foods": [{"id": "f1", "name": "Orangensaft", "pluralName": "orange juices"}],
-            "units": [{"id": "u1", "name": "Zweige", "pluralName": None}],
-        }
-
-    def organizers(self, kind):
-        return copy.deepcopy(self.items[kind])
-
-    def organizer_by_id(self, kind, item_id):
-        return copy.deepcopy(next((i for i in self.items[kind] if i["id"] == item_id), None))
+        super().__init__(
+            foods=[{"id": "f1", "name": "Orangensaft", "pluralName": "orange juices"}],
+            units=[{"id": "u1", "name": "Zweige", "pluralName": None}],
+        )
 
     def update_organizer(self, kind, item_id, fields):
         item = next(i for i in self.items[kind] if i["id"] == item_id)
