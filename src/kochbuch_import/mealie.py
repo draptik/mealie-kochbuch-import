@@ -198,6 +198,7 @@ class Mealie:
         created = response.json()
         for key in filter(None, (created.get("name"), created.get("pluralName"))):
             self._index(kind)[name_key(key)] = created
+            self._index(kind)[squeezed(key)] = created  # "Zupfsalatmischung" findet "Zupfsalat-Mischung"
         (self.created_foods if kind == "foods" else self.created_units).append({"id": created["id"], "name": name})
         return created
 

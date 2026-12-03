@@ -715,10 +715,13 @@ def cmd_merge(settings: Settings, args) -> None:
     log_file = settings.data_dir / "stammdaten" / "merge-log.json"
     log_file.parent.mkdir(parents=True, exist_ok=True)
     started = datetime.now().isoformat(timespec="seconds")
-    print("\n".join(merge.run(mealie, log_file, args.dry_run)) or "Nichts zusammenzuführen")
+    done = merge.run(mealie, log_file, args.dry_run)
+    print("\n".join(done) or "Nichts zusammenzuführen")
     if args.dry_run:
         print("(Probelauf, nichts geändert)")
         return
+    if not done:
+        return  # nichts geändert, also nichts zu prüfen
     problems = merge.verify(mealie, log_file, since=started)
     print("\n".join(problems) if problems else f"Geprüft: alle Zeilen beim Ziel. Notiert in {log_file}")
 

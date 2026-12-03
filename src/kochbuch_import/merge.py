@@ -78,7 +78,8 @@ def run(mealie: Mealie, log_file: Path, dry_run: bool, merges: list[dict] | None
 
 def verify(mealie: Mealie, log_file: Path, since: str = "") -> list[str]:
     """Nach dem Zusammenführen: Quelle weg, jede notierte Zeile zeigt jetzt aufs Ziel. Mit since nur
-    die Einträge ab diesem Zeitpunkt - ältere Zeilen hat refresh/reparse seither oft neu zerlegt."""
+    die Einträge ab diesem Zeitpunkt - ältere Zeilen hat refresh/reparse seither oft neu zerlegt.
+    since und "at" sind beide datetime.isoformat(timespec="seconds"), also als Text vergleichbar."""
     if not log_file.exists():
         return []
     refs, problems = usages(mealie), []

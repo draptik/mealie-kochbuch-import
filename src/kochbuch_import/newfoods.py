@@ -602,17 +602,17 @@ def apply(
         for row in rows:
             name = row["name"].strip().translate(LIGATURES)  # so heißt es beim nächsten Import
             target = row["target"].strip()
-            if row["decision"] == "keep" and name.casefold() not in approved:
+            if row["decision"] == "keep" and name_key(name) not in approved:
                 keep_w.writerow([name])
-                approved.add(name.casefold())
+                approved.add(name_key(name))
                 kept.append(name)
-            elif row["decision"] == "map" and name.casefold() not in aliases:
+            elif row["decision"] == "map" and name_key(name) not in aliases:
                 alias_w.writerow([name, target, row["note"].strip()])
                 mapped.append(name)
-            elif row["decision"] == "rename" and name.casefold() not in aliases:
+            elif row["decision"] == "rename" and name_key(name) not in aliases:
                 alias_w.writerow([name, target, ""])
-                if target.casefold() not in approved:
+                if name_key(target) not in approved:
                     keep_w.writerow([target])
-                    approved.add(target.casefold())
+                    approved.add(name_key(target))
                 renamed.append(name)
     return kept, mapped, renamed

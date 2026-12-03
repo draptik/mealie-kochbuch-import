@@ -702,7 +702,7 @@ def _own_food(food: dict | None, note: str, line: str, aliases: dict) -> tuple[d
     Parser Senf + Hinweis "süßer" liefert, wird es "süßer Senf" und der Hinweis verliert das Beiwort."""
     if not food:
         return food, note
-    text, current = line.casefold(), name_key(food["name"])
+    text, current = name_key(line), name_key(food["name"])
     for key, (target, _) in aliases.items():
         own = key == name_key(target)
         if own and current != key and current in key and re.search(r"(?<!\w)" + re.escape(key) + r"(?!\w)", text):
@@ -1115,16 +1115,15 @@ def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[d
                 note,
             )
         )
-        main = (result[-1]["food"] or {}).get("name", "").casefold()
+        main = name_key((result[-1]["food"] or {}).get("name", ""))
         # "Pul biber (Chiliflocken)": die Erklärung ist schon im Namen, keine zweite Zutat;
         # "Maisgrieß (Polenta)": Erklärung in Klammern steht im Hinweis, keine zweite Zutat
-        explained = " ".join(re.findall(r"\(([^)]*)\)", line)).casefold()
+        explained = name_key(" ".join(re.findall(r"\(([^)]*)\)", line)))
         main_words = re.findall(r"\w+", main)  # ganze Wörter: Zitrone steckt nicht in Zitronensaft
         extra = [
             (part, d)
             for part, d in extra or []
-            if part["name"].strip().casefold() not in (main, *main_words)
-            and part["name"].strip().casefold() not in explained
+            if name_key(part["name"]) not in (main, *main_words) and name_key(part["name"]) not in explained
         ]
         if extra:  # Menge und Einheit gehören zur ersten Zutat, die Zeile steht vollständig in originalText
             result += [_ingredient(old, line, 0, None, part, descriptors) for part, descriptors in extra]
