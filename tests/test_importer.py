@@ -2013,3 +2013,17 @@ def test_inflected_food_in_a_line_uses_the_existing_food():
     (pepper,) = importer.structured_ingredients(mealie, [{"note": line}])
     assert pepper["food"]["id"] == "food-schwarzer Pfeffer"
     assert mealie.created_foods == []
+
+
+def test_lookup_ignores_unicode_form_and_soft_hyphens():
+    foods = [
+        {"id": "nfd", "name": "stückige Tomaten"},  # zerlegtes ü aus einem alten Web-Rezept
+        {"id": "shy", "name": "Ama­rant"},
+    ]
+    mealie = Mealie("http://mealie.invalid", "key")
+    mealie._http = httpx.Client(
+        base_url="http://mealie.invalid/api",
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"items": foods})),
+    )
+    assert mealie.find_organizer("foods", "stückige Tomaten")["id"] == "nfd"  # kein zweites anlegen
+    assert mealie.find_organizer("foods", "Amarant")["id"] == "shy"
