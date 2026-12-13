@@ -250,7 +250,12 @@ Kardamomkapseln (oder ½ TL gemahlener Kardamom)“; kleine Schrift auf weit fot
 Doppelseiten). Die Zutatenprüfung meldet das als „Zutaten aus Zubereitung?“ (mindestens die
 Hälfte der Zeilen ohne Menge). Dann liest das Bildmodell die gedruckte Liste selbst (hohe
 Detailstufe, ca. 1 Cent pro Rezept, gespeichert in `data/<album>/zutatenlisten/`) und `refresh`
-zerlegt sie statt der Zeilen in Mealie - Rezept, Notizen, Foto, Tags bleiben:
+zerlegt sie statt der Zeilen in Mealie - Rezept, Notizen, Foto, Tags bleiben.
+
+Der Import liest die gedruckte Liste solcher Rezepte nach jedem Batch gleich selbst. Stehen
+Mealies Zeilen wörtlich darin oder hat das Rezept gar keine gedruckte Liste (Kurzrezepte), ist
+es ein Fehlalarm und die Meldung entfällt (Buch 4 druckt oft Zutaten ohne Menge). Für die
+übrigen nennt der Import den Befehl zum Ersetzen:
 
 ```sh
 mise run kochbuch -- zutaten-lesen "Kochbuch: Pilot" --only R088,R116 --dry-run  # gelesene Liste + Änderungen
