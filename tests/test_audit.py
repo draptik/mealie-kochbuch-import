@@ -130,3 +130,34 @@ def test_unit_repeating_the_food_is_flagged():
     assert "Einheit doppelt" in audit.line_problems(line, rows)
     line = "2 Stangen Lauch"
     assert "Einheit doppelt" not in audit.line_problems(line, [_row(line, "Lauch", 2, "Stange")])
+
+
+def test_list_without_amounts_is_fine_when_the_book_prints_it_so(tmp_path):
+    lines = ["Möhren", "Salz", "2–3 getrocknete Aprikosen", "etwas Butter", "Brühe", "Kerbel (optional)"]
+    recipe = {"name": "Möhrengemüse", "recipeIngredient": [_row(line, line.split()[-1]) for line in lines]}
+
+    class FakeMealie:
+        def recipe(self, slug):
+            return recipe
+
+    state = tmp_path / "imported.json"
+    state.write_text(json.dumps({"recipes": {"R011": "moehren"}}))
+    result = audit.run(FakeMealie(), "http://mealie", state, tmp_path)
+    assert audit.has_list_from_steps(result["recipes"][0]["findings"])  # noch nicht gegengelesen
+
+    (tmp_path / audit.BOOK_READS).mkdir()
+    printed = {"sections": [{"title": None, "lines": lines}]}
+    (tmp_path / audit.BOOK_READS / "R011.json").write_text(json.dumps(printed))
+    result = audit.run(FakeMealie(), "http://mealie", state, tmp_path)
+    assert not audit.has_list_from_steps(result["recipes"][0]["findings"])  # Buch druckt es so
+
+    printed = {"sections": []}  # Kurzrezept ohne gedruckte Liste
+    (tmp_path / audit.BOOK_READS / "R011.json").write_text(json.dumps(printed))
+    result = audit.run(FakeMealie(), "http://mealie", state, tmp_path)
+    assert not audit.has_list_from_steps(result["recipes"][0]["findings"])
+
+
+def test_same_list_rejects_lines_collected_from_steps():
+    printed = ["8 Kardamomkapseln", "2 Makrelenfilets", "1 Zitrone"]
+    assert not audit.same_list(["Kardamomkapseln", "etwa ½ TL Kardamomsamen", "1 Prise Kardamom"], printed)
+    assert audit.same_list(["8 Kardamomkapseln", "2 Makrelenfilets", "1 Zitrone."], printed)

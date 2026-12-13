@@ -476,12 +476,21 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
         new_units = [u["name"] for u in mealie.created_units[units_before:]]
         result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
         from_steps = [r["id"] for r in result["recipes"] if audit.has_list_from_steps(r["findings"])]
+        if from_steps:  # gegenprüfen: gedruckte Liste selbst lesen; stimmt sie mit Mealies überein, Fehlalarm
+            vision = Vision(settings.openai_model)
+            for plan in (p for p in chunk if p.recipe_id in from_steps):
+                _read_book_list(folder, plan, vision)
+            result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
+            confirmed = [r["id"] for r in result["recipes"] if audit.has_list_from_steps(r["findings"])]
+            false_alarms = [rid for rid in from_steps if rid not in confirmed]
+            if false_alarms:
+                print(f"  Batch {number}: gedruckte Liste ohne Mengen, kein Fehler: {' '.join(false_alarms)}")
+            from_steps = confirmed
         flagged = [r["id"] for r in result["recipes"] if r["findings"] and r["id"] not in from_steps]
         print(f"  Batch {number}: {len(flagged)} Rezepte mit Funden {' '.join(flagged)}".rstrip(), flush=True)
         if from_steps:
-            print(
-                f"  Batch {number}: Zutaten aus Zubereitung (später zutaten-lesen): {' '.join(from_steps)}", flush=True
-            )
+            ids = ",".join(from_steps)
+            print(f"  Batch {number}: Zutaten aus Zubereitung, ersetzen mit: zutaten-lesen --only {ids}", flush=True)
         limit = halt_limit(args.halt, len(chunk))
         last = number == first + len(chunks) - 1
         if new_units and not last:  # Buch 5: Parser legte "Knoblauchzehen" als Einheit an (15 Rezepte)
@@ -555,7 +564,13 @@ def cmd_refresh(settings: Settings, args) -> None:
     _refresh(settings, folder, only, args.dry_run, args.neu_fragen, args.force)
 
 
-INGREDIENT_READS = "zutatenlisten"  # data/<album>/zutatenlisten/R001.json: gelesene gedruckte Liste
+def _read_book_list(folder: Path, plan, vision: Vision, fresh: bool = False) -> Path:
+    """Gedruckte Zutatenliste eines Rezepts lesen (🌐 OpenAI, ca. 1 Cent) und zwischenspeichern."""
+    target = folder / audit.BOOK_READS / f"{plan.recipe_id}.json"
+    if fresh or not target.exists():
+        target.parent.mkdir(exist_ok=True)
+        write_json(target, vision.read_ingredients(plan.text_images, planning.normal_case(plan.title)))
+    return target
 
 
 def cmd_read_ingredients(settings: Settings, args) -> None:
@@ -567,14 +582,10 @@ def cmd_read_ingredients(settings: Settings, args) -> None:
     missing = only - {p.recipe_id for p in plans if p.recipe_id in state["recipes"]}
     if missing:
         raise SystemExit(f"nicht importiert oder unbekannt: {', '.join(sorted(missing))}")
-    cache = folder / INGREDIENT_READS
-    cache.mkdir(exist_ok=True)
     vision = Vision(settings.openai_model)
     book_lines = {}
     for plan in plans:
-        target = cache / f"{plan.recipe_id}.json"
-        if args.neu_lesen or not target.exists():
-            write_json(target, vision.read_ingredients(plan.text_images, planning.normal_case(plan.title)))
+        target = _read_book_list(folder, plan, vision, args.neu_lesen)
         sections = json.loads(target.read_text())["sections"]
         rows = [
             {"title": section["title"] if i == 0 else None, "note": line.strip()}

@@ -33,6 +33,8 @@ PROBLEMS = {
     "Zutaten aus Zubereitung?": "die halbe Liste ohne Menge: Mealies KI hat die gedruckte Liste wohl nicht"
     " gelesen, sondern Zutaten aus den Schritten gesammelt - mit dem Befehl zutaten-lesen neu lesen",
 }
+BOOK_READS = "zutatenlisten"  # data/<album>/zutatenlisten/R001.json: selbst gelesene gedruckte Liste
+SAME_LIST_SHARE = 0.8  # so viele von Mealies Zeilen stehen wörtlich in der gedruckten Liste: Liste ist richtig
 WHOLE_LIST = "(ganze Zutatenliste)"  # Fund, der das ganze Rezept betrifft, nicht eine Zeile
 MIN_LINES_FOR_LIST_CHECK = 6
 MAX_SHARE_WITHOUT_AMOUNT = 0.5
@@ -119,6 +121,27 @@ def list_from_steps(lines: list[str]) -> bool:
     return without / len(lines) >= MAX_SHARE_WITHOUT_AMOUNT
 
 
+def book_lines(folder: Path, recipe_id: str) -> list[str] | None:
+    """Selbst gelesene gedruckte Zutatenliste (zutaten-lesen), falls schon gelesen."""
+    path = folder / BOOK_READS / f"{recipe_id}.json"
+    if not path.exists():
+        return None
+    return [line for section in json.loads(path.read_text())["sections"] for line in section["lines"]]
+
+
+def _plain(line: str) -> str:
+    return re.sub(r"\s+", " ", line).strip(" .,;").casefold()
+
+
+def same_list(mealie_lines: list[str], printed: list[str]) -> bool:
+    """Hat Mealie die gedruckte Liste gelesen? Dann druckt das Buch wirklich Zutaten ohne Menge
+    (Buch 4: „Möhren / Salz / etwas Butter“) und „Zutaten aus Zubereitung?“ ist ein Fehlalarm."""
+    if not mealie_lines or not printed:
+        return False
+    book = {_plain(line) for line in printed}
+    return sum(_plain(line) in book for line in mealie_lines) / len(mealie_lines) >= SAME_LIST_SHARE
+
+
 def has_list_from_steps(findings: list[dict]) -> bool:
     """Ob die ganze Zutatenliste aus der Zubereitung stammt - dann ersetzt `zutaten-lesen` sie
     ohnehin, Funde in einzelnen Zeilen zählen nicht."""
@@ -160,13 +183,19 @@ def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: se
         if only and recipe_id not in only:
             continue
         recipe = mealie.recipe(slug)
+        findings = recipe_findings(recipe, alias_names)
+        printed = book_lines(out_dir, recipe_id) if has_list_from_steps(findings) else None
+        lines = list(dict.fromkeys((r.get("originalText") or "").strip() for r in recipe.get("recipeIngredient") or []))
+        # leer: das Rezept hat gar keine gedruckte Liste (Kurzrezept, Buch 4) - Mealies Sammlung ist alles
+        if printed is not None and (not printed or same_list([line for line in lines if line], printed)):
+            findings = [f for f in findings if f["line"] != WHOLE_LIST]
         result["recipes"].append(
             {
                 "id": recipe_id,
                 "slug": slug,
                 "name": recipe.get("name", slug),
                 "lines": len(recipe.get("recipeIngredient") or []),
-                "findings": recipe_findings(recipe, alias_names),
+                "findings": findings,
             }
         )
     (out_dir / "audit.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
