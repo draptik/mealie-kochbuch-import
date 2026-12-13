@@ -1,7 +1,7 @@
 {
   "statusLine": {
     "type": "command",
-    "command": "python3 scripts/statusline.py",
+    "command": "cd \"$(git rev-parse --show-toplevel)\" && python3 scripts/statusline.py",
     "refreshInterval": 2
   }
 }
