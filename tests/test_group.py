@@ -563,3 +563,77 @@ def test_batch_halts_only_on_many_findings():
     assert halt_limit(None, 25) == 6  # Buch 4, Batch 1: 4 Kleinigkeiten hielten an
     assert halt_limit(None, 8) == 3
     assert halt_limit(2, 25) == 2
+
+
+def test_reference_targets():
+    targets = group.reference_targets
+    assert targets("Abbildung siehe folgende Doppelseite (links)", 18) == [20]
+    assert targets("Abbildung siehe folgende Doppelseite (rechts)", 19) == [21]
+    assert targets("Abbildung siehe vorhergehende Doppelseite (rechts hinten)", 19) == [17]
+    assert targets("Abbildung siehe folgende Doppelseite", 18) == [20, 21]
+    assert targets("Abbildung siehe rechts, im Hintergrund: Tomatensalat (siehe Seite 48)", 30) == [31]
+    assert targets("Abbildung siehe Seite 110-111 (im Hintergrund)", 30) == [110, 111]
+    assert targets("Abbildung siehe Seite 63 (links)", 30) == [63]
+    assert targets("Abbildung siehe oben", 30) == []
+    assert targets("Abbildung siehe rechts", 31) == []  # die eigene Seite
+
+
+def _with_reference(a, reference):
+    return {**a, "photo_reference": reference}
+
+
+def test_photo_reference_beats_model_and_time():
+    raw = [
+        _with_reference(analysis("recipe", 18, ["Eier"], ["Ei"]), "Abbildung siehe folgende Doppelseite (rechts)"),
+        _with_reference(analysis("recipe", 19, ["Omelett"], ["Ei"]), "Abbildung siehe folgende Doppelseite (links)"),
+        analysis("dish_photo", None),  # P003 = S. 20 -> Omelett
+        analysis("dish_photo", None),  # P004 = S. 21 -> Eier
+        analysis("recipe", 22, ["Frittata"], ["Ei"]),
+        _with_reference(analysis("recipe", 23, ["Pilze"], ["Pilz"]), "Abbildung siehe Seite 99"),
+    ]
+    _, vision, result = build(raw)
+    by_title = {r.title: r for r in result.recipes}
+    assert (by_title["Omelett"].photo_page, by_title["Omelett"].photo_method) == ("P003", "reference")
+    assert (by_title["Eier"].photo_page, by_title["Eier"].photo_page_number) == ("P004", 21)
+    assert by_title["Eier"].status == "ok"
+    assert vision.calls == []  # beide Fotos über den Hinweis vergeben, kein Modell nötig
+    assert "Fotohinweis „Abbildung siehe Seite 99“: passende Bildseite nicht gefunden" in by_title["Pilze"].reasons
+
+
+def test_page_number_ranges():
+    raw = [
+        analysis("dish_photo", None),  # P001: nur danach nummeriert -> 17
+        analysis("recipe", 18, ["A"]),
+        analysis("dish_photo", None),  # P003: 19 von beiden Seiten
+        analysis("recipe", 20, ["B"]),
+        analysis("dish_photo", None),  # P005: davor 21, danach 23 -> eine Seite fehlt dazwischen
+        analysis("recipe", 24, ["C"]),
+    ]
+    pages = [group.Page(f"P{i + 1:03d}", f"id{i}", "", "", a) for i, a in enumerate(raw)]
+    assert group.estimate_page_numbers(pages) == {
+        "P001": (17, 17),
+        "P002": (18, 18),
+        "P003": (19, 19),
+        "P004": (20, 20),
+        "P005": (21, 23),
+        "P006": (24, 24),
+    }
+
+
+def test_ambiguous_reference_confirms_model_choice():
+    # S. 20 und 21 in einem Foto: zwei Bildseiten mit Bereich - Hinweis allein reicht nicht, das
+    # Modell wählt, der Hinweis bestätigt die Wahl (kein Prüffall wegen Abstand).
+    raw = [
+        analysis("recipe", 18, ["A"], ["x"]),
+        analysis("recipe", 19, ["B"], ["y"]),
+        analysis("recipe", 20, ["C"], ["z"]),
+        analysis("recipe", 21, ["D"], ["w"]),
+        analysis("dish_photo", None),  # P005: 22-24
+        analysis("dish_photo", None),  # P006: 23-25
+        _with_reference(analysis("recipe", 26, ["Eintopf"], ["Bohne"]), "Abbildung siehe vorhergehende Doppelseite"),
+    ]
+    _, _, result = build(raw)
+    eintopf = next(r for r in result.recipes if r.title == "Eintopf")
+    assert eintopf.photo_method == "model"
+    assert eintopf.photo_page in {"P005", "P006"}
+    assert not any(r.startswith("Fotohinweis") for r in eintopf.reasons)

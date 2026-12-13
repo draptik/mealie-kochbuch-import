@@ -47,6 +47,7 @@ PAGE_SCHEMA = {
         "has_ingredient_list",
         "side_note",
         "dishes",
+        "photo_reference",
     ],
     "properties": {
         "page_type": {"type": "string", "enum": PAGE_TYPES},
@@ -87,6 +88,7 @@ PAGE_SCHEMA = {
                 },
             },
         },
+        "photo_reference": {"type": ["string", "null"]},
     },
 }
 
@@ -153,6 +155,9 @@ the photo, ordered by printed number if the dishes are numbered: number = the sm
 printed next to it (null if none), title = the recipe title printed directly next to or under
 this dish on the same page (null if none), bbox = box around this dish as in dish_bbox. One
 entry for a photo of a single dish; empty list if there is no dish photo.
+photo_reference: a printed hint where the photo of this page's recipe is, word for word (e.g.
+"Abbildung siehe folgende Doppelseite (rechts)", "Abbildung Seite 87", "Foto auf der vorherigen
+Seite"), usually a small line at the bottom of the page; null if there is none.
 """
 
 NOTE_KINDS = ["rating", "ingredients", "steps", "other"]

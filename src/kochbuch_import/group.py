@@ -2,6 +2,9 @@
 
 Die Fotos liegen ungefähr, aber nicht verlässlich in Seitenreihenfolge, und Bildseiten haben oft
 keine gedruckte Seitenzahl. Verwendete Hinweise, der stärkste zuerst:
+0. ein gedruckter Fotohinweis auf der Rezeptseite („Abbildung siehe folgende Doppelseite
+   (links)“, `photo_reference`); die Seitenzahl der Bildseite wird dafür aus den nummerierten
+   Nachbaraufnahmen geschätzt
 1. gedruckte Seitenzahlen (Textseiten, Fortsetzungen, Doppelaufnahmen)
 2. ein auf der Bildseite gedruckter Titel
 3. das Bildmodell vergleicht das Foto mit den Zutaten benachbarter Rezepte
@@ -61,7 +64,7 @@ class Recipe:
     text_pages: list[str]
     time_index: int
     photo_page: str | None = None
-    photo_method: str | None = None  # same_page | title | description | model | manual
+    photo_method: str | None = None  # same_page | reference | title | description | model | manual
     photo_page_number: int | None = None  # erschlossen: Bildseiten haben meist keine gedruckte Zahl
     # Post-its und Randnotizen aller Seiten:
     # {"text", "kind": rating|ingredients|steps|other, "verdict": good|bad|None, "person"}
@@ -319,13 +322,100 @@ def _match_numbered_photo(
     return None
 
 
+def reference_targets(reference: str, page_number: int) -> list[int]:
+    """Gedruckter Fotohinweis -> mögliche Seitenzahlen der Bildseite; leer, wenn das Foto auf der
+    Rezeptseite selbst steht oder der Hinweis nicht verstanden wird. Linke Seiten haben gerade
+    Nummern. Nur der Teil vor Komma/Doppelpunkt zählt: „siehe rechts, im Hintergrund: X (siehe
+    Seite 119)“ nennt mit 119 das andere Rezept."""
+    head = re.split(r"[,:]", reference.casefold())[0]
+    left = page_number - page_number % 2
+    if "doppelseite" in head:
+        if re.search(r"folgend|nächst", head):
+            shift = 2
+        elif re.search(r"vorher|vorig", head):
+            shift = -2
+        else:
+            return []
+        targets = [left + shift, left + shift + 1]
+    elif match := re.search(r"seiten?\s+(\d+)(?:\s*[-–]\s*(\d+))?", head):
+        first = int(match[1])
+        return list(range(first, int(match[2] or first) + 1))
+    else:
+        targets = [left, left + 1]
+    if re.search(r"\blinks\b", head):
+        targets = targets[:1]
+    elif re.search(r"\brechts\b", head):
+        targets = targets[1:]
+    elif "doppelseite" not in head:
+        return []  # „siehe oben/unten“: auf derselben Seite
+    return [t for t in targets if t != page_number]
+
+
+def estimate_page_numbers(pages: list[Page]) -> dict[str, tuple[int, int]]:
+    """Mögliche Seitenzahlen jeder Aufnahme als Bereich (von, bis): gedruckt, sonst von der
+    nächsten nummerierten Aufnahme davor vorwärts und von der danach rückwärts abgezählt. Fehlen
+    dazwischen Seiten (Doppelseite in einem Foto, nicht fotografiert), wird der Bereich breiter."""
+    ordered = sorted(pages, key=lambda p: p.index)
+    numbered = [(pos, p.number) for pos, p in enumerate(ordered) if p.number is not None]
+    estimates = {}
+    for pos, page in enumerate(ordered):
+        if page.number is not None:
+            estimates[page.label] = (page.number, page.number)
+            continue
+        guesses = [n + pos - at for at, n in numbered if at < pos][-1:]
+        guesses += [n - (at - pos) for at, n in numbered if at > pos][:1]
+        if guesses:
+            estimates[page.label] = (min(guesses), max(guesses))
+    return estimates
+
+
+def _match_references(pages: list[Page], recipes: list[Recipe]) -> tuple[set[str], dict[str, tuple[str, set[str]]]]:
+    """Fotos über den gedruckten Hinweis zuordnen: Bildseite mit genau passender Seitenzahl, sonst
+    die einzige, auf die der Hinweis passen kann. Gibt die vergebenen Bildseiten zurück und je
+    offenem Rezept den Hinweis mit den Bildseiten, die dazu passen könnten (fürs Bildmodell)."""
+    by_label = {p.label: p for p in pages}
+    estimates = estimate_page_numbers(pages)
+    photos = [p for p in pages if p.type == "dish_photo" and p.label in estimates]
+    claimed: set[str] = set()
+    open_hints: dict[str, tuple[str, set[str]]] = {}
+    for recipe in recipes:
+        if recipe.photo_page is not None:
+            continue
+        for label in recipe.text_pages:
+            page = by_label[label]
+            reference = page.analysis.get("photo_reference")
+            if not reference or page.number is None:
+                continue
+            targets = reference_targets(reference, page.number)
+            if not targets:
+                continue
+            exact = [p for p in photos if estimates[p.label][0] == estimates[p.label][1] in targets]
+            possible = [p for p in photos if any(estimates[p.label][0] <= t <= estimates[p.label][1] for t in targets)]
+            hits = exact or (possible if len(possible) == 1 else [])
+            if not hits:
+                open_hints[recipe.id] = (reference, {p.label for p in possible})
+                continue
+            hit = min(hits, key=lambda p: (p.label in claimed, abs(p.index - recipe.time_index)))
+            recipe.photo_page, recipe.photo_method = hit.label, "reference"
+            recipe.photo_page_number = estimates[hit.label][0] if hit in exact else None
+            claimed.add(hit.label)
+            open_hints.pop(recipe.id, None)
+            break
+    return claimed, open_hints
+
+
 def _match_photos(
-    pages: list[Page], recipes: list[Recipe], seen_numbers: set[int], vision: Vision, images: dict
+    pages: list[Page],
+    recipes: list[Recipe],
+    seen_numbers: set[int],
+    vision: Vision,
+    images: dict,
+    claimed: frozenset[str] = frozenset(),
 ) -> tuple[list[dict], dict]:
     usage = Counter()
     unassigned = []
     for page in pages:
-        if page.type != "dish_photo":
+        if page.type != "dish_photo" or page.label in claimed:
             continue
         if _numbered_dishes(page):
             miss = _match_numbered_photo(page, recipes, seen_numbers, vision, images, usage)
@@ -374,7 +464,7 @@ def _infer_photo_numbers(recipes: list[Recipe], by_label: dict[str, Page], seen_
     Sind beide Nachbarseiten frei, entscheidet die Aufnahmereihenfolge.
     """
     for recipe in recipes:
-        if recipe.photo_page is None or recipe.photo_method == "same_page":
+        if recipe.photo_page is None or recipe.photo_method in ("same_page", "reference"):
             continue
         numbers = [by_label[label].number for label in recipe.text_pages if by_label[label].number is not None]
         if not numbers:
@@ -414,7 +504,17 @@ def build(pages: list[Page], vision: Vision, images: dict) -> Result:
     seen_numbers = {p.number for p in pages if p.number is not None}
     recipes = _build_recipes(pages)
     orphans = _attach_continuations(pages, recipes)
-    unassigned, usage = _match_photos(pages, recipes, seen_numbers, vision, images)
+    claimed, open_hints = _match_references(pages, recipes)
+    unassigned, usage = _match_photos(pages, recipes, seen_numbers, vision, images, frozenset(claimed))
+    for recipe in recipes:
+        if recipe.id not in open_hints:
+            continue
+        reference, possible = open_hints[recipe.id]
+        if recipe.photo_page in possible:  # Hinweis bestätigt die Wahl des Modells
+            recipe.reasons = [r for r in recipe.reasons if not r.startswith(f"Foto {recipe.photo_page}:")]
+            recipe.status = "check" if recipe.reasons else "ok"
+        else:
+            recipe.flag(f"Fotohinweis „{reference}“: passende Bildseite nicht gefunden")
     unassigned += [{"page": p.label, "reason": "Fortsetzung ohne Rezept"} for p in orphans]
 
     for recipe in recipes:
