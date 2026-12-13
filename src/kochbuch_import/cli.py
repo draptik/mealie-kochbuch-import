@@ -29,6 +29,7 @@ from . import (
     rotate,
     sources,
     stammdaten,
+    suggestion,
     sync,
     units,
     web_copy,
@@ -248,6 +249,37 @@ def cmd_review_decisions(settings: Settings, args) -> None:
     cmd_group(settings, args)
 
 
+def _compare_suggestion(folder: Path, take: bool) -> None:
+    """Abweichungen des neuen Vorschlags von recipes.csv nennen, auf Wunsch übernehmen (Buch 5:
+    die Prüfseite zeigte den alten Stand, der neue Vorschlag war besser)."""
+    base_file = folder / suggestion.BASE_FILE
+    mine = suggestion.read_rows(folder / "recipes.csv")
+    new = suggestion.read_rows(folder / "recipes.suggested.csv")
+    if not base_file.exists():  # Bücher von vor dem Abgleich: nur zählen
+        old = {r["recipe_id"]: r for r in mine}
+        differ = [r["recipe_id"] for r in new if old.get(r["recipe_id"]) != r]
+        if differ:
+            print(f"Vorschlag weicht bei {len(differ)} Rezepten ab ({' '.join(differ[:8])} …) - von Hand abgleichen")
+        return
+    merged = suggestion.merge(suggestion.read_rows(base_file), mine, new)
+    if merged.shifted:
+        print("Rezept-IDs haben sich verschoben (neue Seite dazwischen?) - Vorschlag von Hand abgleichen")
+        return
+    for line in merged.conflicts:
+        print(f"  Konflikt: {line}")
+    if not merged.taken:
+        print("Neuer Vorschlag: nichts zu übernehmen")
+        return
+    for line in merged.taken[:20]:
+        print(f"  {'übernommen' if take else 'übernehmbar'}: {line}")
+    if not take:
+        print(f"{len(merged.taken)} Änderungen übernehmbar - mit --vorschlag-uebernehmen in recipes.csv schreiben")
+        return
+    suggestion.write_rows(folder / "recipes.csv", merged.rows, review.CSV_FIELDS)
+    shutil.copy2(folder / "recipes.suggested.csv", base_file)
+    print(f"{len(merged.taken)} Änderungen in recipes.csv übernommen")
+
+
 def cmd_group(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     entries = json.loads((folder / "assets.json").read_text())
@@ -288,8 +320,10 @@ def cmd_group(settings: Settings, args) -> None:
     if csv_target.exists():
         print("recipes.csv existiert schon (evtl. mit Korrekturen) - neuer Vorschlag in recipes.suggested.csv")
         review.write_csv(result, folder / "recipes.suggested.csv")
+        _compare_suggestion(folder, getattr(args, "vorschlag_uebernehmen", False))
     else:
         review.write_csv(result, csv_target)
+        review.write_csv(result, folder / suggestion.BASE_FILE)
     checks = sum(r.status == "check" for r in result.recipes)
     # Prüfseite zeigt den Stand von recipes.csv, also mit den Korrekturen von Hand
     for warning in review.apply_corrections(result, csv_target, by_label):
@@ -897,6 +931,12 @@ def main() -> None:
         p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
         if name in ("analyze", "run"):
             p.add_argument("--limit", type=int, help="höchstens so viele neue Fotos analysieren")
+        if name in ("group", "run"):
+            p.add_argument(
+                "--vorschlag-uebernehmen",
+                action="store_true",
+                help="Änderungen des neuen Vorschlags in recipes.csv übernehmen, wo nichts von Hand geändert ist",
+            )
     p = sub.add_parser("review-freigabe", help="Klick-Entscheidungen aus review.html in recipes.csv übernehmen")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("datei", type=Path, help="heruntergeladene review-freigabe.csv")
