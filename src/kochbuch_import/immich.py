@@ -1,5 +1,6 @@
 """Lesezugriff auf Immich (API v3): Alben, ihre Assets und Vorschaubilder."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -57,3 +58,23 @@ class Immich:
         target = target_stem.with_suffix(PREVIEW_EXTENSIONS.get(content_type, ".jpg"))
         target.write_bytes(response.content)
         return target
+
+
+RECENT_UPLOAD = timedelta(minutes=15)
+
+
+def upload_warnings(assets: list[dict], now: datetime | None = None) -> list[str]:
+    """Hinweise, dass das Album noch nicht vollständig ist (Buch 5: beim ersten Laden waren erst
+    133 von 273 Fotos hochgeladen): letzter Upload eben erst, Vorschaubilder noch nicht erzeugt."""
+    if not assets:
+        return ["Album ist leer"]
+    now = now or datetime.now(UTC)
+    warnings = []
+    last = max(datetime.fromisoformat(a["createdAt"]) for a in assets if a.get("createdAt"))
+    minutes = int((now - last).total_seconds() // 60)
+    if now - last < RECENT_UPLOAD:
+        warnings.append(f"letztes Foto vor {minutes} Minuten hochgeladen - läuft der Upload noch?")
+    pending = sum(1 for a in assets if a.get("resized") is False)
+    if pending:
+        warnings.append(f"{pending} Fotos noch ohne Vorschaubild - Immich verarbeitet noch")
+    return warnings

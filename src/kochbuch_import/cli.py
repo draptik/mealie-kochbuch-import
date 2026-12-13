@@ -35,7 +35,7 @@ from . import (
     web_copy,
 )
 from .config import Settings, load_settings, slugify, usd
-from .immich import Immich
+from .immich import Immich, upload_warnings
 from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .naming import name_key
@@ -84,6 +84,8 @@ def cmd_fetch(settings: Settings, args) -> None:
     previews = folder / "previews"
     previews.mkdir(exist_ok=True)
     assets = immich.album_assets(immich.find_album(args.album)["id"])
+    for warning in upload_warnings(assets):
+        print(f"Achtung: {warning}")
     entries = []
     for asset in assets:
         existing = next(previews.glob(f"{asset['id']}.*"), None) or from_other_album(
