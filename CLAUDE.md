@@ -120,8 +120,8 @@ OpenAI-Guthaben, Besonderheiten des Layouts.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
 - `notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“).
-- Nach dem Fotografieren neu aufgenommene Seiten übernimmt `group` nicht in eine vorhandene
-  `recipes.csv` (nur `recipes.suggested.csv`) - von Hand abgleichen.
+- Neu aufgenommene Seiten mittendrin verschieben die Rezept-IDs; dann gleicht `group` den
+  Vorschlag nicht ab (`--vorschlag-uebernehmen` nur ohne Verschiebung) - von Hand abgleichen.
 
 **Später:**
 

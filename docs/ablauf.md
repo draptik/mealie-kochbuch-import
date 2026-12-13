@@ -97,7 +97,12 @@ Rezepte auf einer Seite, unscharfe Textseite). Entscheidungen lassen sich auf de
 - `status`: `skip` lässt das Rezept beim Import aus
 
 Existiert `recipes.csv` schon, schreibt `group` den neuen Vorschlag nach
-`recipes.suggested.csv`; Korrekturen von Hand gehen so nicht verloren. Die Prüfseite zeigt dann
+`recipes.suggested.csv`; Korrekturen von Hand gehen so nicht verloren. `group` gleicht zu dritt
+ab: `recipes.base.csv` ist der Vorschlag, aus dem `recipes.csv` entstand. Felder, die nur der neue
+Vorschlag geändert hat (nicht du), und neue Rezepte (neu fotografierte Seiten) nennt `group` als
+„übernehmbar“; `group --vorschlag-uebernehmen` schreibt sie in `recipes.csv`. Von beiden
+geänderte Felder sind Konflikte und bleiben. Verschieben sich die Rezept-IDs (neue Seite
+mittendrin), gleicht `group` nicht ab - dann von Hand. Die Prüfseite zeigt dann
 den Stand von `recipes.csv` (ausgelassene Rezepte grau, getauschte Fotos „per Hand“); nach einer
 Korrektur also `group` erneut laufen lassen (kostet dank Zwischenspeicher nichts). Passt der
 Titel einer Zeile nicht mehr zum Vorschlag, wird sie mit Warnung nicht angezeigt.
