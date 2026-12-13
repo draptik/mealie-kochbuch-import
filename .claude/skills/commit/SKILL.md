@@ -15,7 +15,8 @@ Code nachträglich getrennt.
 ## Ablauf
 
 1. **Ansehen:** `git status --short` und `git diff --stat`; bei Unklarheit den Diff lesen.
-2. **Aufteilen** - je Typ ein Commit, Reihenfolge Code vor Docs:
+2. **Aufteilen** - je Typ ein Commit, Reihenfolge Code vor Docs (auch bei einer kleinen
+   Doku-Ergänzung zum neuen Code: eigener `📝 docs`-Commit danach):
    - Code mit seinen Tests zusammen (`src/` + `tests/`),
    - Doku (`CLAUDE.md`, `docs/`, `README.md`) getrennt als `📝 docs`,
    - Konfiguration/Tooling (`mise.toml`, `.claude/`, `scripts/`) getrennt als `🔧 chore`.
@@ -36,6 +37,9 @@ Code nachträglich getrennt.
    python3 scripts/check-commit-msg.py "$SCRATCH/msg.txt"   # Exit 0 = ok
    ```
    (`$SCRATCH` = Scratchpad der Sitzung.) Erst bei Exit 0: `git commit -F "$SCRATCH/msg.txt"`.
+   **Ein Commit pro Bash-Aufruf**, keine Ketten mit `;` über mehrere Commits: Bei Buch 5 schlug
+   die Prüfung an, die Kette lief weiter und die noch gestagten Dateien rutschten in den nächsten
+   Commit. Vor dem Commit `git diff --cached --stat` ansehen - nur das Gewollte ist gestagt.
 6. **Danach:** `git log --oneline -3` und `git status --short` zeigen; dem Nutzer Hash + Betreff
    nennen und sagen, was noch offen/ungepusht ist.
 
