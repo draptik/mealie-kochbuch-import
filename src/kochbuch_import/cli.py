@@ -26,6 +26,7 @@ from . import (
     planning,
     reparse,
     review,
+    rotate,
     sources,
     stammdaten,
     sync,
@@ -93,6 +94,14 @@ def cmd_fetch(settings: Settings, args) -> None:
         )
     (folder / "assets.json").write_text(json.dumps(entries, indent=1))
     print(f"{len(entries)} Fotos in {folder}")
+    turned = rotate.apply_rotations(folder, entries)
+    if turned:
+        print(f"Gedreht laut {rotate.LIST_FILE}: {len(turned)} Fotos ({turned[0]}-{turned[-1]})")
+        by_label = {f"P{i:03d}": e["asset_id"] for i, e in enumerate(entries, 1)}
+        stale = [label for label in turned if (folder / "analysis" / f"{by_label[label]}.json").exists()]
+        if stale:
+            print(f"Achtung: {len(stale)} davon sind schon analysiert ({', '.join(stale[:5])} …) -")
+            print("  Analyse und Zuschnitt beziehen sich auf die alte Ausrichtung, ggf. neu analysieren.")
 
 
 def _analysis_current(path: Path) -> bool:
