@@ -48,6 +48,7 @@ PAGE_SCHEMA = {
         "side_note",
         "dishes",
         "photo_reference",
+        "upside_down",
     ],
     "properties": {
         "page_type": {"type": "string", "enum": PAGE_TYPES},
@@ -89,8 +90,12 @@ PAGE_SCHEMA = {
             },
         },
         "photo_reference": {"type": ["string", "null"]},
+        "upside_down": {"type": "boolean"},
     },
 }
+# Felder, deren Fehlen eine vorhandene Analyse nicht veraltet macht (sonst würde jedes Buch neu
+# analysiert); upside_down braucht man nur beim ersten Lauf eines Buchs
+OPTIONAL_IN_OLD_ANALYSES = {"upside_down"}
 
 PAGE_PROMPT = """\
 This is a photo of a cookbook page. Classify it.
@@ -158,6 +163,8 @@ entry for a photo of a single dish; empty list if there is no dish photo.
 photo_reference: a printed hint where the photo of this page's recipe is, word for word (e.g.
 "Abbildung siehe folgende Doppelseite (rechts)", "Abbildung Seite 87", "Foto auf der vorherigen
 Seite"), usually a small line at the bottom of the page; null if there is none.
+upside_down: true if the page is rotated by 180 degrees in this photo (the printed text reads
+upside down); then still describe the page, with all boxes relative to the photo as shown.
 """
 
 NOTE_KINDS = ["rating", "ingredients", "steps", "other"]

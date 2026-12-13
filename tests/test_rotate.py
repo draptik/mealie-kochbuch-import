@@ -50,3 +50,42 @@ def test_unknown_page_rejected(tmp_path):
     (tmp_path / "rotate.csv").write_text("pages,degrees\nP002-P004,180\n")
     with pytest.raises(ValueError, match="P003"):
         apply_rotations(tmp_path, entries)
+
+
+def test_label_ranges_and_append(tmp_path):
+    from kochbuch_import.rotate import add_rotations, label_ranges
+
+    assert label_ranges(["P005", "P003", "P004", "P009"]) == ["P003-P005", "P009"]
+    add_rotations(tmp_path, ["P002", "P003"])
+    add_rotations(tmp_path, ["P007"])
+    assert read_rotations(tmp_path) == {"P002": 180, "P003": 180, "P007": 180}
+
+
+def test_upside_down_pages_are_listed_turned_and_reported(tmp_path):
+    import json
+
+    from kochbuch_import.cli import _rotate_upside_down
+
+    entries = _album(tmp_path)
+    (tmp_path / "analysis").mkdir()
+    for i, flag in enumerate([False, True, True]):
+        (tmp_path / "analysis" / f"a{i}.json").write_text(json.dumps({"upside_down": flag}))
+    assert _rotate_upside_down(tmp_path, entries, {"a0", "a1", "a2"}) == {"a1", "a2"}
+    assert read_rotations(tmp_path) == {"P002": 180, "P003": 180}
+    assert not _marker_top_left(tmp_path / "previews/a1.png")
+    # schon gelistete Seiten werden nicht nochmal eingetragen
+    assert _rotate_upside_down(tmp_path, entries, {"a0", "a1", "a2"}) == set()
+
+
+def test_photo_pages_follow_their_text_neighbours():
+    from kochbuch_import.cli import _upside_down_labels
+
+    pages = [
+        ("P001", False, False),
+        ("P002", False, True),  # Bild zwischen aufrechter und verkehrter Seite: bleibt
+        ("P003", True, False),
+        ("P004", True, True),  # Bild zwischen zwei verkehrten Seiten: drehen
+        ("P005", True, False),
+        ("P006", True, True),  # am Ende ohne Textseite danach: nicht raten
+    ]
+    assert [label for label, turn in _upside_down_labels(pages) if turn] == ["P003", "P004", "P005"]

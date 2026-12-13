@@ -38,7 +38,7 @@ from .immich import Immich
 from .jsonfile import read_json, write_json
 from .mealie import Mealie
 from .naming import name_key
-from .vision import PAGE_SCHEMA, Vision
+from .vision import OPTIONAL_IN_OLD_ANALYSES, PAGE_SCHEMA, Vision
 
 REVIEW_PAGE = "pruefung.html"  # Zutaten mit Funden + neue Lebensmittel, eine Freigabe
 PARSER_CACHE = "parser-cache.json"  # Antworten von Mealies Parser pro Zeile, für alle Bücher
@@ -106,7 +106,8 @@ def cmd_fetch(settings: Settings, args) -> None:
 
 def _analysis_current(path: Path) -> bool:
     """Fehlt eine Analyse oder ein Feld, das neuere Prompts liefern, wird die Seite neu analysiert."""
-    return path.exists() and set(PAGE_SCHEMA["required"]) <= json.loads(path.read_text()).keys()
+    needed = set(PAGE_SCHEMA["required"]) - OPTIONAL_IN_OLD_ANALYSES
+    return path.exists() and needed <= json.loads(path.read_text()).keys()
 
 
 def cmd_analyze(settings: Settings, args) -> None:
@@ -140,11 +141,50 @@ def cmd_analyze(settings: Settings, args) -> None:
         for i, _ in enumerate(pool.map(analyse, todo), 1):
             if i % 10 == 0:
                 print(f"  {i}/{len(todo)}")
+    turned = _rotate_upside_down(folder, entries, {e["asset_id"] for e in todo})
+    if turned:  # Analyse und Kästen gelten für das gedrehte Bild: diese Seiten neu analysieren
+        again = [e for e in entries if e["asset_id"] in turned]
+        print(f"Analysiere {len(again)} gedrehte Fotos neu ...")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(analyse, again))
     usage = {"input_tokens": 0, "output_tokens": 0}
     for f in out.glob("*.json"):
         for key, value in json.loads(f.read_text())["_usage"].items():
             usage[key] += value
     print(f"Analyse gesamt bisher: {_cost(usage)}")
+
+
+def _upside_down_labels(pages: list[tuple[str, bool, bool]]) -> list[tuple[str, bool]]:
+    """Label -> drehen? Bei reinen Bildseiten sieht das Modell die Ausrichtung nicht (Buch 5, P210):
+    sie folgen den nächsten Textseiten davor und danach, wenn beide auf dem Kopf stehen."""
+    text = [(i, upside) for i, (_, upside, photo) in enumerate(pages) if not photo]
+    result = []
+    for i, (label, upside, photo) in enumerate(pages):
+        if photo:
+            before = [u for j, u in text if j < i][-1:]
+            after = [u for j, u in text if j > i][:1]
+            upside = bool(before and after and before[0] and after[0])
+        result.append((label, upside))
+    return result
+
+
+def _rotate_upside_down(folder: Path, entries: list[dict], analysed: set[str]) -> set[str]:
+    """Vom Bildmodell als „auf dem Kopf“ erkannte Fotos in die Drehliste eintragen und drehen
+    (Buch 5: Immich zeigte 74 Aufnahmen verkehrt herum). Gibt die Asset-IDs der gedrehten zurück."""
+    listed = rotate.read_rotations(folder)
+    pages = []  # (Label, auf dem Kopf?, reine Bildseite?)
+    for number, entry in enumerate(entries, 1):
+        path = folder / "analysis" / f"{entry['asset_id']}.json"
+        if entry["asset_id"] in analysed and path.exists():
+            data = json.loads(path.read_text())
+            pages.append((f"P{number:03d}", bool(data.get("upside_down")), data.get("page_type") == "dish_photo"))
+    found = [label for label, label_ok in _upside_down_labels(pages) if label_ok and label not in listed]
+    if not found:
+        return set()
+    rotate.add_rotations(folder, found)
+    changed = set(rotate.apply_rotations(folder, entries))
+    print(f"Auf dem Kopf (Bildmodell): {len(found)} Fotos in {rotate.LIST_FILE} eingetragen und gedreht")
+    return {e["asset_id"] for number, e in enumerate(entries, 1) if f"P{number:03d}" in changed}
 
 
 class CachedVision:

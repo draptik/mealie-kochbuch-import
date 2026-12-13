@@ -87,3 +87,27 @@ def apply_rotations(folder: Path, entries: list[dict]) -> list[str]:
         originals.mkdir(exist_ok=True)
         state_path.write_text(json.dumps(applied, indent=1, sort_keys=True))
     return changed
+
+
+def label_ranges(labels: list[str]) -> list[str]:
+    """["P003", "P004", "P005", "P009"] -> ["P003-P005", "P009"]."""
+    numbers = sorted(int(label.removeprefix("P")) for label in labels)
+    ranges: list[list[int]] = []
+    for number in numbers:
+        if ranges and number == ranges[-1][1] + 1:
+            ranges[-1][1] = number
+        else:
+            ranges.append([number, number])
+    return [f"P{a:03d}" if a == b else f"P{a:03d}-P{b:03d}" for a, b in ranges]
+
+
+def add_rotations(folder: Path, labels: list[str], degrees: int = 180) -> None:
+    """Seiten an die Drehliste anhängen (legt sie bei Bedarf an)."""
+    path = folder / LIST_FILE
+    new = not path.exists()
+    with path.open("a", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        if new:
+            writer.writerow(["pages", "degrees"])
+        for spec in label_ranges(labels):
+            writer.writerow([spec, degrees])
