@@ -313,6 +313,28 @@ def test_compound_word_taken_for_existing_unit_is_the_food():
     assert lettuce["unit"] == blaetter  # echte Einheit bleibt
 
 
+def test_unit_that_is_an_existing_food_becomes_the_food():
+    mealie = FakeMealie(existing_foods=("Knoblauchzehe",))
+    zehen = {"id": "unit-kz", "name": "Knoblauchzehen"}  # vom Parser angelegte Einheit
+    parsed = {
+        "3 große Knoblauchzehen, zerdrückt": {"quantity": 3, "unit": zehen, "food": None, "note": "große, zerdrückt"}
+    }
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    (garlic,) = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (garlic["food"]["id"], garlic["unit"], garlic["quantity"]) == ("food-Knoblauchzehe", None, 3)
+    assert "große" in garlic["note"]
+
+
+def test_plural_unit_doubling_the_food_is_dropped():
+    mealie = FakeMealie(existing_foods=("Knoblauchzehe",))
+    zehen = {"id": "unit-kz", "name": "Knoblauchzehen"}
+    food = {"id": "food-Knoblauchzehe", "name": "Knoblauchzehe"}
+    parsed = {"3 Knoblauchzehen, zerdrückt": {"quantity": 3, "unit": zehen, "food": food, "note": "zerdrückt"}}
+    mealie.parse_ingredients = lambda lines: [{"input": line, "ingredient": parsed[line]} for line in lines]
+    (garlic,) = ingredients.structured_ingredients(mealie, [{"note": line} for line in parsed])
+    assert (garlic["food"]["id"], garlic["unit"], garlic["quantity"]) == ("food-Knoblauchzehe", None, 3)
+
+
 def test_optional_alternative_and_unit_not_repeated():
     mealie = FakeMealie(existing_foods=("Orangenlikör", "Beeren"))
     handvoll = {"id": "unit-hv", "name": "Handvoll"}
@@ -972,6 +994,14 @@ def test_for_parser_moves_vague_drops_behind_the_food():
     assert ingredients.for_parser("ein paar Spritzern Zitronensaft") == "Zitronensaft (ein paar Spritzer)"
     assert ingredients.for_parser("1–2 Spritzern Weißweinessig") == "1–2 Spritzer Weißweinessig"
     assert ingredients.for_parser("2 Tropfen Vanilleextrakt") == "2 Tropfen Vanilleextrakt"  # Zahl versteht der Parser
+
+
+def test_for_parser_separates_glued_unit():
+    assert ingredients.for_parser("10g Basilikumblätter") == "10 g Basilikumblätter"
+    assert ingredients.for_parser("800g kleine, junge Möhren") == "800 g kleine, junge Möhren"
+    assert ingredients.for_parser("1,5l Brühe") == "1,5 l Brühe"
+    assert ingredients.for_parser("2 Lorbeerblätter") == "2 Lorbeerblätter"
+    assert ingredients.for_parser("3 große Gurken") == "3 große Gurken"
 
 
 def test_inflected_names_find_existing_foods():

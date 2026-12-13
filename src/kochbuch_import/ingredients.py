@@ -565,7 +565,8 @@ def _unit_in_food(unit: dict | None, food: dict | None) -> bool:
         return False
     name = (food.get("name") or "").strip().casefold()
     words = {(unit.get(k) or "").casefold() for k in ("name", "pluralName")} - {""}
-    return any(len(w) >= 3 and name.endswith(w) for w in words)
+    # auch Einzahl im Lebensmittel, Mehrzahl als Einheit ("Knoblauchzehe"/Knoblauchzehen, Buch 5)
+    return any(len(w) >= 3 and (name.endswith(w) or (len(name) >= 3 and w.startswith(name))) for w in words)
 
 
 def _unit_in_line(unit: dict, line: str) -> bool:
@@ -698,9 +699,15 @@ def expand_suspended_hyphen(line: str) -> str:
 VAGUE_SMALL_AMOUNT = re.compile(r"^(ein paar|wenige|einige)\s+(Tropfen|Spritzer)\s+(.+)$", re.IGNORECASE)
 
 
+# "10g Basilikumblätter": ohne Leerzeichen liest Mealies Parser "10g" als Teil des Lebensmittels (Buch 5)
+GLUED_UNIT = re.compile(r"^(\d+(?:[.,]\d+)?|\d*[½¼¾⅓⅔])(g|kg|ml|l)(?=\s)")
+
+
 def for_parser(line: str) -> str:
     """Buchzeile so umstellen, wie Mealies Parser sie versteht ("1–2 Spritzern Weißweinessig" ->
-    "Spritzer"; "wenige Tropfen Rapsöl (oder Olivenöl)" -> "Rapsöl (oder Olivenöl; wenige Tropfen)")."""
+    "Spritzer"; "wenige Tropfen Rapsöl (oder Olivenöl)" -> "Rapsöl (oder Olivenöl; wenige Tropfen)";
+    "10g Basilikumblätter" -> "10 g Basilikumblätter")."""
+    line = GLUED_UNIT.sub(r"\1 \2", line)
     line = re.sub(r"\bSpritzern\b", "Spritzer", line)
     match = VAGUE_SMALL_AMOUNT.match(line)
     if not match:
@@ -761,6 +768,9 @@ def _structured(mealie: Mealie, current: list[dict], lines: list[str]) -> list[d
             # "1 Lorbeerblatt", "12 kleine Minzeblätter": Parser hält das Lebensmittel für die Einheit
             name = unit["name"] if not unit.get("id") else _food_text(line, {"note": note})
             food, unit = {"id": None, "name": name}, None
+        elif not food and unit and existing_food(mealie, unit["name"]):
+            # "3 große Knoblauchzehen": Mealie legte "Knoblauchzehen" als Einheit an (Buch 5)
+            food, unit = {"id": None, "name": unit["name"]}, None
         if food and food.get("id") and food["name"].startswith(("-", ":")):  # "-Tsukemono", ": Knoblauchöl"
             food = {"id": None, "name": food["name"]}  # auch wenn es den kaputten Namen schon gibt
         if food and not food.get("id"):
