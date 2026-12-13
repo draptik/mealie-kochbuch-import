@@ -378,3 +378,19 @@ def test_run_creates_book_version_even_if_recipe_exists(tmp_path):
     plan = planning.build_plan(make_row(title="Linsensuppe"), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     assert importer.run(mealie, [plan], state) == ["rezept-1"]  # Buchfassung angelegt (Nutzer)
     assert web == original and json.loads(state.read_text())["merged"] == {}
+
+
+def test_refresh_replaces_list_with_reread_book_lines(tmp_path):
+    # zutaten-lesen: Mealies KI hatte Zutaten aus der Zubereitung gesammelt - die neu gelesene
+    # gedruckte Liste ersetzt sie, Abschnittstitel bleiben erhalten
+    mealie, state = _two_imported(tmp_path)
+    book = {"R001": [{"title": None, "note": "2 Zucker"}, {"title": "Salsa", "note": "3 Salz"}]}
+    log = importer.refresh(mealie, state, {"R001"}, None, dry_run=True, book_lines=book)
+    assert any(line.startswith("  entfällt: ") for line in log)
+    importer.refresh(mealie, state, {"R001"}, None, book_lines=book)
+    rows = mealie.recipes["rezept-1"]["ingredients"]
+    assert [(r["quantity"], r["food"]["name"], r.get("title")) for r in rows] == [
+        (2, "Zucker", None),
+        (3, "Salz", "Salsa"),
+    ]
+    assert mealie.recipes["rezept-2"]["ingredients"][0]["food"]["name"] == "Mehl"  # nur R001

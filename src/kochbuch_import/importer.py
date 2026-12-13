@@ -468,12 +468,15 @@ def refresh(
     line_fixes: dict | None = None,
     dry_run: bool = False,
     force: bool = False,
+    book_lines: dict[str, list[dict]] | None = None,
 ) -> list[str]:
     """Zutaten importierter Rezepte an Ort und Stelle neu zerlegen (nach einer Freigabe), statt
     sie zurückzubauen und neu anzulegen: Rezepttext, Bild und Handkorrekturen bleiben, das Foto
     wird nicht neu gelesen. Nur Rezepte mit Tag 'ungeprüft' (force: auch geprüfte - nur mit
     only, ein ganzes geprüftes Buch neu zu zerlegen brächte auch Verschlechterungen). Die alten Zutaten werden vorher in
-    refresh-backup.json gesichert; danach unbenutzte, vom Import angelegte Lebensmittel entfernen."""
+    refresh-backup.json gesichert; danach unbenutzte, vom Import angelegte Lebensmittel entfernen.
+    book_lines: je Rezept neu gelesene Buchzeilen ({"title", "note"}), die statt der Zeilen in
+    Mealie zerlegt werden (`zutaten-lesen`: Mealies KI hatte die gedruckte Liste nicht gelesen)."""
     state, log = load_state(state_file), []
     target = PreviewMealie(mealie) if dry_run else mealie  # Probelauf: neue Lebensmittel nur vormerken
     backup_file = state_file.with_name("refresh-backup.json")
@@ -488,8 +491,14 @@ def refresh(
             log.append(f"{recipe_id} {slug}: bleibt (geprüft - Tag '{UNCHECKED_TAG}' entfernt; --force mit --only)")
             continue
         before = mealie.ingredient_lines(slug)
-        after = _reparsed(target, before, (line_fixes or {}).get(recipe_id))
+        source = (book_lines or {}).get(recipe_id)
+        after = _reparsed(target, before, (line_fixes or {}).get(recipe_id), source)
         changes = _changes(before, after)
+        if source is not None:  # ganze Liste ersetzt: alte Zeilen, die wegfallen, auch zeigen
+            gone = {(r.get("originalText") or "").strip() for r in before} - {
+                (r.get("originalText") or "").strip() for r in after
+            }
+            changes += [f"  entfällt: {line}" for line in sorted(gone) if line]
         log.append(f"{recipe_id} {slug}: {len(changes)} Zeilen {'würden ' if dry_run else ''}geändert")
         log += changes
         if changes and not dry_run:
@@ -504,9 +513,11 @@ def refresh(
     return log
 
 
-def _reparsed(mealie, before: list[dict], fixes: dict[str, str] | None) -> list[dict]:
-    """Zutaten neu zerlegt aus dem Buchtext der Zeilen, mit den Korrekturen aus line_fixes.csv."""
-    return with_book_text(structured_ingredients(mealie, with_line_fixes(source_lines(before), fixes)), fixes)
+def _reparsed(mealie, before: list[dict], fixes: dict[str, str] | None, source: list[dict] | None = None) -> list[dict]:
+    """Zutaten neu zerlegt aus dem Buchtext der Zeilen (oder aus neu gelesenen Buchzeilen), mit
+    den Korrekturen aus line_fixes.csv."""
+    lines = source if source is not None else source_lines(before)
+    return with_book_text(structured_ingredients(mealie, with_line_fixes(lines, fixes)), fixes)
 
 
 def _set_ingredients(mealie: Mealie, state: dict, state_file: Path, slug: str, rows: list[dict]) -> None:

@@ -93,3 +93,24 @@ def test_book_spelling_of_unit_is_no_lost_text():
 def test_lieblings_is_not_lost_text():
     line = "200 g Lieblings-Ramen-Nudeln"
     assert audit.line_problems(line, [_row(line, "Ramen-Nudeln", 200, "Gramm", plural="Ramen-Nudeln")]) == []
+
+
+def test_ingredients_collected_from_steps_are_flagged():
+    # Buch 5, Makrele: Mealies KI hat die Liste aus der Zubereitung gebaut - kaum Mengen
+    from_steps = ["Kardamomkapseln", "etwa ½ TL Kardamomsamen", "1 Prise Kardamom", "Makrelenfilets", "Ingwer"]
+    from_steps += ["Sahne", "Pistazien", "1½ EL Öl"]
+    printed = ["8 Kardamomkapseln", "4 Makrelenfilets", "30 g Sahne", "25 g Pistazienkerne", "1 grüne Chilischote"]
+    printed += ["Salz"]
+    assert audit.list_from_steps(from_steps)
+    assert not audit.list_from_steps(printed)
+    assert not audit.list_from_steps(["Salz", "Pfeffer", "Öl"])  # zu kurz für ein Urteil
+    recipe = {"recipeIngredient": [{"originalText": line, "food": {"name": line}} for line in from_steps]}
+    whole = audit.recipe_findings(recipe)[0]
+    assert (whole["line"], whole["problems"]) == (audit.WHOLE_LIST, ["Zutaten aus Zubereitung?"])
+
+
+def test_list_from_steps_detected_among_findings():
+    whole = {"line": audit.WHOLE_LIST, "rows": [], "parts": [], "problems": ["Zutaten aus Zubereitung?"]}
+    line = {"line": "Salz", "rows": [], "parts": [], "problems": ["x"]}
+    assert audit.has_list_from_steps([whole, line])
+    assert not audit.has_list_from_steps([line])

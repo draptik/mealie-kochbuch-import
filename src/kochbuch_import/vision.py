@@ -266,7 +266,45 @@ about the dish, usually right below or next to the title, before the ingredient 
 - intro: null if this recipe has no printed introductory text.
 """
 
+INGREDIENTS_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["sections"],
+    "properties": {
+        "sections": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["title", "lines"],
+                "properties": {
+                    "title": {"type": ["string", "null"]},
+                    "lines": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        }
+    },
+}
+
+INGREDIENTS_PROMPT = """\
+These photos show the page(s) of one recipe in a cookbook: "{title}".
+Transcribe the printed ingredient list of this recipe word for word - only the list, not the
+preparation steps.
+- One entry per ingredient, exactly as printed, in its original language: amount, unit, name and
+  the additions after it ("4 Makrelenfilets mit Haut, sorgfältig entgrätet (260 g)"). Join lines
+  that wrap inside the narrow column; join words hyphenated at a line break.
+- Keep the printed order. A list printed in two columns: first the whole left column, then the
+  right one.
+- A heading inside the list (e.g. "SALSA", "Für die Sauce") starts a new section with that title;
+  the ingredients before the first heading form a section with title null.
+- Leave out: the servings line ("Für 4 Personen"), the introductory text, the preparation steps,
+  page headers and numbers, and all handwriting and sticky notes.
+- Never add ingredients that are only mentioned in the steps.
+- Use only characters that are printed on the page.
+"""
+
 ACTIVITY = {  # Anzeige in der Statuszeile
+    "recipe_ingredients": "Zutatenliste lesen",
     "cookbook_page": "Seite einordnen",
     "handwritten_notes": "Notizen lesen",
     "photo_match": "Foto zuordnen",
@@ -507,6 +545,12 @@ class Vision:
     def read_intro(self, images: list[Path], title: str) -> dict:
         """Gedruckter Einleitungstext eines Rezepts von seinen Textseiten, wörtlich; intro None, wenn keiner."""
         return self._ask(INTRO_PROMPT.format(title=title), images, "high", "recipe_intro", INTRO_SCHEMA)
+
+    def read_ingredients(self, images: list[Path], title: str) -> dict:
+        """Gedruckte Zutatenliste eines Rezepts, wörtlich, in Abschnitten (Zwischenüberschriften)."""
+        return self._ask(
+            INGREDIENTS_PROMPT.format(title=title), images, "high", "recipe_ingredients", INGREDIENTS_SCHEMA
+        )
 
     def match_photo(self, image: Path, candidates: list[dict]) -> dict:
         lines = [

@@ -27,7 +27,12 @@ PROBLEMS = {
     "Einheit im Hinweis": "Einheit steht zusätzlich im Hinweis",
     "mehrere im Namen": "Lebensmittel-Name enthält „und“ oder ein Komma",
     "Plural zweifelhaft": "Pluralname ist keine Form des Namens (englisch? anderes Wort?)",
+    "Zutaten aus Zubereitung?": "die halbe Liste ohne Menge: Mealies KI hat die gedruckte Liste wohl nicht"
+    " gelesen, sondern Zutaten aus den Schritten gesammelt - mit dem Befehl zutaten-lesen neu lesen",
 }
+WHOLE_LIST = "(ganze Zutatenliste)"  # Fund, der das ganze Rezept betrifft, nicht eine Zeile
+MIN_LINES_FOR_LIST_CHECK = 6
+MAX_SHARE_WITHOUT_AMOUNT = 0.5
 
 
 def _unit_in_note(row: dict) -> bool:
@@ -89,14 +94,33 @@ def parts(row: dict) -> dict:
     }
 
 
+def list_from_steps(lines: list[str]) -> bool:
+    """Gedruckte Zutatenlisten haben fast immer Mengen; fehlen sie bei mindestens der Hälfte der
+    Zeilen, hat Mealies KI die Zutaten vermutlich aus der Zubereitung gesammelt (Buch 5: „8
+    Kardamomkapseln“ wurde zu „Kardamomkapseln“, „etwa ½ TL Kardamomsamen“, „1 Prise Kardamom“)."""
+    if len(lines) < MIN_LINES_FOR_LIST_CHECK:
+        return False
+    without = sum(not STARTS_WITH_NUMBER.match(re.sub(r"^\s*etwa\s+", "", line)) for line in lines)
+    return without / len(lines) >= MAX_SHARE_WITHOUT_AMOUNT
+
+
+def has_list_from_steps(findings: list[dict]) -> bool:
+    """Ob die ganze Zutatenliste aus der Zubereitung stammt - dann ersetzt `zutaten-lesen` sie
+    ohnehin, Funde in einzelnen Zeilen zählen nicht."""
+    return any(f["line"] == WHOLE_LIST for f in findings)
+
+
 def recipe_findings(recipe: dict, alias_names: dict[str, list[str]] | None = None) -> list[dict]:
-    """Funde eines Rezepts, je Originalzeile einer; Zwischenüberschriften zählen nicht."""
+    """Funde eines Rezepts, je Originalzeile einer; Zwischenüberschriften zählen nicht. Dazu
+    ggf. ein Fund für die ganze Liste (Zutaten aus der Zubereitung statt aus der Liste)."""
     lines: dict[str, list[dict]] = {}
     for row in recipe.get("recipeIngredient") or []:
         line = (row.get("originalText") or "").strip()
         if line:
             lines.setdefault(line, []).append(row)
     findings = []
+    if list_from_steps(list(lines)):
+        findings.append({"line": WHOLE_LIST, "rows": [], "parts": [], "problems": ["Zutaten aus Zubereitung?"]})
     for line, rows in lines.items():
         problems = line_problems(line, rows, alias_names)
         if problems:

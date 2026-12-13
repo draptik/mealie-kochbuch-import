@@ -30,6 +30,7 @@ PROBLEM_TEXT = {
     "Alternative fehlt": "Die Alternative („oder …“) fehlt in Mealie",
     "Spanne fehlt": "Die Spanne (z. B. „1–2“) fehlt in Mealie",
     "Menge fehlt": "Die Zeile beginnt mit einer Zahl, in Mealie steht keine Menge",
+    "Zutaten aus Zubereitung?": "Die Zutaten stammen wohl aus der Zubereitung, nicht aus der gedruckten Liste",
 }
 
 

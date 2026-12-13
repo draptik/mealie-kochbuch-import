@@ -399,8 +399,13 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
         print(f"Batch {number}: {chunk[0].recipe_id}-{chunk[-1].recipe_id}", flush=True)
         created += importer.run(mealie, chunk, state_file, line_fixes)
         result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
-        flagged = [r["id"] for r in result["recipes"] if r["findings"]]
+        from_steps = [r["id"] for r in result["recipes"] if audit.has_list_from_steps(r["findings"])]
+        flagged = [r["id"] for r in result["recipes"] if r["findings"] and r["id"] not in from_steps]
         print(f"  Batch {number}: {len(flagged)} Rezepte mit Funden {' '.join(flagged)}".rstrip(), flush=True)
+        if from_steps:
+            print(
+                f"  Batch {number}: Zutaten aus Zubereitung (später zutaten-lesen): {' '.join(from_steps)}", flush=True
+            )
         limit = halt_limit(args.halt, len(chunk))
         if len(flagged) > limit and number < first + len(chunks) - 1:
             print(f"Angehalten: mehr als {limit} Rezepte mit Funden - erst prüfen (zutaten.html)")
@@ -434,13 +439,20 @@ def cmd_rollback(settings: Settings, args) -> None:
 
 
 def _refresh(
-    settings: Settings, folder: Path, only: set[str] | None, dry_run: bool, fresh: bool = False, force: bool = False
+    settings: Settings,
+    folder: Path,
+    only: set[str] | None,
+    dry_run: bool,
+    fresh: bool = False,
+    force: bool = False,
+    book_lines: dict[str, list[dict]] | None = None,
 ) -> None:
     mealie = _mealie(settings)
     mealie.noun_forms = names.NounForms(Vision(settings.openai_model).noun_forms, settings.data_dir / "noun-forms.json")
     mealie.parse_cache = ingredients.ParseCache(settings.data_dir / PARSER_CACHE, fresh)
     state_file = folder / "imported.json"
-    print("\n".join(importer.refresh(mealie, state_file, only, importer.load_line_fixes(folder), dry_run, force)))
+    line_fixes = importer.load_line_fixes(folder)
+    print("\n".join(importer.refresh(mealie, state_file, only, line_fixes, dry_run, force, book_lines)))
     if dry_run:
         print("(Probelauf, nichts geändert)")
         return
@@ -461,6 +473,40 @@ def cmd_refresh(settings: Settings, args) -> None:
     if args.force and not only:
         raise SystemExit("--force nur zusammen mit --only (geprüfte Rezepte gezielt neu zerlegen)")
     _refresh(settings, folder, only, args.dry_run, args.neu_fragen, args.force)
+
+
+INGREDIENT_READS = "zutatenlisten"  # data/<album>/zutatenlisten/R001.json: gelesene gedruckte Liste
+
+
+def cmd_read_ingredients(settings: Settings, args) -> None:
+    """Gedruckte Zutatenliste selbst lesen (kostet) und statt Mealies Lesung zerlegen lassen."""
+    folder = _album_dir(settings, args.album)
+    only = {x.strip().upper() for x in args.only.split(",") if x.strip()}
+    state = importer.load_state(folder / "imported.json")
+    plans = [p for p in planning.load_plans(args.album, folder) if p.recipe_id in only]
+    missing = only - {p.recipe_id for p in plans if p.recipe_id in state["recipes"]}
+    if missing:
+        raise SystemExit(f"nicht importiert oder unbekannt: {', '.join(sorted(missing))}")
+    cache = folder / INGREDIENT_READS
+    cache.mkdir(exist_ok=True)
+    vision = Vision(settings.openai_model)
+    book_lines = {}
+    for plan in plans:
+        target = cache / f"{plan.recipe_id}.json"
+        if args.neu_lesen or not target.exists():
+            write_json(target, vision.read_ingredients(plan.text_images, planning.normal_case(plan.title)))
+        sections = json.loads(target.read_text())["sections"]
+        rows = [
+            {"title": section["title"] if i == 0 else None, "note": line.strip()}
+            for section in sections
+            for i, line in enumerate(section["lines"])
+            if line.strip()
+        ]
+        print(f"{plan.recipe_id} {plan.title}: {len(rows)} Zeilen gelesen")
+        for row in rows:
+            print(f"    {'[' + row['title'] + '] ' if row['title'] else ''}{row['note']}")
+        book_lines[plan.recipe_id] = rows
+    _refresh(settings, folder, only, args.dry_run, book_lines=book_lines)
 
 
 def _foreign_chapters(settings: Settings, folder: Path) -> dict[str, set[str]]:
@@ -849,6 +895,14 @@ def main() -> None:
         help="Parser neu fragen statt gespeicherter Antwort (z. B. nach neuer Einheit)",
     )
     p = sub.add_parser(
+        "zutaten-lesen",
+        help="gedruckte Zutatenliste selbst lesen (kostet wenig) und statt Mealies Lesung zerlegen",
+    )
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--only", required=True, help="diese Rezepte, z. B. R088,R116")
+    p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was sich ändern würde (legt nichts an)")
+    p.add_argument("--neu-lesen", action="store_true", help="Liste neu lesen statt gespeicherter Lesung")
+    p = sub.add_parser(
         "sync",
         help="Notizen, Portionen, Buchdaten (und mit --foto das Bild) in importierte Rezepte nachtragen",
     )
@@ -928,6 +982,7 @@ def main() -> None:
         "import": cmd_import,
         "rollback": cmd_rollback,
         "refresh": cmd_refresh,
+        "zutaten-lesen": cmd_read_ingredients,
         "sync": cmd_sync,
         "descriptions": cmd_descriptions,
         "freigeben": cmd_mark_checked,
