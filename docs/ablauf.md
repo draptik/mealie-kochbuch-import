@@ -45,9 +45,17 @@ mise run kochbuch -- analyze "Kochbuch: Pilot" --limit 10   # erst ein paar Seit
 mise run kochbuch -- analyze "Kochbuch: Pilot"    # Rest (bereits analysierte werden übersprungen)
 ```
 
+Verkehrt herum gespeicherte Fotos (Immich zeigt sie auf dem Kopf) vor `analyze` in die
+Drehliste `data/<album>/rotate.csv` eintragen (`pages,degrees`, z. B. `P200-P273,180`; Grad gegen
+den Uhrzeigersinn, leer = 180) und `fetch` erneut aufrufen: Es dreht die Vorschaubilder, das
+Original bleibt in `previews-original/` (Zeile streichen + `fetch` stellt es wieder her). Labels
+wie auf der Prüfseite (Aufnahmereihenfolge) - kommen ältere Fotos dazu, verschieben sie sich.
+
 `analyze` (Bildmodell, `vision.py`) liest pro Foto: Seitentyp, Seitenzahl, Titel, Zutaten,
 handschriftliche Notizen, Rahmen von Gericht und gedrucktem Foto, gedruckte Portionen
-(`servings`), Lesbarkeit (`text_legible`). Analysen ohne aktuelle Felder werden automatisch neu
+(`servings`), Lesbarkeit (`text_legible`), gedruckter Fotohinweis wie „Abbildung siehe
+folgende Doppelseite“ (`photo_reference`; `group` setzt damit das Foto, Seitenzahl der Bildseite
+aus den Nachbaraufnahmen geschätzt). Analysen ohne aktuelle Felder werden automatisch neu
 erstellt. Fotos, die schon in einem anderen Album analysiert wurden (z. B. ein Testlauf), werden
 kostenlos übernommen (`from_other_album`). Läuft mit 4 Anfragen parallel, ca. 55 Fotos/min.
 
@@ -223,6 +231,22 @@ mise run kochbuch -- refresh "Kochbuch: Pilot" --only R166 --neu-fragen # Parser
   `refresh` ändert nur, was die Freigabe betrifft. Gespeicherte IDs werden über den Namen neu
   nachgeschlagen. Nach einer neuen Einheit `--neu-fragen` (sonst bleibt z. B. „Knolle“ statt
   „Rolle“).
+
+
+### Zutatenliste selbst lesen (`zutaten-lesen`)
+
+Manchmal liest Mealies KI die gedruckte Zutatenliste nicht und sammelt die Zutaten aus der
+Zubereitung (Buch 5: „Kardamomkapseln“, „etwa ½ TL Kardamomsamen“, „1 Prise Kardamom“ statt „8
+Kardamomkapseln (oder ½ TL gemahlener Kardamom)“; kleine Schrift auf weit fotografierten
+Doppelseiten). Die Zutatenprüfung meldet das als „Zutaten aus Zubereitung?“ (mindestens die
+Hälfte der Zeilen ohne Menge). Dann liest das Bildmodell die gedruckte Liste selbst (hohe
+Detailstufe, ca. 1 Cent pro Rezept, gespeichert in `data/<album>/zutatenlisten/`) und `refresh`
+zerlegt sie statt der Zeilen in Mealie - Rezept, Notizen, Foto, Tags bleiben:
+
+```sh
+mise run kochbuch -- zutaten-lesen "Kochbuch: Pilot" --only R088,R116 --dry-run  # gelesene Liste + Änderungen
+mise run kochbuch -- zutaten-lesen "Kochbuch: Pilot" --only R088,R116
+```
 
 ## Kapitel (`chapters.csv`)
 

@@ -64,11 +64,12 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (03.12.2026) - hier weitermachen
+## Stand (13.12.2026) - hier weitermachen
 
 Phasen 1-3 erledigt, **Phase 4 (weitere Bücher)** läuft; Verlauf und Lehren: `docs/strategie.md`,
-Phase 4. Alle vier Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
-Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibung.
+Phase 4. Alle fünf Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
+Kapitel-Tags, `Autor: …` (Buch 1-4 Stevan Paul, Buch 5 Yotam Ottolenghi) und gedrucktem
+Einleitungstext als Beschreibung.
 
 | Buch (Album) | Ordner `data/…` | Portionen | Rezepte, `skip` | bewusst gelassen |
 | --- | --- | --- | --- | --- |
@@ -76,6 +77,7 @@ Kapitel-Tags, `Autor: Stevan Paul` und gedrucktem Einleitungstext als Beschreibu
 | Kochbuch Japanische Küche | `kochbuch-japanische-kueche` | 2 (R004/R026/R045: 4 laut Notiz) | 60, R001 R002 R031 R052 | „Salat – Mischung“, „oder“-Essige R014/R022/R025/R049 |
 | Kochbuch Meine Grüne Japanische Küche | `kochbuch-meine-gruene-japanische-kueche` | 2 (gedruckte Angabe hat Vorrang) | 80 + Shabu Shabu/Sukiyaki an Buch 2 ergänzt, R005 R022 R042 | R020 „1 Teelöffelspitze“, R056 Druckfehler „Shitake“ |
 | Kochbuch Simple & Clever Cooking | `kochbuch-simple-clever-cooking` | 2 (gedruckt 4/6 hat Vorrang; R094/R098: 2, R100 Pizza: 4) | 116, R099 (Pizza als ein Rezept R100) | „Text verloren“ R089/R111/R117, Fehlalarm „Plural zweifelhaft“ R013/R014 |
+| Kochbuch Simple Ottolenghi | `kochbuch-simple-ottolenghi` | 4 (gedruckt bei jedem Rezept, hat Vorrang) | 138, R004 R099 R102 | Fehlalarm „Spanne fehlt“ R058/R110, R121 „geräuchert“ als Hinweis |
 
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
@@ -89,11 +91,22 @@ Hand (Original in `analysis-backup/`); in `recipes.csv` Fotos R037-R040, R093/R0
 Doppelseiten-Fotos R047-R063, Randspalte R005-R008. Bewusst nicht fotografiert: S. 42/43, 46/47,
 58-75, 154/155, 167, 210/211.
 
+**Handarbeit in Buch 5:** `rotate.csv` (P200-P273); Teller in den Analysen P067/P093 (Original in
+`analysis-backup/`); in `recipes.csv` R036 R038 R039 R049 R081 R031 und Spalte `number` geleert
+(rundes „10“-Symbol). Zutatenlisten R041 R074 R088 R098 R100 R116 R124 R135 R138 selbst gelesen
+(`zutatenlisten/`). Einheit „Knoblauchzehen“ (vom Parser
+angelegt) nach Neuzerlegen von 12 Rezepten entfernt.
+Fotos in Immich bleiben bis auf Wunsch.
+
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
 OpenAI-Guthaben, Besonderheiten des Layouts.
 
 **Offen (Code):**
+
+- Fotohinweis (`photo_reference`) findet nur Bildseiten vom Typ `dish_photo`; Fotos auf Folgeseiten
+  (Buch 5: P067, P093) und deren Teller fehlen dann (`dishes` leer) - von Hand nachgetragen.
+- Runde Symbole unter dem Titel (Buch 5: „10“) liest das Bildmodell als Rezeptnummer.
 
 - **WICHTIG - Konzept der Prüf-/Review-Seiten überarbeiten** (Nutzerwunsch 03.12.2026, eigene
   Sitzung, vor den nächsten Büchern): sieben einzeln gewachsene Seiten mit je eigenem Stil,

@@ -252,6 +252,8 @@ Verlauf der Bücher (Details je Buch: `CLAUDE.md`, Abschnitt Stand):
   Import hatte 7 nur ergänzt und 3 übersehen; der Nutzer will die Buchfassung, `dublette`
   ersetzt die Web-Fassung (übernimmt Bewertung, Tags, Link, Bild).
 - **Buch 4, Simple & Clever Cooking** (03.12.2026): 116 Rezepte an einem Abend, neues Layout.
+- **Buch 5, Simple Ottolenghi** (13.12.2026): 135 Rezepte an einem Tag; Fotos teils auf dem
+  Kopf, Rezepte über mehrere Seiten, Fotos auf Vor-/Folgeseiten.
 
 Lehren aus Buch 2 und 3 und den Dubletten (Regeln stehen in `docs/ablauf.md` und
 `docs/zutaten-regeln.md`):
@@ -286,6 +288,21 @@ Zutatenliste), nummerierten Tellern auf Bildseiten und Randspalten:
 - **„Pkg.“ las Mealie als Kilogramm** - jetzt gilt die Buch-Schreibweise hinter der Menge.
 - **Dubletten-Prüfung** am neuen Buch: 2 Fehlalarme im Probelauf (kurzer Titel in langem
   Web-Titel), beim Import 0.
+
+Lehren aus Buch 5 - Rezepte über mehrere Seiten, Fotos mit gedrucktem Hinweis „Abbildung
+siehe …“, ein Teil der Aufnahmen auf dem Kopf:
+
+- **Drehliste** (`rotate.csv`): Immich zeigte 74 Aufnahmen auf dem Kopf; gedreht wird lokal,
+  das Original bleibt erhalten.
+- **Gedruckter Fotohinweis** (`photo_reference`) schlägt Zeit und Modell; Seitenzahlen der
+  Bildseiten werden aus den Nachbaraufnahmen geschätzt.
+- **Mealies KI sammelt manchmal die Zutaten aus der Zubereitung** (9 von 135 Rezepten, entdeckt
+  an „alles mit Kardamom“): Fund „Zutaten aus Zubereitung?“, Reparatur mit `zutaten-lesen`
+  (gedruckte Liste selbst lesen). Diese Rezepte halten den Batch nicht an.
+- **Zusammengeschriebene Mengen** („10g Basilikumblätter“) landeten im Lebensmittelnamen, ohne
+  dass die Prüfung es meldete; Mealie legte „Knoblauchzehen“ als Einheit an - beides im Code.
+- **`review.html` zeigt `recipes.csv`**, nicht den neuen Vorschlag: nach Änderungen an `group`
+  `recipes.csv` vor der Prüfung neu erzeugen.
 
 ## Offene Punkte
 
