@@ -397,7 +397,9 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
         for plan in chunk:
             plan.tags.append(f"Batch {number}")
         print(f"Batch {number}: {chunk[0].recipe_id}-{chunk[-1].recipe_id}", flush=True)
+        units_before = len(mealie.created_units)
         created += importer.run(mealie, chunk, state_file, line_fixes)
+        new_units = [u["name"] for u in mealie.created_units[units_before:]]
         result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
         from_steps = [r["id"] for r in result["recipes"] if audit.has_list_from_steps(r["findings"])]
         flagged = [r["id"] for r in result["recipes"] if r["findings"] and r["id"] not in from_steps]
@@ -407,7 +409,11 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
                 f"  Batch {number}: Zutaten aus Zubereitung (später zutaten-lesen): {' '.join(from_steps)}", flush=True
             )
         limit = halt_limit(args.halt, len(chunk))
-        if len(flagged) > limit and number < first + len(chunks) - 1:
+        last = number == first + len(chunks) - 1
+        if new_units and not last:  # Buch 5: Parser legte "Knoblauchzehen" als Einheit an (15 Rezepte)
+            print(f"Angehalten: neue Einheit(en) {', '.join(new_units)} - meist ein Parser-Fehler, erst prüfen")
+            break
+        if len(flagged) > limit and not last:
             print(f"Angehalten: mehr als {limit} Rezepte mit Funden - erst prüfen (zutaten.html)")
             break
     return created

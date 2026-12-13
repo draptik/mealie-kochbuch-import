@@ -14,6 +14,7 @@ from .naming import name_key
 from .reparse import MIN_COVERAGE, coverage, show
 
 ALTERNATIVE = re.compile(r"\b(oder|wahlweise|alternativ|ersatzweise)\b", re.IGNORECASE)
+AMOUNT_IN_NAME = re.compile(r"^\s*[\d½¼¾⅓⅔]|\d\s*(g|kg|ml|l|cl|EL|TL)\b")  # "10g Basilikumblätter"
 RANGE = re.compile(r"\d\s*[–-]\s*\d")
 STARTS_WITH_NUMBER = re.compile(r"^\s*(\d|[½¼¾⅓⅔])")
 
@@ -27,6 +28,8 @@ PROBLEMS = {
     "Einheit im Hinweis": "Einheit steht zusätzlich im Hinweis",
     "mehrere im Namen": "Lebensmittel-Name enthält „und“ oder ein Komma",
     "Plural zweifelhaft": "Pluralname ist keine Form des Namens (englisch? anderes Wort?)",
+    "Menge im Namen": "Lebensmittel-Name beginnt mit einer Zahl oder enthält „10g“ o. Ä.",
+    "Einheit doppelt": "Einheit und Lebensmittel sind dasselbe Wort („3 Knoblauchzehen Knoblauchzehe“)",
     "Zutaten aus Zubereitung?": "die halbe Liste ohne Menge: Mealies KI hat die gedruckte Liste wohl nicht"
     " gelesen, sondern Zutaten aus den Schritten gesammelt - mit dem Befehl zutaten-lesen neu lesen",
 }
@@ -42,6 +45,14 @@ def _unit_in_note(row: dict) -> bool:
     if len(unit) <= 2 or not note:
         return False
     return bool(re.search(rf"(?<![\d½¼¾] )(?<![\d½¼¾])\b{re.escape(unit)}\b", note, re.IGNORECASE))
+
+
+def _unit_doubles_food(row: dict) -> bool:
+    """Einheit, die das Lebensmittel wiederholt ("Knoblauchzehen" + Knoblauchzehe, "Zehe" + Knoblauchzehe)."""
+    food = ((row.get("food") or {}).get("name") or "").casefold()
+    if len(food) < 3:
+        return False
+    return any(len(w) >= 3 and (food.endswith(w) or w.startswith(food)) for w in unit_words(row.get("unit")))
 
 
 def _alias_names(aliases: dict) -> dict[str, list[str]]:
@@ -78,6 +89,10 @@ def line_problems(line: str, rows: list[dict], alias_names: dict[str, list[str]]
         problems.append("Einheit im Hinweis")
     if any(re.search(r"\bund\b|,", food.get("name") or "") for food in foods):
         problems.append("mehrere im Namen")
+    if any(AMOUNT_IN_NAME.search(food.get("name") or "") for food in foods):
+        problems.append("Menge im Namen")
+    if any(_unit_doubles_food(row) for row in rows):
+        problems.append("Einheit doppelt")
     if any(food.get("pluralName") and not same_spelling(food["name"], food["pluralName"]) for food in foods):
         problems.append("Plural zweifelhaft")
     return problems

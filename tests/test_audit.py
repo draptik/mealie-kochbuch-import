@@ -114,3 +114,19 @@ def test_list_from_steps_detected_among_findings():
     line = {"line": "Salz", "rows": [], "parts": [], "problems": ["x"]}
     assert audit.has_list_from_steps([whole, line])
     assert not audit.has_list_from_steps([line])
+
+
+def test_amount_in_food_name_is_flagged():
+    line = "10g Basilikumblätter"
+    rows = [_row(line, "10g Basilikumblätter", 10, "Gramm")]
+    assert "Menge im Namen" in audit.line_problems(line, rows)
+    line = "200 g Weizenmehl Type 550"
+    assert "Menge im Namen" not in audit.line_problems(line, [_row(line, "Weizenmehl Type 550", 200, "Gramm")])
+
+
+def test_unit_repeating_the_food_is_flagged():
+    line = "3 Knoblauchzehen, zerdrückt"
+    rows = [_row(line, "Knoblauchzehe", 3, "Knoblauchzehen", note="zerdrückt")]
+    assert "Einheit doppelt" in audit.line_problems(line, rows)
+    line = "2 Stangen Lauch"
+    assert "Einheit doppelt" not in audit.line_problems(line, [_row(line, "Lauch", 2, "Stange")])
