@@ -50,6 +50,10 @@ Drehliste `data/<album>/rotate.csv` eintragen (`pages,degrees`, z. B. `P200-P273
 den Uhrzeigersinn, leer = 180) und `fetch` erneut aufrufen: Es dreht die Vorschaubilder, das
 Original bleibt in `previews-original/` (Zeile streichen + `fetch` stellt es wieder her). Labels
 wie auf der Prüfseite (Aufnahmereihenfolge) - kommen ältere Fotos dazu, verschieben sie sich.
+`analyze` erkennt Seiten auf dem Kopf selbst (`upside_down`), trägt sie in die Drehliste ein,
+dreht sie und analysiert sie neu. Reine Bildseiten zeigen keine Schrift: Sie werden nur gedreht,
+wenn die nächsten Textseiten davor und danach beide auf dem Kopf stehen - eine Bildseite am Rand
+eines verdrehten Bereichs von Hand prüfen.
 
 `analyze` (Bildmodell, `vision.py`) liest pro Foto: Seitentyp, Seitenzahl, Titel, Zutaten,
 handschriftliche Notizen, Rahmen von Gericht und gedrucktem Foto, gedruckte Portionen
