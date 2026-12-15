@@ -1,4 +1,4 @@
-Dies ist mein erstes 100% AI-Slop Projekt
+Dies ist mein erstes 100% AI Projekt: Ich schau bei diesem Projekt nicht auf den generierten Code.
 
 # mealie-kochbuch-import
 
