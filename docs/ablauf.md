@@ -83,11 +83,13 @@ Bildseiten und meldet nur echte Lücken. Außerdem:
 - Unscharfe Textseiten -> Rezept orange markiert, Seite neu fotografieren und ins selbe Album.
 - Zuschnitt des Gerichts nach `crops/` (siehe unten).
 
-`review.html` im Browser öffnen (filterbar: nur zu prüfen, ohne Foto, mit Notizen, Suche; Klick
-auf ein Bild zeigt es groß). Orange umrandete Rezepte prüfen (unsichere Foto-Zuordnung, mehrere
-Rezepte auf einer Seite, unscharfe Textseite). Entscheidungen lassen sich auf der Seite anklicken
-(Foto wählen, Rezept auslassen) und als `review-freigabe.csv` herunterladen;
-`mise run kochbuch -- review-freigabe "<album>" <datei>` schreibt sie in
+`review.html` gibt es nur, wenn etwas zu entscheiden ist. Aufbau wie alle Prüfseiten
+(`pruefseite.py`): oben die Rezepte mit offener Frage (unsichere Foto-Zuordnung, mehrere Rezepte auf
+einer Seite, unscharfe Textseite), Empfehlung vorausgewählt (Passt/Auslassen, Foto, Teller), große
+Bilder (Klick vergrößert); darunter wenige Beispiele, der Rest eingeklappt. Unten „Fertig“ lädt
+`review-freigabe.csv` herunter; `mise run kochbuch -- freigabe "<album>"` übernimmt die jüngste
+Freigabe aus dem Downloadordner (Seite am Dateinamen erkannt; gleichwertig
+`review-freigabe "<album>" <datei>`) und schreibt sie in
 `data/<album>/recipes.csv`. Von Hand lässt sich dort ändern:
 
 - `photo_page`: Foto ändern (Labels wie `P017` aus der Prüfseite)
