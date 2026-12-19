@@ -232,3 +232,32 @@ def test_sync_clears_servings_from_mealie_ai_when_yield_is_printed(tmp_path):
     sync.sync(mealie, state, [plan], None)
     assert mealie.recipes["rezept-1"]["servings"] is None
     assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]
+
+
+def test_sync_moves_verdict_tag_with_backup(tmp_path):
+    mealie, state, _ = synced_recipe(tmp_path)  # importiert mit Bewertung „lecker“
+    plan = planning.build_plan(
+        make_row(verdict="nicht unser Geschmack"), planning.Book("B", tmp_path, make_pages(tmp_path), {})
+    )
+    log = sync.sync(mealie, state, [plan], None, dry_run=True)
+    assert "  + Tag nicht unser Geschmack" in log and "  - Tag lecker" in log
+    sync.sync(mealie, state, [plan], None)
+    tags = mealie.recipes["rezept-1"]["tags"]
+    assert "nicht unser Geschmack" in tags and "lecker" not in tags
+    backup = json.loads((tmp_path / "sync-backup.json").read_text())
+    assert "lecker" in [t["name"] for t in backup[0]["tags"]]
+    assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]
+
+
+def test_sync_removes_verdict_tag_when_note_moved_away(tmp_path):
+    mealie, state, _ = synced_recipe(tmp_path)
+    plan = planning.build_plan(make_row(verdict="", notes=""), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
+    sync.sync(mealie, state, [plan], None)
+    assert "lecker" not in mealie.recipes["rezept-1"]["tags"]
+
+
+def test_sync_book_only_leaves_verdict_tag(tmp_path):
+    mealie, state, _ = synced_recipe(tmp_path)
+    plan = planning.build_plan(make_row(verdict=""), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
+    sync.sync(mealie, state, [plan], None, book_only=True)
+    assert "lecker" in mealie.recipes["rezept-1"]["tags"]  # nur Buchdaten; Bewertung ggf. von Hand gesetzt

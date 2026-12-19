@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import group
 from .importer import fingerprint, is_checked, load_state, remember_created, save_state, shorten
 from .jsonfile import read_json, write_json
 from .planning import AUTHOR_PREFIX, CHAPTER_PREFIX, UNCHECKED_TAG, Plan
@@ -60,6 +61,16 @@ def _tag_diff(tag_names: list[str], plan: Plan, keep: set[str] | None = None) ->
         return add, [t for t in tag_names if t.startswith(CHAPTER_PREFIX) and t.casefold() not in allowed]
     own = {(CHAPTER_PREFIX + c).casefold() for c in plan.book_chapters if c != plan.chapter}
     return add, [t for t in tag_names if t.casefold() in own]
+
+
+VERDICT_TAGS = {*group.VERDICT_TAGS.values(), group.MIXED_TAG}
+
+
+def _verdict_diff(tag_names: list[str], plan: Plan) -> tuple[list[str], list[str]]:
+    """(hinzufügen, entfernen) für den Bewertungs-Tag aus recipes.csv (z. B. Post-it einem anderen
+    Rezept zugeordnet). Nur beim vollen Abgleich: Buchdaten-Abgleich lässt die Bewertung in Ruhe."""
+    wanted = [t for t in plan.tags if t in VERDICT_TAGS]
+    return [t for t in wanted if t not in tag_names], [t for t in tag_names if t in VERDICT_TAGS and t not in wanted]
 
 
 def _description_change(recipe: dict, plan: Plan) -> str | None:
@@ -160,6 +171,10 @@ def _full_change(recipe: dict, plan: Plan, photo: bool, keep: set[str]) -> _Chan
     if new_photo:
         lines.append(f"  Foto: {new_photo.name}")
     book = _book_data_change(recipe, plan, keep, own_description=True)
+    add_verdict, remove_verdict = _verdict_diff([t["name"] for t in recipe.get("tags") or []], plan)
+    book.add += add_verdict
+    book.remove += remove_verdict
+    book.lines += _tag_lines(add_verdict, remove_verdict)
     before = {
         "notes": notes,
         "servings": old_servings,
