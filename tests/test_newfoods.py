@@ -1,6 +1,9 @@
 """Offline-Test der Freigabe neuer Lebensmittel (kein Mealie, kein Sprachmodell)."""
 
 import csv
+import html
+import json
+import re
 
 import pytest
 
@@ -20,6 +23,17 @@ FOODS = [
         "Handvoll Minze",
     )
 ]
+
+
+def _cards(page: str) -> dict[str, dict]:
+    """Entscheidungskarten der Prüfseite: data-key -> feste Spalten und Empfehlung."""
+    cards = {}
+    for key, fixed, default in re.findall(r"data-key='([^']*)' data-fixed='([^']*)' data-default='([^']*)'", page):
+        cards[html.unescape(key)] = {
+            "fixed": json.loads(html.unescape(fixed)),
+            "default": json.loads(html.unescape(default)),
+        }
+    return cards
 
 
 def test_candidates_by_base_word_alias_and_spelling():
@@ -83,9 +97,11 @@ def test_review_page_preselects_proposal(tmp_path):
     proposals = {"Tahin": {"action": "map", "target": "Tahini", "note": "", "reason": "Schreibweise"}}
     newfoods.write_review(items, proposals, ["Tahini"], "Buch", tmp_path / "p.html")
     page = (tmp_path / "p.html").read_text()
-    assert 'value="map" checked> Dasselbe wie ein vorhandenes Lebensmittel:<span class="badge">Vorschlag' in page
-    assert '<option value="Tahini" selected>' in page
-    assert 'value="rename"' in page  # dritte Antwort: Name korrigieren
+    card = _cards(page)["food:Tahin"]
+    assert card["default"]["choice"] == "map" and card["default"]["target"] == "Tahini"  # Vorschlag vorausgewählt
+    assert "value='map'><span>Dasselbe wie ein vorhandenes Lebensmittel:<span class='tag'>Empfehlung" in page
+    assert '<option value="Tahini">' in page
+    assert "value='rename'" in page  # dritte Antwort: Name korrigieren
     assert "vorhandenes Lebensmittel fehlt" in page  # Herunterladen bricht ab, wenn bei „zuordnen“ das Ziel fehlt
     assert "1 Fall braucht" in page  # Modellvorschlag ohne Claudes Prüfung: Frage an den Nutzer
 
@@ -102,10 +118,11 @@ def test_review_page_has_findings_with_fix_field(tmp_path):
     ]
     newfoods.write_review([], {}, [], "Buch", tmp_path / "p.html", findings)
     page = (tmp_path / "p.html").read_text()
-    assert 'data-recipe="R172" data-line="150 dicke Möhren"' in page
+    card = _cards(page)["fix:R172:150 dicke Möhren"]
+    assert card["fixed"] == {"kind": "fix", "recipe": "R172", "line": "150 dicke Möhren"}
     assert "in Mealie steht keine Menge" in page  # Fund in Alltagssprache
-    assert 'class="fix wide" value="150 dicke Möhren"' in page  # Korrekturfeld mit der Buchzeile vorbefüllt
-    assert "'fix'" in page  # Korrekturen gehen mit in die Freigabedatei
+    assert card["default"]["replacement"] == "150 dicke Möhren"  # Korrekturfeld mit der Buchzeile vorbefüllt
+    assert "decision: 'fix'" in page  # Korrekturen gehen mit in die Freigabedatei
 
 
 def test_apply_line_fixes(tmp_path):
@@ -157,7 +174,8 @@ def test_review_page_shows_parts_and_preselects_hint(tmp_path):
     newfoods.write_review([], {}, [], "Buch", tmp_path / "p.html", findings, hints)
     page = (tmp_path / "p.html").read_text()
     assert "<td><b>Chili-Ingwer-Paste</b></td>" in page  # Ergebnis als Tabelle, nicht als Kurzform
-    assert 'value="fix" checked' in page and 'value="1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)"' in page
+    default = next(iter(_cards(page).values()))["default"]
+    assert default == {"choice": "fix", "replacement": "1–2 TL Chili-Ingwer-Paste (oder Rayu-Chili-Öl)"}
     assert "Alternative ging verloren" in page
     assert newfoods.load_finding_hints(tmp_path / "fehlt.csv") == {}
 
@@ -174,10 +192,8 @@ def test_food_hints_override_proposal_and_preselect_rename(tmp_path):
     items = [{"name": "frittierter Tofu**", "plural": None, "lines": [], "candidates": []}]
     newfoods.write_review(items, merged, [], "Buch", tmp_path / "p.html")
     page = (tmp_path / "p.html").read_text()
-    assert (
-        'value="rename" checked' in page
-        and 'class="rename" placeholder="z. B. Tsukemono" value="frittierter Tofu"' in page
-    )
+    default = _cards(page)["food:frittierter Tofu**"]["default"]
+    assert (default["choice"], default["rename"]) == ("rename", "frittierter Tofu")
     assert "Name korrigieren zu „frittierter Tofu“ – Sternchen ist Fußnote" in page
 
 
@@ -208,7 +224,8 @@ def test_review_page_asks_only_unsettled(tmp_path):
     )
     newfoods.write_review(items, proposals, [], "Buch", tmp_path / "p.html", findings, hints)
     page = (tmp_path / "p.html").read_text()
-    assert "2 Fälle brauchen" in page and page.count('class="item ask"') == 2
+    top = page.split("<details class='rest'>")[0]
+    assert "2 Fälle brauchen" in page and top.count("class='decision") == 2
     assert page.count("Beispiel · nichts zu tun") == 2  # R001 und Tahin
     assert "Alle 2 von mir entschiedenen Fälle" in page
     # alles geklärt: keine Seite; die Freigabe ergibt sich aus den Empfehlungen

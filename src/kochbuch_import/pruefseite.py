@@ -32,6 +32,8 @@ h2 { font-size:1.1rem; margin:28px 0 8px; } h2 .count, .muted { color:var(--mute
 .decision { border:2px solid var(--warn); border-radius:12px; padding:16px; margin:12px 0;
             display:grid; grid-template-columns:minmax(280px, 1fr) 2fr; gap:16px; background:var(--bg); }
 .decision.changed { border-color:var(--accent); }
+.decision.wide { grid-template-columns:1fr; } .decision.wide .figures { display:none; }
+details.rest .decision { border-color:var(--line); } details.rest .decision.changed { border-color:var(--accent); }
 .decision .id { color:var(--muted); font-size:.85rem; }
 .decision h3 { margin:2px 0 8px; font-size:1.1rem; }
 .decision .below { grid-column:1 / -1; border-top:1px solid var(--line); padding-top:10px; }
@@ -42,7 +44,11 @@ h2 { font-size:1.1rem; margin:28px 0 8px; } h2 .count, .muted { color:var(--mute
        padding:8px 12px; margin:6px 0; cursor:pointer; background:var(--bg); }
 .opt.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
 .opt input[type=radio] { margin-top:3px; }
-.opt .extra { display:block; margin-top:6px; } .opt .extra input[type=text] { width:100%; }
+.opt .extra { display:none; margin-top:6px; } .opt.on .extra { display:block; }
+.opt .extra input[type=text], .opt .extra select { font:inherit; padding:4px 8px; border-radius:6px; margin:2px 0;
+  border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+.opt .extra input[type=text] { width:100%; } .opt .extra small { display:block; color:var(--muted); }
+.label { color:var(--muted); font-size:.85rem; margin:8px 0 2px; }
 .tag { font-size:11px; background:var(--accent); color:#fff; border-radius:4px; padding:1px 6px; margin-left:6px;
        white-space:nowrap; }
 .figures { display:flex; gap:8px; flex-wrap:wrap; align-content:flex-start; }
@@ -58,7 +64,7 @@ figure.photo img { outline:3px solid var(--ok); }
 .examples { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:10px; }
 .example { border:1px dashed var(--muted); border-radius:10px; padding:10px; font-size:13px; color:var(--muted);
            background:var(--soft); }
-.example .badge { display:inline-block; font-size:11px; border:1px solid var(--muted); border-radius:10px;
+.example .badge { display:block; width:max-content; font-size:11px; border:1px solid var(--muted); border-radius:10px;
                   padding:0 8px; margin-bottom:6px; }
 .example img { width:100%; height:150px; object-fit:cover; border-radius:6px; display:block; margin-bottom:4px; }
 .example b { color:var(--fg); font-weight:600; }
@@ -123,7 +129,7 @@ function render(c) {
 }
 function progress() {
   const own = cards.filter(c => c.classList.contains('changed')).length;
-  const n = cards.length;
+  const n = cards.filter(c => !c.closest('details.rest')).length;  // eingeklappt: schon entschieden
   document.getElementById('progress').textContent = `${n} ${n === 1 ? 'Entscheidung' : 'Entscheidungen'} · ` +
     (own ? `${own} von dir geändert, der Rest wie empfohlen` : 'alle wie empfohlen');
 }
@@ -202,8 +208,8 @@ def question(text: str) -> str:
     return f"<p class='question'><b>Frage:</b> {esc(text)}</p>"
 
 
-def advice(text: str) -> str:
-    return f"<p class='advice'><b>Meine Empfehlung:</b> {esc(text)}</p>"
+def advice(text: str, label: str = "Meine Empfehlung") -> str:
+    return f"<p class='advice'><b>{esc(label)}:</b> {esc(text)}</p>"
 
 
 def options(field: str, choices: list[tuple[str, str]], recommended: str, extra: dict[str, str] | None = None) -> str:
@@ -227,7 +233,7 @@ def decision_card(
     """Eine Entscheidung: links Kopf und Text mit Optionen, rechts die Bilder, darunter optional eine
     breite Auswahl (z. B. Fotos). fixed: feste Spalten der Freigabezeile, default: Empfehlung je Feld."""
     return (
-        f"<div class='decision' data-key='{esc(key)}' data-fixed='{_json_attr(fixed)}' "
+        f"<div class='decision{'' if figures else ' wide'}' data-key='{esc(key)}' data-fixed='{_json_attr(fixed)}' "
         f"data-default='{_json_attr(default)}'><div class='text'>{head}{body}</div>"
         f"<div class='figures'>{figures}</div>{f'<div class=below>{below}</div>' if below else ''}</div>"
     )
