@@ -6,6 +6,7 @@ in Mealie bleibt, wie sie ist."""
 
 import csv
 import html
+import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -35,6 +36,28 @@ def status(current: str, intro: str | None) -> str:
 
 def similarity(current: str, intro: str | None) -> float:
     return SequenceMatcher(None, _norm(current).casefold(), _norm(intro or "").casefold()).ratio()
+
+
+# Bildverweis am Ende der Einleitung („siehe S. 95“, „s. a. folgende Doppelseite“): Hinweis
+# aufs Foto, kein Teil der Beschreibung (Ottolenghi Comfort).
+PHOTO_REFERENCE = re.compile(
+    r"\s*\b((?:siehe|s\.\s?a\.|abbildung)\s+(?:(?:auf\s+)?(?:der\s+)?(?:folgende|vorige|vorherige|nächste)n?\s+"
+    r"(?:Doppel)?[Ss]eite|S\.\s?\d+(?:\s?[/–-]\s?\d+)?))\s*\.?\s*$",
+    re.IGNORECASE,
+)
+
+
+def split_photo_reference(text: str | None) -> tuple[str | None, str | None]:
+    """Einleitung ohne den Bildverweis am Ende und der Verweis selbst (oder None)."""
+    if not text:
+        return text, None
+    match = PHOTO_REFERENCE.search(text)
+    if not match:
+        return text, None
+    rest = text[: match.start()].rstrip(" ,;\n")
+    if rest and rest[-1] not in '.!?…)»«“"':
+        rest += "."  # „…oder Toast, siehe folgende Doppelseite“: Satz endet jetzt hier
+    return rest or None, match.group(1)
 
 
 def foreign_chars(text: str | None) -> str:

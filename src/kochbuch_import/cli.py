@@ -714,7 +714,7 @@ def cmd_descriptions(settings: Settings, args) -> None:
     intros = {}
     for plan in plans:
         data = json.loads((cache / f"{plan.recipe_id}.json").read_text())
-        intros[plan.recipe_id] = (data.get("intro") or "").strip() or None
+        intros[plan.recipe_id], _ = descriptions.split_photo_reference((data.get("intro") or "").strip() or None)
         for key, value in data.get("_usage", {}).items():
             usage[key] += value
     print(f"Einleitungstexte gesamt: {_cost(usage)}")

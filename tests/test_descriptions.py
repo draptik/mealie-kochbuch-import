@@ -30,3 +30,15 @@ def test_write_page_lists_changes_first(tmp_path):
 def test_foreign_chars_flags_other_scripts_only():
     assert descriptions.foreign_chars("Reiskrครäckern") == "คร"
     assert descriptions.foreign_chars("„Karé“ – ½ Tasse, 70 °C … Padrón") == ""
+
+
+def test_photo_reference_is_split_off_the_intro():
+    cases = {
+        "Ein feines Essen.\nsiehe S. 94": ("Ein feines Essen.", "siehe S. 94"),
+        "Zu beidem passt Toast, siehe folgende Doppelseite": ("Zu beidem passt Toast.", "siehe folgende Doppelseite"),
+        "Für die ganze Familie. s. a. folgende Doppelseite": ("Für die ganze Familie.", "s. a. folgende Doppelseite"),
+        "Auf cremiger Polenta (s. S. 220).": ("Auf cremiger Polenta (s. S. 220).", None),
+        "Siehe da, ein Kuchen.": ("Siehe da, ein Kuchen.", None),
+    }
+    for text, expected in cases.items():
+        assert descriptions.split_photo_reference(text) == expected

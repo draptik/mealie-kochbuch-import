@@ -263,7 +263,8 @@ about the dish, usually right below or next to the title, before the ingredient 
 - Join words hyphenated at a line break ("Ge-\nmüse" -> "Gemüse"); keep hyphens that belong to
   the word ("Miso-Paste"). Separate paragraphs with one empty line, otherwise no line breaks.
 - Leave out: title and subtitle, servings ("Für 2 Personen"), times, the ingredient list, the
-  preparation steps, tip or info boxes ("Tipp", "Info"), photo captions, page headers (chapter
+  preparation steps, tip or info boxes ("Tipp", "Info"), photo captions, photo hints ("siehe
+  S. 95", "s. a. folgende Doppelseite"), page headers (chapter
   names), page numbers, and all handwriting and sticky notes.
 - If the page has several recipes with their own titles and intros, only the intro of "{title}".
 - If "{title}" is one of several short variants or parts under one common page title with one
