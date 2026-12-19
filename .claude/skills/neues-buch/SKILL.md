@@ -43,6 +43,7 @@ Fortsetzung eines Buchs: Stand aus `data/<ordner>/` ablesen (`recipes.csv`, `imp
 | 9 | OK für den Rest des Buchs (Guthaben!) |
 | nach dem Import | gemeldete Dubletten (`dubletten`): Liste vorlegen, dann `dublette` (destruktiv, Backup) |
 | 12 | Stichprobe in Mealie; passt sie, `freigeben` |
+| nach `freigeben` | Fotos in Immich löschen? Nur auf Wunsch; Vorschaubilder zählen und `backup-data` + `check` übernehme ich, löschen tut der Nutzer (Reihenfolge: `docs/ablauf.md`, „Fotos nach Abschluss eines Buchs löschen“) |
 
 Erst nach der Antwort weiter. „Passt“ gilt nur für das, was gezeigt wurde.
 
