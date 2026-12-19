@@ -39,7 +39,7 @@ Fortsetzung eines Buchs: Stand aus `data/<ordner>/` ablesen (`recipes.csv`, `imp
 | --- | --- |
 | 1-1c (`run`, Kapitel, Autor, `descriptions`) | `review.html` und `notizen.html` prüfen; Korrekturen kommen in `recipes.csv` |
 | 3 (`check-units`) | fehlende Einheiten freigeben, erst dann `--apply` |
-| 5-6 (Beispielimport, Prüfseite) | `pruefung.html` durchgehen, `freigabe.csv` liefern - Prüfseite mit dem Skill `pruefseite` vorbereiten |
+| 5-6 (Beispielimport, Prüfseite) | `pruefung.html` durchgehen, `pruefung-freigabe.csv` herunterladen, ich übernehme mit `freigabe` - Prüfseite mit dem Skill `pruefseite` vorbereiten |
 | 9 | OK für den Rest des Buchs (Guthaben!) |
 | nach dem Import | gemeldete Dubletten (`dubletten`): Liste vorlegen, dann `dublette` (destruktiv, Backup) |
 | 12 | Stichprobe in Mealie; passt sie, `freigeben` |
