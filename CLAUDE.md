@@ -119,19 +119,10 @@ OpenAI-Guthaben, Besonderheiten des Layouts.
   sie mit, `group` nutzt sie noch nicht (Buch 6: zwei vertauschte Paare).
 - Runde Symbole unter dem Titel (Buch 5: „10“) liest das Bildmodell als Rezeptnummer.
 
-- **Prüfseiten überarbeiten - läuft** (Zielbild mit dem Nutzer abgestimmt 19.12.2026): nur die vier
-  Buchseiten `review.html`, `notizen.html`, `pruefung.html`, `beschreibungen.html` bekommen
-  gemeinsame Bausteine; Aussehen Variante B (große Karten wie `review.html`: Statuskasten,
-  Entscheidungskarten mit vorausgewählter Empfehlung und großen Fotos, gestrichelte Beispiele, Rest
-  eingeklappt, feste Leiste unten mit Stand und „Fertig – Freigabe herunterladen“); Rückweg überall
-  Download `<seite>-freigabe.csv` + ein Befehl `freigabe "<album>" <datei>`. Schritte (je ein
-  Commit, Seiten mit echten Daten im Scratchpad erzeugen, per Screenshot prüfen, dem Nutzer im
-  Browser öffnen): 1. Bausteine `pruefseite.py` + Befehl `freigabe`, 2. `review.html`,
-  3. `pruefung.html` (Format `freigabe.csv` bleibt), 4. `notizen.html` mit Klick-Entscheidungen
-  (Portionen, Lesevorschlag; Fehlalarm beim Buch-Standard beheben), 5. `beschreibungen.html` (oben
-  nur auffällige Texte mit Vorschlag), 6. `zutaten.html` entfällt (`audit` nur noch `audit.json` +
-  Konsole), `data/stammdaten/merge-review.html` löschen, Doku/Skills anpassen. Stammdaten-Seiten
-  bleiben, wie sie sind.
+- Prüfseiten überarbeitet (19.12.2026): `review`, `notizen`, `pruefung`, `beschreibungen` nutzen
+  die Bausteine aus `pruefseite.py` (Variante B), Rückweg `<seite>-freigabe.csv` + `freigabe
+  "<album>"`; `zutaten.html` entfällt. Noch offen: Bewährung am nächsten Buch;
+  `stammdaten.write_merge_review` wird von keinem Befehl mehr aufgerufen (Phase 2b, bleibt vorerst).
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
 - Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu. Buch 6: Muster

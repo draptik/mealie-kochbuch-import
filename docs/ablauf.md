@@ -217,9 +217,9 @@ mise run kochbuch -- audit "Kochbuch: Pilot" --only R013
 
 Vergleicht jede Originalzeile mit dem, was in Mealie daraus wurde: kein Lebensmittel, Text
 verloren, Alternative oder Spanne fehlt, Menge fehlt, Einheit doppelt im Hinweis, mehrere
-Zutaten in einem Namen, zweifelhafter Pluralname. Ergebnis: `data/<album>/zutaten.html`
-(nach Fund filterbar, mit Links zu Mealie, dazu die neu angelegten Lebensmittel) und
-`audit.json`. Nur lesend.
+Zutaten in einem Namen, zweifelhafter Pluralname. Ergebnis: `audit.json` und die Funde einzeln in
+der Konsole (bei vielen gekürzt). Eine eigene Seite gibt es nicht mehr (19.12.2026): Was der
+Nutzer entscheiden soll, kommt mit Empfehlung auf `pruefung.html` (`review-foods`). Nur lesend.
 
 ## 5. Zutaten neu zerlegen (`refresh`)
 

@@ -106,7 +106,7 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `import` | – | 🌐 **Text**: Singular/Plural neuer Lebensmittel | Rezept aus Textseiten-Bildern (🌐 **Mealie → OpenAI Bild**), Zutaten-Parser (🌐 **Mealie → OpenAI Text**), Zuschnitt hochladen, Tags, Notizen, Lebensmittel/Einheiten anlegen | `imported.json`, `baseline.json`, `parser-cache.json`, `noun-forms.json` | ca. 1 Cent/Rezept |
 | `freigabe` | – | – | je nach Seite | Freigabe einer Prüfseite übernehmen (Seite am Dateinamen: `review-`, `pruefung-` …) | – |
 | `review-freigabe` | – | – | – | `recipes.csv` (Klick-Entscheidungen aus `review.html`) | – |
-| `audit` | – | – | nur lesen | `audit.json`, `zutaten.html` | – |
+| `audit` | – | – | nur lesen | `audit.json` (Funde auch in der Konsole) | – |
 | `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
 | `review-foods --apply` | – | ggf. 🌐 **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
 | `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
