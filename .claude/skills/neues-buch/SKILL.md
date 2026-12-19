@@ -19,7 +19,8 @@ anderen**, Nutzerwunsch 13.12.2026):
    samt ungefährer Seitenzahl. Buch 5: beim ersten Laden waren erst 133 von 273 Fotos da.
    `fetch` warnt bei frischem Upload oder fehlenden Vorschaubildern - die Warnung ernst nehmen und
    die Fotozahl mit der Seitenzahl vergleichen,
-2. Standard-Portionen des Buchs (`--portionen N`; gedruckte Angaben haben Vorrang),
+2. Standard-Portionen des Buchs (`--portionen N` schon bei `run`, gemerkt in `book.json` - sonst
+   meldet `notizen.html` Fehlalarme; gedruckte Angaben haben Vorrang),
 3. OK fürs OpenAI-Guthaben - nur der Nutzer sieht es. Kosten vorher schätzen
    (`docs/ablauf.md`, Abschnitt Kosten),
 4. ob etwas anders ist als bei den bisherigen Büchern (Nutzerwunsch 03.12.2026) - konkret
@@ -37,7 +38,7 @@ Fortsetzung eines Buchs: Stand aus `data/<ordner>/` ablesen (`recipes.csv`, `imp
 
 | nach Schritt | was der Nutzer tut |
 | --- | --- |
-| 1-1c (`run`, Kapitel, Autor, `descriptions`) | `review.html` und `notizen.html` prüfen; Korrekturen kommen in `recipes.csv` |
+| 1-1c (`run`, Kapitel, Autor, `descriptions`) | erst `review.html`, danach `notizen.html` (nur wenn es sie gibt): jeweils „Fertig“, ich übernehme mit `freigabe` |
 | 3 (`check-units`) | fehlende Einheiten freigeben, erst dann `--apply` |
 | 5-6 (Beispielimport, Prüfseite) | `pruefung.html` durchgehen, `pruefung-freigabe.csv` herunterladen, ich übernehme mit `freigabe` - Prüfseite mit dem Skill `pruefseite` vorbereiten |
 | 9 | OK für den Rest des Buchs (Guthaben!) |
