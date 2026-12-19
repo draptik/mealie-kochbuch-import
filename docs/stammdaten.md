@@ -27,7 +27,7 @@ Hinweis „süßer“, egal wie der Parser die Zeile zerlegt. Lieber hier als Al
 
 ```sh
 mise run kochbuch -- review-foods "Kochbuch: Pilot"                 # Prüfseite pruefung.html
-mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply ~/Downloads/freigabe.csv
+mise run kochbuch -- freigabe "Kochbuch: Pilot"   # jüngste pruefung-freigabe.csv im Downloadordner
 mise run kochbuch -- review-foods "Kochbuch: Pilot" --apply empfehlungen   # ohne Seite: Claudes Empfehlungen
 ```
 

@@ -47,7 +47,7 @@ flowchart LR
     tool <--> data
     tool <--> tables
     data -- "Prüfseiten (HTML)" --> user
-    user -- "freigabe.csv" --> tool
+    user -- "*-freigabe.csv" --> tool
     user -- "Stichprobe:<br/>Rezepte prüfen" --> mealie
 
     classDef ext fill:#fde2c8,stroke:#c2410c,stroke-width:2px,stroke-dasharray:5 3,color:#7c2d12
@@ -104,6 +104,7 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `analyze` | – | 🌐 **Bild** (detail high): Seite einordnen | – | `analysis/*.json` | ca. 0,06 Cent/Foto |
 | `group` | – | 🌐 **Bild**: Foto zu Rezept (detail low), Post-it-Notizen lesen (high) | – | `pages.json`, `groups.json`, `matches.json`, `crops/`, `review.html`, `notizen.html`, `recipes.suggested.csv`, `answers/` | wenige Cent/Buch |
 | `import` | – | 🌐 **Text**: Singular/Plural neuer Lebensmittel | Rezept aus Textseiten-Bildern (🌐 **Mealie → OpenAI Bild**), Zutaten-Parser (🌐 **Mealie → OpenAI Text**), Zuschnitt hochladen, Tags, Notizen, Lebensmittel/Einheiten anlegen | `imported.json`, `baseline.json`, `parser-cache.json`, `noun-forms.json` | ca. 1 Cent/Rezept |
+| `freigabe` | – | – | je nach Seite | Freigabe einer Prüfseite übernehmen (Seite am Dateinamen: `review-`, `pruefung-` …) | – |
 | `review-freigabe` | – | – | – | `recipes.csv` (Klick-Entscheidungen aus `review.html`) | – |
 | `audit` | – | – | nur lesen | `audit.json`, `zutaten.html` | – |
 | `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
