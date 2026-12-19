@@ -260,8 +260,11 @@ def cmd_freigabe(settings: Settings, args) -> None:
         raise SystemExit(f"{datei or 'Keine *-freigabe.csv im Downloadordner'} - auf der Prüfseite herunterladen")
     kind = pruefseite.kind_of(datei.name)
     print(f"Freigabe: {datei} ({kind or 'unbekannt'})")
-    if kind == "review":
-        cmd_review_decisions(settings, argparse.Namespace(album=args.album, datei=datei, vorschlag_uebernehmen=False))
+    if kind in ("review", "notizen"):
+        apply = review.apply_decisions if kind == "review" else review.apply_note_decisions
+        for line in apply(_album_dir(settings, args.album) / "recipes.csv", datei):
+            print(line)
+        cmd_group(settings, argparse.Namespace(album=args.album, vorschlag_uebernehmen=False, portionen=None))
     elif kind == "pruefung":
         cmd_review_foods(settings, argparse.Namespace(album=args.album, apply=str(datei)))
     else:
@@ -355,7 +358,8 @@ def cmd_group(settings: Settings, args) -> None:
             crop.crop_dish(folder / photo.preview, dish, target, photo.analysis.get("photo_bbox"))
             recipe.crop = str(target.relative_to(folder))
     decisions = review.write_html(result, by_label, args.album, folder / "review.html")
-    flagged = review.write_notes_html(result, by_label, args.album, folder / "notizen.html")
+    default = planning.book_servings(folder, getattr(args, "portionen", None))
+    flagged = review.write_notes_html(result, by_label, args.album, folder / "notizen.html", default)
 
     print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
     for label, (read, guess) in result.number_fixes.items():
@@ -373,7 +377,7 @@ def cmd_import(settings: Settings, args) -> None:
     folder = _album_dir(settings, args.album)
     if not (folder / "recipes.csv").exists():
         raise SystemExit(f"{folder / 'recipes.csv'} fehlt - erst 'kochbuch group' ausführen")
-    plans = planning.load_plans(args.album, folder, args.portionen)
+    plans = planning.load_plans(args.album, folder, planning.book_servings(folder, args.portionen))
     if args.only:
         wanted = {x.strip().upper() for x in args.only.split(",")}
         plans = [p for p in plans if p.recipe_id in wanted]
@@ -645,9 +649,13 @@ def cmd_merge_duplicate(settings: Settings, args) -> None:
         print("\n".join(web_copy.replace_web_copy(mealie, state_file, rid, args.ziel, args.dry_run)))
     elif state["merged"].get(rid, {}).get("slug") == args.ziel:
         # Schritt 1 von 2: bisher nur ergänzt - Web-Fassung exakt zurücksetzen, Buchfassung neu anlegen
-        if not args.portionen:
+        if not planning.book_servings(folder, args.portionen):
             raise SystemExit("Schritt 1 legt die Buchfassung an: --portionen wie beim Import des Buchs angeben")
-        plans = [p for p in planning.load_plans(args.album, folder, args.portionen) if p.recipe_id == rid]
+        plans = [
+            p
+            for p in planning.load_plans(args.album, folder, planning.book_servings(folder, args.portionen))
+            if p.recipe_id == rid
+        ]
         if not plans:
             raise SystemExit(f"{rid} steht nicht (oder als skip) in recipes.csv")
         print("\n".join(web_copy.unmerge(mealie, state_file, rid, args.dry_run)))
@@ -687,7 +695,7 @@ def cmd_sync(settings: Settings, args) -> None:
     only = {x.strip().upper() for x in args.only.split(",")} if args.only else None
     if args.foto and not only:
         raise SystemExit("--foto nur zusammen mit --only (Bilder werden immer neu hochgeladen)")
-    plans = planning.load_plans(args.album, folder, args.portionen)
+    plans = planning.load_plans(args.album, folder, planning.book_servings(folder, args.portionen))
     mealie = _mealie(settings)
     log = sync.sync(
         mealie,
@@ -1021,6 +1029,11 @@ def main() -> None:
         if name in ("analyze", "run"):
             p.add_argument("--limit", type=int, help="höchstens so viele neue Fotos analysieren")
         if name in ("group", "run"):
+            p.add_argument(
+                "--portionen",
+                type=float,
+                help="Standard des Buchs (wird in book.json gemerkt; Notizen-Prüfung und import nutzen ihn)",
+            )
             p.add_argument(
                 "--vorschlag-uebernehmen",
                 action="store_true",

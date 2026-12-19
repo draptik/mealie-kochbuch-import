@@ -380,7 +380,7 @@ def test_note_hints_flag_typical_misreadings():
     ]
     hints = review.note_hints(notes, None)
     assert "unleserliche Stelle – am Foto ergänzen" in hints
-    assert "nennt 4 Personen/Portionen – Spalte servings auf 4 setzen?" in hints
+    assert "nennt 4 Personen – Portionen auf 4 setzen?" in hints
     assert "Abkürzung „Hlg.“ – richtig gelesen?" in hints  # „Evtl.“ ist bekannt
     assert "Zahl vor einem Symbol – vielleicht nur ein Strich?" in hints
     assert review.note_hints([{"kind": "other", "text": "Menge f. 4 Personen"}], 4) == []  # schon gesetzt
@@ -395,11 +395,41 @@ def test_notes_page_shows_notes_as_in_mealie(tmp_path):
         {"kind": "ingredients", "text": "Menge f. 4 Personen", "verdict": None, "person": None},
         {"kind": "ingredients", "text": "weniger Zucker", "verdict": None, "person": None},
     ]
-    flagged = review.write_notes_html(result, {p.label: p for p in pages}, "Test", tmp_path / "notizen.html")
+    by_label = {p.label: p for p in pages}
+    flagged = review.write_notes_html(result, by_label, "Test", tmp_path / "notizen.html")
     page = (tmp_path / "notizen.html").read_text()
     assert flagged == 1
-    assert "<dt>Zutaten</dt><dd>- Menge f. 4 Personen\n- weniger Zucker</dd>" in page  # wie parse_notes
-    assert "Spalte servings auf 4 setzen?" in page
+    # Notizen als Textfeld, eine pro Zeile, so wie sie in recipes.csv stehen
+    assert "Zutaten: Menge f. 4 Personen\nZutaten: weniger Zucker</textarea>" in page
+    assert "Portionen auf 4 setzen<span class='tag'>Empfehlung" in page
+    assert "notizen-freigabe.csv" in page
+    # gedruckte Portionen haben Vorrang: Empfehlung „so lassen“
+    cake.servings = 6
+    review.write_notes_html(result, by_label, "Test", tmp_path / "notizen.html")
+    page = (tmp_path / "notizen.html").read_text()
+    assert "So lassen: 6 (gedruckt bzw. eingetragen, hat Vorrang)<span class='tag'>Empfehlung" in page
+    cake.servings = None
+    # Standard des Buchs ist 4: kein Fehlalarm, keine Seite
+    assert review.write_notes_html(result, by_label, "Test", tmp_path / "notizen.html", 4) == 0
+
+
+def test_note_decisions_update_recipes_csv(tmp_path):
+    _, _, result = build()
+    target = tmp_path / "recipes.csv"
+    review.write_csv(result, target)
+    cake = next(r.id for r in result.recipes if r.title == "Zitronenkuchen")
+    decisions = tmp_path / "notizen-freigabe.csv"
+    decisions.write_text(
+        f'recipe_id,servings,notes\n{cake},4,"Bewertung: [Smiley] lecker\n\nZutaten: halbe Zuckermenge"\n'
+    )
+    log = review.apply_note_decisions(target, decisions)
+    row = next(r for r in csv.DictReader(target.open()) if r["recipe_id"] == cake)
+    assert row["servings"] == "4" and row["notes"] == "Bewertung: [Smiley] lecker | Zutaten: halbe Zuckermenge"
+    assert row["reasons"].endswith(review.NOTES_CHECKED)
+    assert log[0].endswith("Portionen 4, Notizen korrigiert")
+    review.apply_note_decisions(target, decisions)  # zweimal: Vermerk nur einmal
+    row = next(r for r in csv.DictReader(target.open()) if r["recipe_id"] == cake)
+    assert row["reasons"].count(review.NOTES_CHECKED) == 1
 
 
 def _dish(number=None, title=None, x=0.0):

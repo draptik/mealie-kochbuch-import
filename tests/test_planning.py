@@ -152,3 +152,10 @@ def test_yield_replaces_book_default_servings(tmp_path):
     plan = planning.Plan("R115", "Cookies", [], None, "", [], yield_quantity=15, yield_text="Brownie-Cookies")
     assert plan.yield_label == "15 Brownie-Cookies"
     assert planning.Plan("R1", "T", [], None, "", []).yield_label is None
+
+
+def test_book_servings_are_remembered(tmp_path):
+    assert planning.book_servings(tmp_path) is None
+    assert planning.book_servings(tmp_path, 4) == 4  # angegeben: gemerkt
+    assert planning.book_servings(tmp_path) == 4
+    assert planning.book_servings(tmp_path, 2) == 2  # neue Angabe gilt

@@ -38,70 +38,6 @@ PHOTO_METHODS = {
     "manual": "Hand",
 }
 
-STYLE = """
-:root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --warn:#b25000; --ok:#1a7f37; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --warn:#ff9f0a; --ok:#30d158; }
-}
-[hidden] { display:none !important; }
-body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; margin:0 auto;
-       padding:16px; max-width:1200px; }
-h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:2rem; }
-.summary { color:var(--muted); }
-.card { background:var(--card); border-radius:10px; padding:12px; margin:10px 0;
-        display:grid; grid-template-columns:220px 1fr; gap:12px; }
-.card.check { outline:2px solid var(--warn); }
-.card.skip { opacity:.45; } .skipped { color:var(--muted); font-weight:600; }
-.meta b { font-size:1.05rem; } .meta .id { color:var(--muted); }
-.reasons { color:var(--warn); margin:4px 0 0; padding-left:18px; }
-.thumbs { display:flex; gap:8px; flex-wrap:wrap; }
-figure { margin:0; } figcaption { font-size:.85rem; color:var(--muted); text-align:center; }
-figure img { height:220px; border-radius:6px; display:block; }
-figure.photo img { outline:3px solid var(--ok); }
-.tag { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:10px;
-       background:var(--fg); color:var(--bg); font-size:.85rem; }
-.notes { background:#fff8b0; color:#3a3000; border-radius:6px; padding:6px 10px; margin:6px 0 0;
-         list-style:none; }
-.grid { display:flex; gap:8px; flex-wrap:wrap; }
-.filters { position:sticky; top:0; z-index:1; background:var(--bg); padding:8px 0; display:flex;
-           gap:6px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--card); }
-.filters label { background:var(--card); border-radius:14px; padding:3px 10px; cursor:pointer; }
-.filters input[type=search] { flex:1; min-width:160px; padding:4px 8px; border-radius:8px;
-           border:1px solid var(--muted); background:var(--bg); color:var(--fg); }
-#lightbox { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; align-items:center;
-            justify-content:center; cursor:zoom-out; z-index:2; }
-#lightbox img { max-width:96vw; max-height:96vh; }
-@media (max-width:640px) { .card { grid-template-columns:1fr; } figure img { height:160px; } }
-"""
-
-# Große Ansicht der Bilder (Klick aufs Vorschaubild, Esc oder Klick schließt)
-LIGHTBOX_SCRIPT = """
-document.addEventListener('click', e => {
-  const a = e.target.closest('figure a');
-  const box = document.getElementById('lightbox');
-  if (box) { box.remove(); e.preventDefault(); return; }
-  if (!a || e.ctrlKey || e.metaKey) return;
-  e.preventDefault();
-  const div = document.createElement('div');
-  div.id = 'lightbox';
-  div.innerHTML = '<img alt="">';
-  div.firstChild.src = a.href;
-  document.body.append(div);
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.getElementById('lightbox')?.remove();
-});
-"""
-
-
-def _figure(page: Page, css_class: str = "") -> str:
-    caption = page.label + (f" · S. {page.number}" if page.number is not None else "")
-    return (
-        f'<figure class="{css_class}"><a href="{html.escape(page.preview)}" target="_blank">'
-        f'<img loading="lazy" src="{html.escape(page.preview)}" alt="{page.label}"></a>'
-        f"<figcaption>{html.escape(caption)}</figcaption></figure>"
-    )
-
 
 def _note_line(note: dict) -> str:
     person = f" ({note['person']})" if note.get("person") else ""
@@ -290,28 +226,6 @@ def apply_decisions(csv_path: Path, decisions: Path) -> list[str]:
 
 EXAMPLES = 6  # so viele unauffällige Rezepte zeigt die Seite zur Kontrolle
 
-LAYOUT_STYLE = """
-.status { font-size:1.2rem; padding:14px 16px; border-radius:10px; margin:12px 0; }
-.status.todo { background:color-mix(in srgb, var(--warn) 14%, var(--bg)); border:2px solid var(--warn); }
-.status .summary { font-size:.9rem; display:block; margin-top:4px; }
-h2 .count { color:var(--muted); font-weight:400; }
-.card.decision { outline:3px solid var(--warn); background:var(--bg); box-shadow:0 2px 10px rgba(0,0,0,.12); }
-.question { margin:6px 0 0; padding:8px 10px; border-radius:6px;
-  background:color-mix(in srgb, var(--warn) 12%, var(--bg)); color:var(--fg); }
-.question b { color:var(--warn); }
-.advice { margin:6px 0 0; padding:8px 10px; border-radius:6px;
-  background:color-mix(in srgb, var(--ok) 12%, var(--bg)); }
-.examples { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; }
-.example { border:1px dashed var(--muted); border-radius:10px; padding:8px; font-size:13px; color:var(--muted); }
-.example img { width:100%; height:150px; object-fit:cover; border-radius:6px; display:block; filter:saturate(.85); }
-.example b { color:var(--fg); font-weight:600; }
-.example .badge, .hint-none { display:inline-block; font-size:11px; padding:1px 6px; border-radius:8px;
-  border:1px solid var(--muted); margin-bottom:4px; }
-details { margin-top:2rem; } summary { cursor:pointer; color:var(--muted); font-size:1rem; }
-table.all { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
-table.all td { border-bottom:1px solid var(--card); padding:3px 6px; }
-"""
-
 
 def _examples(recipes: list[Recipe], count: int = EXAMPLES) -> list[Recipe]:
     """Unauffällige Rezepte zur Kontrolle, möglichst verschiedene Fälle: Sammelseite (Nummer),
@@ -384,14 +298,6 @@ def _caption(page: Page) -> str:
     return page.label + (f" · S. {page.number}" if page.number is not None else "")
 
 
-def _page_head(title: str, extra_style: str = "") -> str:
-    return (
-        "<!doctype html><html lang='de'><head><meta charset='utf-8'>"
-        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"<title>{html.escape(title)}</title><style>{STYLE}{LAYOUT_STYLE}{extra_style}</style></head><body>"
-    )
-
-
 def write_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> int:
     """Prüfseite: oben nur, was eine Entscheidung braucht (mit vorausgewählter Empfehlung), darunter
     wenige Beispiele zur Kontrolle, alles andere eingeklappt (Nutzerwunsch 03.12.2026). Ohne
@@ -462,15 +368,21 @@ KNOWN_ABBREVIATIONS = {
 NUMBER_BEFORE_SYMBOL = re.compile(r"(?<![\w.,])\d+\s*\[[^\]]+\]")
 
 
-def note_hints(notes: list[dict], servings: int | None) -> list[str]:
-    """Hinweise zu den Notizen eines Rezepts, die man vor dem Import am Foto prüfen sollte."""
+def note_persons(notes: list[dict], servings: float | None) -> list[int]:
+    """Personenzahlen in den Notizen, die von den Portionen des Rezepts abweichen."""
+    text = " | ".join(n["text"] for n in notes)
+    return sorted({int(m.group(1)) for m in PERSONS.finditer(text)} - {servings})
+
+
+def note_hints(notes: list[dict], servings: float | None) -> list[str]:
+    """Hinweise zu den Notizen eines Rezepts, die man vor dem Import am Foto prüfen sollte.
+    servings: Portionen des Rezepts (Spalte servings, gedruckt oder Standard des Buchs)."""
     hints = []
     text = " | ".join(n["text"] for n in notes)
     if ILLEGIBLE.search(text):
         hints.append("unleserliche Stelle – am Foto ergänzen")
-    persons = {int(m.group(1)) for m in PERSONS.finditer(text)}
-    for number in sorted(persons - {servings}):
-        hints.append(f"nennt {number} Personen/Portionen – Spalte servings auf {number} setzen?")
+    for number in note_persons(notes, servings):
+        hints.append(f"nennt {number} Personen – Portionen auf {number} setzen?")
     odd = sorted({m.group(1) for m in ABBREVIATION.finditer(text) if m.group(1).casefold() not in KNOWN_ABBREVIATIONS})
     if odd:
         hints.append(f"Abkürzung {', '.join(f'„{a}“' for a in odd)} – richtig gelesen?")
@@ -480,14 +392,16 @@ def note_hints(notes: list[dict], servings: int | None) -> list[str]:
 
 
 NOTES_STYLE = """
-.hints { color:var(--warn); margin:6px 0 0; padding-left:18px; }
-.mealie { margin:6px 0 0; } .mealie dt { font-weight:600; margin-top:4px; }
+.decision textarea { width:100%; min-height:7em; font:inherit; padding:6px 8px; border-radius:6px;
+  border:1px solid var(--line); background:var(--bg); color:var(--fg); margin-top:4px; }
+.mealie { margin:6px 0 0; } .mealie dt { font-weight:600; margin-top:4px; color:var(--fg); }
 .mealie dd { margin:0 0 0 12px; white-space:pre-line; }
-.thumbs figure img { height:300px; }
 """
 
 
 NOTES_CHECKED = "Notizen geprüft"  # in reasons: Hinweise zu den Notizen sind erledigt
+NOTES_FILE = pruefseite.FILES["notizen"]
+NOTES_COLUMNS = ["recipe_id", "servings", "notes"]
 
 
 def _notes_list(r: Recipe) -> str:
@@ -512,56 +426,134 @@ def _note_examples(recipes: list[Recipe], count: int = 5) -> list[Recipe]:
     return picked[:count]
 
 
-def write_notes_html(result: Result, pages: dict[str, Page], album: str, target: Path) -> int:
-    """Notizen-Prüfseite wie review.html: oben nur Notizen mit offenem Hinweis, dann wenige
-    Beispiele, alles andere eingeklappt. Gibt die Zahl der offenen Hinweise zurück."""
+def _number(value: float | None) -> str:
+    return "" if value is None else f"{value:g}"
+
+
+def _note_card(r: Recipe, pages: dict[str, Page], hints: list[str], default_servings: float | None) -> str:
+    """Notizen als Textfeld (eine pro Zeile, wie sie nach Mealie gehen), Portionen als Auswahl,
+    wenn die Notiz eine andere Personenzahl nennt."""
+    esc = pruefseite.esc
+    labels = list(dict.fromkeys(r.text_pages + ([r.photo_page] if r.photo_page else [])))
+    figures = "".join(pruefseite.figure(pages[x].preview, _caption(pages[x])) for x in labels if x in pages)
+    current = r.servings if r.servings is not None else default_servings
+    persons = note_persons(r.notes, current)
+    servings = _number(r.servings)
+    if persons:
+        # gedruckte oder eingetragene Portionen haben Vorrang (Notiz meist ein Tipp: „auch für 4“);
+        # nur wo bisher der Standard des Buchs gilt, ist die Zahl aus der Notiz die Empfehlung
+        if r.servings is None:
+            now = f"{current:g} (Standard des Buchs)" if current else "keine Angabe"
+            default = str(persons[0])
+        else:
+            now = f"{r.servings:g} (gedruckt bzw. eingetragen, hat Vorrang)"
+            default = servings
+        choices = [(str(n), f"Portionen auf {n} setzen") for n in persons] + [(servings, f"So lassen: {now}")]
+        servings_block = "<div class='label'>Portionen</div>" + pruefseite.options("servings", choices, default)
+    else:
+        servings_block, default = "", servings
+    text = "\n".join(_note_line(n) for n in r.notes)
+    return pruefseite.decision_card(
+        key=r.id,
+        fixed={"recipe_id": r.id},
+        default={"servings": default, "notes": text},
+        head=pruefseite.card_head(r.id, r.title, f"S. {r.page_number if r.page_number is not None else '?'}"),
+        body="".join(pruefseite.question(h) for h in hints)
+        + servings_block
+        + "<div class='label'>Notizen, eine pro Zeile – so kommen sie nach Mealie. Am Foto prüfen, "
+        "falsch Gelesenes direkt korrigieren:</div>"
+        + f"<textarea data-field='notes' rows='{max(len(r.notes) + 1, 3)}'>{esc(text)}</textarea>",
+        figures=figures,
+    )
+
+
+def write_notes_html(
+    result: Result, pages: dict[str, Page], album: str, target: Path, default_servings: float | None = None
+) -> int:
+    """Notizen-Prüfseite (Bausteine aus pruefseite): oben nur Notizen mit offenem Hinweis, mit
+    Portionen-Auswahl und korrigierbarem Text, dann wenige Beispiele, alles andere eingeklappt.
+    default_servings: Standard des Buchs (kein Fehlalarm, wenn die Notiz ihn nennt). Gibt die
+    Zahl der offenen Hinweise zurück."""
+    esc = pruefseite.esc
     recipes = sorted(
         (r for r in result.recipes if r.notes and r.status != SKIP_STATUS),
         key=lambda r: (r.page_number is None, r.page_number or 0, r.time_index),
     )
     open_hints = {
-        r.id: note_hints(r.notes, r.servings) for r in recipes if not any(NOTES_CHECKED in x for x in r.reasons)
+        r.id: note_hints(r.notes, r.servings if r.servings is not None else default_servings)
+        for r in recipes
+        if not any(NOTES_CHECKED in x for x in r.reasons)
     }
     decisions = [r for r in recipes if open_hints.get(r.id)]
     if not decisions:
         target.unlink(missing_ok=True)
         return 0
-    parts = [_page_head(f"Notizen {album}", NOTES_STYLE), f"<h1>Notizen prüfen – {html.escape(album)}</h1>"]
+    parts = [
+        pruefseite.page_head(
+            "Notizen prüfen",
+            kind="notizen",
+            album=album,
+            file=NOTES_FILE,
+            columns=NOTES_COLUMNS,
+            extra_style=NOTES_STYLE,
+        ),
+        pruefseite.status_box(len(decisions), "Notiz", "Notizen"),
+        pruefseite.heading("Deine Entscheidung", f"({len(decisions)})"),
+    ]
+    parts += [_note_card(r, pages, open_hints[r.id], default_servings) for r in decisions]
     parts.append(
-        f"<div class='status todo'><b>{len(decisions)} "
-        f"{'Notiz braucht' if len(decisions) == 1 else 'Notizen brauchen'} deine Entscheidung.</b>"
-        "<span class='summary'>Sag mir, was richtig ist - ich trage es ein.</span></div>"
-        f"<h2>Deine Entscheidung <span class='count'>({len(decisions)})</span></h2>"
-    )
-    for r in decisions:
-        labels = list(dict.fromkeys(r.text_pages + ([r.photo_page] if r.photo_page else [])))
-        figures = "".join(_figure(pages[label]) for label in labels if label in pages)
-        questions = "".join(f"<p class='question'><b>Frage:</b> {html.escape(h)}</p>" for h in open_hints[r.id])
-        parts.append(
-            f"<div class='card decision'><div class='meta'><span class='id'>{r.id}</span><br>"
-            f"<b>{html.escape(r.title)}</b><br>S. {r.page_number if r.page_number is not None else '?'}"
-            f"{questions}<dl class='mealie'>{_notes_list(r)}</dl></div><div class='thumbs'>{figures}</div></div>"
+        pruefseite.examples(
+            [
+                pruefseite.example_card(
+                    f"<b>{esc(r.title)}</b> · S. {r.page_number if r.page_number is not None else '?'}"
+                    f"{f' · <b>{esc(r.verdict)}</b>' if r.verdict else ''}<dl class='mealie'>{_notes_list(r)}</dl>"
+                )
+                for r in _note_examples([r for r in recipes if r not in decisions])
+            ]
         )
-    examples = "".join(
-        f"<div class='example'><span class='badge'>Beispiel · nichts zu tun</span><br><b>{html.escape(r.title)}</b>"
-        f" · S. {r.page_number if r.page_number is not None else '?'}"
-        f"{f' · <b>{html.escape(r.verdict)}</b>' if r.verdict else ''}<dl class='mealie'>{_notes_list(r)}</dl></div>"
-        for r in _note_examples([r for r in recipes if r not in decisions])
-    )
-    parts.append(
-        f"<h2>Beispiele <span class='count'>– nur zum Ansehen, nichts zu tun</span></h2><div class='examples'>{examples}</div>"
     )
     rows = "".join(
-        f"<tr><td>{r.id}</td><td>{html.escape(r.title)}</td><td>{html.escape(r.verdict or '')}</td>"
-        f"<td>{html.escape(' | '.join(_note_line(n) for n in r.notes))}</td></tr>"
+        f"<tr><td>{r.id}</td><td>{esc(r.title)}</td><td>{esc(r.verdict or '')}</td>"
+        f"<td>{esc(' | '.join(_note_line(n) for n in r.notes))}</td></tr>"
         for r in recipes
     )
-    parts.append(
-        f"<details><summary>Alle {len(recipes)} Rezepte mit Notizen</summary><table class='all'>{rows}</table></details>"
-        f"<script>{LIGHTBOX_SCRIPT}</script></body></html>"
-    )
+    parts.append(pruefseite.rest(f"Alle {len(recipes)} Rezepte mit Notizen", f"<table class='all'>{rows}</table>"))
+    parts.append(pruefseite.page_end(NOTES_FILE))
     target.write_text("\n".join(parts))
     return len(decisions)
+
+
+def apply_note_decisions(csv_path: Path, decisions: Path) -> list[str]:
+    """Freigabe von notizen.html in recipes.csv: Portionen und Notizen (Zeilen -> " | "), dazu
+    „Notizen geprüft“, damit die Hinweise erledigt sind."""
+    with csv_path.open(newline="") as f:
+        reader = csv.DictReader(f)
+        fields, rows = reader.fieldnames, list(reader)
+    by_id = {r["recipe_id"]: r for r in rows}
+    log = []
+    with decisions.open(newline="") as f:
+        for d in csv.DictReader(f):
+            row = by_id.get(d["recipe_id"])
+            if row is None:
+                log.append(f"{d['recipe_id']}: nicht in recipes.csv - übersprungen")
+                continue
+            changes = []
+            servings = (d.get("servings") or "").strip()
+            if servings != row["servings"].strip():
+                changes.append(f"Portionen {servings or 'Standard'}")
+                row["servings"] = servings
+            notes = " | ".join(x.strip() for x in (d.get("notes") or "").splitlines() if x.strip())
+            if notes != row["notes"]:
+                changes.append("Notizen korrigiert")
+                row["notes"] = notes
+            if not any(NOTES_CHECKED in x for x in row["reasons"].split("; ")):
+                row["reasons"] = "; ".join(x for x in [row["reasons"], NOTES_CHECKED] if x)
+            log.append(f"{d['recipe_id']} {row['title']}: {', '.join(changes) or 'passt'}")
+    with csv_path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    return log
 
 
 def write_csv(result: Result, target: Path) -> None:

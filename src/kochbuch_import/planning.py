@@ -290,6 +290,21 @@ def inferred_page_number(label: str, pages: dict[str, dict]) -> int | None:
     return guesses.pop() if len(guesses) == 1 else None
 
 
+BOOK_FILE = "book.json"  # Angaben zum ganzen Buch, bisher nur der Portionen-Standard
+
+
+def book_servings(folder: Path, given: float | None = None) -> float | None:
+    """Portionen-Standard des Buchs: angegeben (--portionen) wird er gemerkt, sonst der gemerkte.
+    So kennt schon group (Notizen-Prüfung) den Standard, und import braucht ihn nicht erneut."""
+    file = folder / BOOK_FILE
+    data = json.loads(file.read_text()) if file.exists() else {}
+    if given is not None:
+        if data.get("servings") != given:
+            file.write_text(json.dumps({**data, "servings": given}, indent=1) + "\n")
+        return given
+    return data.get("servings")
+
+
 def load_plans(album: str, folder: Path, default_servings: float | None = None) -> list[Plan]:
     assets = {e["asset_id"]: e for e in json.loads((folder / "assets.json").read_text())}
     pages = {}
