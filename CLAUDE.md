@@ -140,7 +140,6 @@ OpenAI-Guthaben, Besonderheiten des Layouts.
   dem Foto wandern mit. Nach `group` unbenutzte Fotoseiten und doppelte Fotos prüfen.
 - Rezeptseite mit kleinem Schrittfoto (`recipe_with_photo`) bekommt dieses statt des
   ganzseitigen Fotos auf der Nachbarseite (Buch 6: R074, R089, R097) - Nutzer will das große.
-- `notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“).
 - Neu aufgenommene Seiten mittendrin verschieben die Rezept-IDs; dann gleicht `group` den
   Vorschlag nicht ab (`--vorschlag-uebernehmen` nur ohne Verschiebung) - von Hand abgleichen.
 

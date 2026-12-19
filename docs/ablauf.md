@@ -67,7 +67,7 @@ kostenlos übernommen (`from_other_album`). Läuft mit 4 Anfragen parallel, ca. 
 ## 2. Zuordnen und prüfen
 
 ```sh
-mise run kochbuch -- group "Kochbuch: Pilot"      # Zuordnung + data/<album>/review.html, notizen.html
+mise run kochbuch -- group "Kochbuch: Pilot" --portionen 2   # Zuordnung + review.html, notizen.html
 ```
 
 `group` bildet die Rezepte und ordnet die Gerichtsfotos zu (gedruckte Seitenzahl, Titel auf der
@@ -96,7 +96,7 @@ Freigabe aus dem Downloadordner (Seite am Dateinamen erkannt; gleichwertig
 - `verdict`: Bewertungs-Tag (`lecker`, `nicht unser Geschmack`, `umstritten` oder leer)
 - `notes`: Notizen als `Art (Person): Text`, mehrere mit ` | ` getrennt
 - `servings`: Portionen - vorbelegt, wenn sie auf der Seite stehen („Für 4 Personen“); leer =
-  Standard des Buchs (`--portionen` beim Import)
+  Standard des Buchs (`--portionen` bei `group`/`run` oder beim Import, gemerkt in `book.json`)
 - `status`: `skip` lässt das Rezept beim Import aus
 
 Existiert `recipes.csv` schon, schreibt `group` den neuen Vorschlag nach
@@ -115,8 +115,13 @@ Titel einer Zeile nicht mehr zum Vorschlag, wird sie mit Warnung nicht angezeigt
 die Notizen jedes Rezepts so, wie sie nach Mealie gehen, neben den Fotos von Text- und
 Bildseite, und markiert typische Lesefehler: unleserliche Stellen, Personenzahl (gehört in
 `servings`), unbekannte Abkürzungen, Zahl vor einem Symbol (oft nur ein Strich). Inhaltliche
-Lesefehler findet keine Regel - deshalb jede Notiz kurz am Foto vergleichen. Korrekturen vor
-dem Import in `recipes.csv` (`notes`, `servings`), dann `group` erneut.
+Lesefehler findet keine Regel - deshalb jede Notiz kurz am Foto vergleichen. Die Seite gibt es nur
+bei offenen Hinweisen; pro Rezept eine Portionen-Auswahl (gedruckte oder eingetragene Portionen
+haben Vorrang, die Notiz ist dann meist ein Tipp; nur beim Standard des Buchs wird die Zahl aus
+der Notiz empfohlen) und die Notizen als Textfeld, eine pro Zeile. Den Standard kennt die Seite,
+wenn `group`/`run` mit `--portionen N` lief (gemerkt in `book.json`, `import` nimmt ihn dann ohne
+erneute Angabe). Unten „Fertig“ lädt `notizen-freigabe.csv` herunter; `freigabe "<album>"` schreibt
+Portionen und Notizen in `recipes.csv`, vermerkt „Notizen geprüft“ und schreibt die Seiten neu.
 
 ### Zuschnitt (`crop.py`)
 
