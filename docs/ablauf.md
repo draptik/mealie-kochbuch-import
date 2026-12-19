@@ -13,7 +13,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 0 | Nutzer | Doppelseiten fotografieren, Album in Immich anlegen; Albumname, Portionen und OpenAI-Guthaben nennen | – |
 | 1 | Claude | Fotos laden, Seiten einordnen 🌐, Rezepte bilden 🌐 (Endzeit nennen) | `mise run kochbuch -- run "<album>"` |
 | 1b | Claude | `data/<album>/chapters.csv` aus den Kapitel-Kopfzeilen anlegen (Vorschaubilder ansehen, kostenlos), `authors.txt` mit dem Autor | – |
-| 1c | Claude | Einleitungstexte lesen 🌐 (ca. 0,05 $ pro 100 Rezepte), Funde auf `beschreibungen.html` gegen die Seiten prüfen, Lesefehler in `descriptions.csv` korrigieren | `mise run kochbuch -- descriptions "<album>"` |
+| 1c | Claude | Einleitungstexte lesen 🌐 (ca. 0,05 $ pro 100 Rezepte), jeden Text am Seitenfoto prüfen, Lesefehler in `descriptions.csv` korrigieren; nur echte Zweifel als Frage in `description_hints.csv` - dann gibt es `beschreibungen.html` für den Nutzer, sonst keine Seite | `mise run kochbuch -- descriptions "<album>"` |
 | 1d | Claude | Rezepte ohne Personenzahl: Ergibt-Zeile („Ergibt 15 Cookies“) und Personen-Spannen („Für 6–8 Personen“) lesen 🌐 (unter 1 Cent); schreibt `yields.csv`, Spannen als kleinere Zahl von Hand in `recipes.csv` (Spalte `servings`) | `mise run kochbuch -- ergibt "<album>"` |
 | 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
@@ -294,7 +294,12 @@ Die Beschreibung in Mealie ist der gedruckte Einleitungstext, wörtlich:
 `descriptions` lässt ihn vom Bildmodell von den Textseiten lesen (gespeichert in
 `data/<album>/intros/`, `--neu-lesen` fragt neu) und schreibt `descriptions.csv`
 (`recipe_id,description`; ist die Datei schon da, nach `descriptions.suggested.csv`) und
-`beschreibungen.html`: Mealie-Text neben gelesenem Text, Fremdzeichen rot markiert.
+`beschreibungen.html` gibt es nur bei offenen Fragen: Texte mit fremden Zeichen (Lesefehler) und
+Claudes Fragen aus `description_hints.csv` (`recipe_id,reason`). Pro Text großes Seitenfoto neben
+dem gelesenen Text im Textfeld; Empfehlung „übernehmen“, sonst „Mealie-Text behalten“. Darunter
+wenige Beispiele, alle Texte eingeklappt. „Fertig“ lädt `beschreibungen-freigabe.csv` herunter;
+`freigabe "<album>"` schreibt sie in `descriptions.csv` (behalten: Zeile entfernt), `sync
+--nur-buchdaten` bringt sie nach Mealie.
 
 - Lesefehler kommen vor (Thai-Zeichen, „wegöffeln“, „sonnengegriffenen“), auch Mealies KI
   liest manchmal besser: Wortunterschiede gegen das Seitenfoto prüfen und in `descriptions.csv`

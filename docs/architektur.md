@@ -110,7 +110,7 @@ Orange gestrichelt: Schritt schickt Daten nach extern (🌐). Alle anderen bleib
 | `review-foods` | – | 🌐 **Text**: Vorschlag behalten/zuordnen | lesen (Lebensmittel, Rezepte) | `new-foods.json`, `pruefung.html`, `answers/` | ca. 1 Cent |
 | `review-foods --apply` | – | ggf. 🌐 **Text** (Singular/Plural) | `refresh` der betroffenen Rezepte | Repo-Tabellen, `line_fixes.csv` | wenige Cent |
 | `refresh` | – | ggf. 🌐 **Text** (Singular/Plural) | Zutaten lesen, Parser nur für neue Zeilen (🌐 **Mealie → OpenAI Text**), Zutaten schreiben, Unbenutztes löschen | `refresh-backup.json`, `parser-cache.json` | fast nichts |
-| `descriptions` | – | 🌐 **Bild**: Einleitungstext der Textseiten lesen | Beschreibungen lesen | `intros/*.json`, `descriptions.csv`, `beschreibungen.html` | ca. 0,05 $ pro 100 Rezepte |
+| `descriptions` | – | 🌐 **Bild**: Einleitungstext der Textseiten lesen | Beschreibungen lesen | `intros/*.json`, `descriptions.csv`, `beschreibungen.html` (nur bei offenen Fragen) | ca. 0,05 $ pro 100 Rezepte |
 | `sync` | – | – | Notizen, Portionen, Buchdaten (Kapitel, Autor, Beschreibung), mit `--foto` Bild schreiben | `sync-backup.json`, `sync-backup/` | – |
 | `quelle-web` | – | – | Schlagwort `Quelle: Web` an Rezepte ohne Buch mit Quell-Link | `quelle-web-backup.json` | – |
 | `dubletten` | – | – | nur lesen: Buchrezepte mit Rezepten ohne Buch vergleichen (Titel, Lebensmittel) | – | – |
