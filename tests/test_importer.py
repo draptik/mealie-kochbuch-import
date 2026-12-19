@@ -394,3 +394,16 @@ def test_refresh_replaces_list_with_reread_book_lines(tmp_path):
         (3, "Salz", "Salsa"),
     ]
     assert mealie.recipes["rezept-2"]["ingredients"][0]["food"]["name"] == "Mehl"  # nur R001
+
+
+def test_yield_is_set_instead_of_default_servings(tmp_path):
+    (tmp_path / "yields.csv").write_text("recipe_id,quantity,text\nR001,15,Brownie-Cookies\n", encoding="utf-8")
+    book = planning.Book(
+        "B", tmp_path, make_pages(tmp_path), {}, default_servings=4, yields=planning.load_yields(tmp_path)
+    )
+    plan = planning.build_plan(make_row(servings=""), book)
+    assert (plan.servings, plan.yield_label) == (None, "15 Brownie-Cookies")
+    mealie = FakeMealie()
+    importer.run(mealie, [plan], tmp_path / "imported.json")
+    assert mealie.recipes["rezept-1"]["yield"] == (15, "Brownie-Cookies")
+    assert mealie.recipes["rezept-1"].get("servings") is None

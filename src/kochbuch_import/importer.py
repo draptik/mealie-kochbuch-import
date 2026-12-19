@@ -172,7 +172,8 @@ def run(
             steps = without_generic_titles(mealie.instructions(slug))
             if steps is not None:
                 mealie.set_instructions(slug, steps)
-            mealie.set_details(slug, plan.servings)  # ohne Wert bleibt, was Mealies KI gelesen hat
+            # ohne Wert bleibt, was Mealies KI gelesen hat
+            mealie.set_details(slug, plan.servings, plan.yield_quantity, plan.yield_text)
             if plan.description is not None:
                 mealie.set_description(slug, plan.description)  # gelesener Einleitungstext statt KI-Text
             if plan.photo:

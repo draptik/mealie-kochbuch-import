@@ -255,6 +255,32 @@ INTRO_SCHEMA = {
     "properties": {"intro": {"type": ["string", "null"]}},
 }
 
+YIELD_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["quantity", "text", "persons_range"],
+    "properties": {
+        "quantity": {"type": ["number", "null"]},
+        "text": {"type": ["string", "null"]},
+        "persons_range": {"type": ["string", "null"]},
+    },
+}
+
+YIELD_PROMPT = """\
+These photos show the page(s) of one recipe in a cookbook: "{title}".
+Find the printed yield line of this recipe, usually in bold above the preparation steps, e.g.
+"Ergibt 15 Brownie-Cookies", "Ergibt 6 Fladenbrote", "Für 1 Springform (Ø 24 cm)",
+"Für 8–10 Stück". Return its amount and what it yields, in the language of the book:
+- quantity: the number (a range like "8–10": the first number; "1 Springform": 1). null if the
+  line has no number.
+- text: the rest after the number, as printed, without "Ergibt"/"Für" (e.g. "Brownie-Cookies",
+  "Springform (Ø 24 cm)", "Stück").
+- Both null if the recipe prints servings for persons ("Für 4 Personen", "4 Portionen") or no
+  yield at all. Never guess; ignore handwriting and sticky notes.
+- persons_range: if the servings line gives a range of persons ("Für 6–8 Personen als
+  Vorspeise", "Für 4–6 Personen"), the range as printed, e.g. "6–8"; otherwise null.
+"""
+
 INTRO_PROMPT = """\
 These photos show the page(s) of one recipe in a cookbook: "{title}".
 Transcribe the printed introductory text of this recipe word for word: the short paragraph(s)
@@ -317,6 +343,7 @@ ACTIVITY = {  # Anzeige in der Statuszeile
     "handwritten_notes": "Notizen lesen",
     "photo_match": "Foto zuordnen",
     "recipe_intro": "Einleitung lesen",
+    "recipe_yield": "Ergibt lesen",
     "noun_forms": "Singular/Plural",
     "new_foods": "Vorschlag neue Lebensmittel",
     "review": "Stammdaten-Vorschlag",
@@ -553,6 +580,10 @@ class Vision:
     def read_intro(self, images: list[Path], title: str) -> dict:
         """Gedruckter Einleitungstext eines Rezepts von seinen Textseiten, wörtlich; intro None, wenn keiner."""
         return self._ask(INTRO_PROMPT.format(title=title), images, "high", "recipe_intro", INTRO_SCHEMA)
+
+    def read_yield(self, images: list[Path], title: str) -> dict:
+        """Gedruckte Ergibt-Angabe („Ergibt 15 Brownie-Cookies“): quantity und text, beide None ohne."""
+        return self._ask(YIELD_PROMPT.format(title=title), images, "high", "recipe_yield", YIELD_SCHEMA)
 
     def read_ingredients(self, images: list[Path], title: str) -> dict:
         """Gedruckte Zutatenliste eines Rezepts, wörtlich, in Abschnitten (Zwischenüberschriften)."""

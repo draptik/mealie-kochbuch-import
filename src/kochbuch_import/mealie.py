@@ -214,11 +214,18 @@ class Mealie:
     def set_instructions(self, slug: str, steps: list[dict]) -> None:
         self._http.patch(f"/recipes/{slug}", json={"recipeInstructions": steps}).raise_for_status()
 
-    def set_details(self, slug: str, servings: float | None) -> None:
-        """Portionen setzen; Zeitangaben bleiben leer, auch wenn die KI welche gelesen hat."""
+    def set_details(
+        self, slug: str, servings: float | None, yield_quantity: float | None = None, yield_text: str | None = None
+    ) -> None:
+        """Portionen und Ergibt setzen; Zeitangaben bleiben leer, auch wenn die KI welche gelesen hat."""
         fields = {"totalTime": None, "prepTime": None, "performTime": None, "cookTime": None}
         if servings:
             fields["recipeServings"] = servings
+        if yield_quantity is not None or yield_text:
+            fields["recipeYieldQuantity"] = yield_quantity or 0
+            fields["recipeYield"] = yield_text or ""
+            if not servings:  # „Ergibt 15 Cookies“: keine Personenzahl, auch keine von Mealies KI
+                fields["recipeServings"] = 0
         self._http.patch(f"/recipes/{slug}", json=fields).raise_for_status()
 
     def patch_recipe(self, slug: str, fields: dict) -> None:

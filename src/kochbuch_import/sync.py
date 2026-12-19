@@ -123,6 +123,7 @@ class _Change:
     notes: list[dict] | None = None  # neue Notizen; None = bleiben
     servings: float | None = None
     photo: Path | None = None
+    yield_: tuple[float | None, str | None] | None = None  # (Menge, Text); None = bleibt
 
 
 def _book_data_change(recipe: dict, plan: Plan, keep: set[str] | None, own_description: bool) -> _Change:
@@ -146,14 +147,38 @@ def _full_change(recipe: dict, plan: Plan, photo: bool, keep: set[str]) -> _Chan
     servings = plan.servings if plan.servings and plan.servings != old_servings else None
     if servings:
         lines.append(f"  Portionen: {old_servings:g} -> {servings:g}" if old_servings else f"  Portionen: {servings:g}")
+    old_yield = (recipe.get("recipeYieldQuantity") or 0, recipe.get("recipeYield") or "")
+    new_yield = None
+    if plan.yield_label and (plan.yield_quantity or 0, plan.yield_text or "") != old_yield:
+        new_yield = (plan.yield_quantity, plan.yield_text)
+        old_label = " ".join(x for x in (f"{old_yield[0]:g}" if old_yield[0] else "", old_yield[1]) if x)
+        lines.append(f"  Ergibt: {old_label} -> {plan.yield_label}" if old_label else f"  Ergibt: {plan.yield_label}")
+    if plan.yield_label and not plan.servings and old_servings:  # Portionen von Mealies KI
+        new_yield = (plan.yield_quantity, plan.yield_text)
+        lines.append(f"  Portionen: {old_servings:g} -> leer (Ergibt {plan.yield_label})")
     new_photo = plan.photo if photo and plan.photo else None
     if new_photo:
         lines.append(f"  Foto: {new_photo.name}")
     book = _book_data_change(recipe, plan, keep, own_description=True)
-    before = {"notes": notes, "servings": old_servings, **book.before}
+    before = {
+        "notes": notes,
+        "servings": old_servings,
+        "yield_quantity": old_yield[0],
+        "yield": old_yield[1],
+        **book.before,
+    }
     changed_notes = new_notes if _short(notes) != _short(new_notes) else None
     return _Change(
-        recipe, before, lines + book.lines, book.add, book.remove, book.description, changed_notes, servings, new_photo
+        recipe,
+        before,
+        lines + book.lines,
+        book.add,
+        book.remove,
+        book.description,
+        changed_notes,
+        servings,
+        new_photo,
+        new_yield,
     )
 
 
@@ -178,8 +203,8 @@ def _apply(run: _Run, recipe_id: str, slug: str, change: _Change, merged: dict |
     mealie = run.mealie
     if change.notes is not None:
         mealie.set_tags_and_notes(slug, change.recipe.get("tags") or [], change.notes)
-    if change.servings:
-        mealie.set_details(slug, change.servings)
+    if change.servings or change.yield_:
+        mealie.set_details(slug, change.servings, *(change.yield_ or (None, None)))
     if change.photo:
         mealie.set_image(slug, change.photo)
     if change.description is not None:

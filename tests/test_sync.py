@@ -208,3 +208,27 @@ def test_sync_removes_stray_chapter_of_other_book_from_own_recipe(tmp_path):
     log = sync.sync(mealie, state, [plan], None, book_only=True, foreign_chapters={})
     assert "  - Tag Kapitel: 30 Minuten" in log
     assert "Kapitel: 30 Minuten" not in recipe["tags"]
+
+
+def test_sync_sets_yield_with_backup(tmp_path):
+    mealie, state, plan = synced_recipe(tmp_path, notes="", servings="")
+    plan.yield_quantity, plan.yield_text = 6, "Fladenbrote"
+    log = sync.sync(mealie, state, [plan], None, dry_run=True)
+    assert "  Ergibt: 6 Fladenbrote" in log
+    sync.sync(mealie, state, [plan], None)
+    assert mealie.recipes["rezept-1"]["yield"] == (6, "Fladenbrote")
+    backup = json.loads((tmp_path / "sync-backup.json").read_text())
+    assert (backup[0]["yield_quantity"], backup[0]["yield"]) == (0, "")
+    assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]
+
+
+def test_sync_clears_servings_from_mealie_ai_when_yield_is_printed(tmp_path):
+    mealie, state, plan = synced_recipe(tmp_path, notes="", servings="")
+    plan.yield_quantity, plan.yield_text = 15, "Brownie-Cookies"
+    sync.sync(mealie, state, [plan], None)
+    mealie.recipes["rezept-1"]["servings"] = 15  # von Mealies KI gelesen
+    log = sync.sync(mealie, state, [plan], None, dry_run=True)
+    assert "  Portionen: 15 -> leer (Ergibt 15 Brownie-Cookies)" in log
+    sync.sync(mealie, state, [plan], None)
+    assert mealie.recipes["rezept-1"]["servings"] is None
+    assert sync.sync(mealie, state, [plan], None) == ["R001 rezept-1: passt"]

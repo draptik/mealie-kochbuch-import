@@ -76,8 +76,13 @@ class FakeMealie:
         self.created_foods.append({"id": self.foods[item["name"]], "name": item["name"]})
         return {"id": self.foods[item["name"]], "name": item["name"]}
 
-    def set_details(self, slug, servings):
-        self.recipes[slug]["servings"] = servings
+    def set_details(self, slug, servings, yield_quantity=None, yield_text=None):
+        if servings:
+            self.recipes[slug]["servings"] = servings
+        if yield_quantity is not None or yield_text:
+            self.recipes[slug]["yield"] = (yield_quantity or 0, yield_text or "")
+            if not servings:
+                self.recipes[slug]["servings"] = None
 
     def set_ingredients(self, slug, ingredients):
         self.recipes[slug]["ingredients"] = ingredients
@@ -122,6 +127,8 @@ class FakeMealie:
                 "id": f"id-{slug}",
                 "image": "img" if r["photo"] else None,
                 "recipeServings": r.get("servings"),
+                "recipeYieldQuantity": r.get("yield", (0, ""))[0],
+                "recipeYield": r.get("yield", (0, ""))[1],
                 "tags": [{"id": self.tags[n], "name": n} for n in r["tags"]],
                 "notes": r["notes"],
                 "description": r.get("description", ""),

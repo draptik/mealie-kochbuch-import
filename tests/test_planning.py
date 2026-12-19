@@ -136,3 +136,19 @@ def test_build_plan_hint_unchanged_for_old_books(tmp_path):
     plan = planning.build_plan(make_row(), planning.Book("B", tmp_path, make_pages(tmp_path), {}))
     assert plan.hint.startswith("Rezept „Linsensuppe“ von Seite 45")
     assert "Zutaten nur aus der gedruckten Zutatenliste" in plan.hint and "Randspalte" not in plan.hint
+
+
+def test_yield_replaces_book_default_servings(tmp_path):
+    # Ottolenghi Comfort: „Ergibt 15 Brownie-Cookies“ statt Personenzahl - kein erfundenes „4 Portionen“
+    assert planning.servings_for({"servings": ""}, printed=None, default=4, has_yield=True) == (None, "")
+    assert planning.servings_for({"servings": "6"}, printed=6, default=4, has_yield=True) == (6, "Seite")
+    (tmp_path / "yields.csv").write_text(
+        "recipe_id,quantity,text\nr115,15,Brownie-Cookies\nR109,,Springform (Ø 24 cm)\nR001,,\n", encoding="utf-8"
+    )
+    assert planning.load_yields(tmp_path) == {
+        "R115": (15.0, "Brownie-Cookies"),
+        "R109": (None, "Springform (Ø 24 cm)"),
+    }
+    plan = planning.Plan("R115", "Cookies", [], None, "", [], yield_quantity=15, yield_text="Brownie-Cookies")
+    assert plan.yield_label == "15 Brownie-Cookies"
+    assert planning.Plan("R1", "T", [], None, "", []).yield_label is None

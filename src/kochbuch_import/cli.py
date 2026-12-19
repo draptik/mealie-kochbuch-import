@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -386,6 +387,8 @@ def cmd_import(settings: Settings, args) -> None:
             print(f"  Tags: {', '.join(plan.tags)}")
             servings = f"{plan.servings:g} ({plan.servings_source})" if plan.servings else "ohne Portionen"
             print(f"  Portionen: {servings}")
+            if plan.yield_label:
+                print(f"  Ergibt: {plan.yield_label}")
             for note in plan.notes:
                 print(f"  Notiz {note['title']}: {note['text']}")
         print(f"{len(plans)} Rezepte (Probelauf, nichts angelegt)")
@@ -684,6 +687,55 @@ def cmd_sync(settings: Settings, args) -> None:
     print("\n".join(log))
     if args.dry_run:
         print("(Probelauf, nichts geändert)")
+
+
+def cmd_yields(settings: Settings, args) -> None:
+    """Ergibt-Zeilen („Ergibt 15 Brownie-Cookies“) der Rezepte ohne gedruckte Personenzahl lesen
+    (kostet wenig), yields.csv schreiben."""
+    folder = _album_dir(settings, args.album)
+    plans = [p for p in planning.load_plans(args.album, folder) if p.servings is None]
+    cache = folder / "yields"
+    cache.mkdir(exist_ok=True)
+    todo = [p for p in plans if args.neu_lesen or not (cache / f"{p.recipe_id}.json").exists()]
+    vision = Vision(settings.openai_model)
+
+    def read(plan) -> None:
+        write_json(
+            cache / f"{plan.recipe_id}.json", vision.read_yield(plan.text_images, planning.normal_case(plan.title))
+        )
+
+    print(f"Lese Ergibt: {len(todo)} von {len(plans)} Rezepten ohne Personenzahl ...")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(read, todo))
+    usage = {"input_tokens": 0, "output_tokens": 0}
+    found, spans = {}, {}
+    for plan in plans:
+        data = json.loads((cache / f"{plan.recipe_id}.json").read_text())
+        for key, value in data.get("_usage", {}).items():
+            usage[key] += value
+        quantity, text = data.get("quantity"), (data.get("text") or "").strip()
+        label = " ".join(x for x in (f"{quantity:g}" if quantity else "", text) if x)
+        persons = data.get("persons_range")
+        if persons:
+            # wie bei Zutaten-Spannen: die kleinere Zahl (Spalte servings in recipes.csv)
+            low = re.match(r"\d+", persons)
+            spans[plan.recipe_id] = low.group() if low else None
+        shown = label or (f"Für {persons} Personen -> {spans[plan.recipe_id]}" if persons else "- (Buch-Standard)")
+        print(f"  {plan.recipe_id} {plan.title}: {shown}")
+        if label:
+            found[plan.recipe_id] = (quantity, text)
+    print(f"Ergibt gelesen: {_cost(usage)}")
+    target = folder / planning.YIELDS_FILE
+    if target.exists():
+        target = folder / "yields.suggested.csv"  # Korrekturen in der vorhandenen Datei nicht überschreiben
+    with target.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["recipe_id", "quantity", "text"])
+        writer.writerows([rid, f"{q:g}" if q else "", t] for rid, (q, t) in sorted(found.items()))
+    print(f"{len(found)} mit Ergibt: {target}")
+    if spans:
+        ids = ",".join(f"{rid}={n}" for rid, n in sorted(spans.items()) if n)
+        print(f"{len(spans)} mit Personen-Spanne - kleinere Zahl in recipes.csv (Spalte servings): {ids}")
 
 
 def cmd_descriptions(settings: Settings, args) -> None:
@@ -1038,6 +1090,11 @@ def main() -> None:
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002 (nur Prüfseite, CSV bleibt)")
     p.add_argument("--neu-lesen", action="store_true", help="auch schon gelesene Texte neu lesen lassen")
     p = sub.add_parser(
+        "ergibt", help="Ergibt-Zeilen („Ergibt 15 Cookies“) der Rezepte ohne Personenzahl lesen (kostet wenig)"
+    )
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("--neu-lesen", action="store_true", help="auch schon gelesene Zeilen neu lesen lassen")
+    p = sub.add_parser(
         "freigeben", help="nach der Stichprobe: Tags 'ungeprüft' und 'Batch N' von allen Rezepten des Buchs nehmen"
     )
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
@@ -1092,6 +1149,7 @@ def main() -> None:
         "zutaten-lesen": cmd_read_ingredients,
         "sync": cmd_sync,
         "descriptions": cmd_descriptions,
+        "ergibt": cmd_yields,
         "freigeben": cmd_mark_checked,
         "dublette": cmd_merge_duplicate,
         "dubletten": cmd_duplicates,

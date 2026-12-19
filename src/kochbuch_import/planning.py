@@ -16,6 +16,7 @@ BOOK_PREFIX = "Buch: "
 AUTHOR_PREFIX = "Autor: "  # Tag pro Autor des Buchs, Namen in authors.txt (einer pro Zeile)
 AUTHORS_FILE = "authors.txt"
 DESCRIPTIONS_FILE = "descriptions.csv"  # recipe_id, description: gedruckter Einleitungstext (Befehl descriptions)
+YIELDS_FILE = "yields.csv"  # recipe_id, quantity, text: „Ergibt 15 Brownie-Cookies“ (Befehl ergibt)
 
 
 @dataclass
@@ -33,6 +34,14 @@ class Plan:
     book_chapters: list[str] = field(default_factory=list)  # alle Kapitel dieses Buchs (chapters.csv)
     authors: list[str] = field(default_factory=list)  # leer: Buch ohne authors.txt, Tags bleiben, wie sie sind
     description: str | None = None  # None: kein Eintrag in descriptions.csv, Beschreibung bleibt
+    yield_quantity: float | None = None  # „Ergibt 15 Brownie-Cookies“: 15 (yields.csv)
+    yield_text: str | None = None  # … „Brownie-Cookies“; None: kein Eintrag, Ergibt bleibt leer
+
+    @property
+    def yield_label(self) -> str | None:
+        if not self.yield_text and self.yield_quantity is None:
+            return None
+        return " ".join(x for x in (f"{self.yield_quantity:g}" if self.yield_quantity else "", self.yield_text) if x)
 
 
 # kleine Wörter in Großbuchstaben-Titeln ("SHISHITO- UND SHIITAKE-TERIYAKI"), sonst Kürzel wie BLT
@@ -122,6 +131,22 @@ def load_descriptions(folder: Path) -> dict[str, str]:
         return {row["recipe_id"].strip().upper(): row["description"].strip() for row in csv.DictReader(f)}
 
 
+def load_yields(folder: Path) -> dict[str, tuple[float | None, str]]:
+    """yields.csv (recipe_id, quantity, text) -> {Rezept-ID: (Menge, Text)}; {} ohne Datei."""
+    path = folder / YIELDS_FILE
+    if not path.exists():
+        return {}
+    with path.open(newline="", encoding="utf-8") as f:
+        return {
+            row["recipe_id"].strip().upper(): (
+                float(row["quantity"].replace(",", ".")) if row["quantity"].strip() else None,
+                row["text"].strip(),
+            )
+            for row in csv.DictReader(f)
+            if row["quantity"].strip() or row["text"].strip()
+        }
+
+
 def chapter_for(page: str, chapters: list[tuple[int, str]]) -> str | None:
     """Kapitel zur gedruckten Seitenzahl; None ohne Seitenzahl oder vor dem ersten Kapitel."""
     if not page.strip().isdigit():
@@ -133,13 +158,16 @@ def chapter_for(page: str, chapters: list[tuple[int, str]]) -> str | None:
     return found
 
 
-def servings_for(row: dict, printed: int | None, default: float | None) -> tuple[float | None, str]:
-    """Portionen: recipes.csv (Korrektur) vor Angabe auf der Seite vor Standard des Buchs."""
+def servings_for(
+    row: dict, printed: int | None, default: float | None, has_yield: bool = False
+) -> tuple[float | None, str]:
+    """Portionen: recipes.csv (Korrektur) vor Angabe auf der Seite vor Standard des Buchs. Mit
+    Ergibt-Angabe („Ergibt 15 Cookies“) kein Standard: Personen stehen dann nicht im Buch."""
     value = (row.get("servings") or "").strip().replace(",", ".")
     if value:
         number = float(value)
         return number, "Seite" if printed is not None and number == printed else "recipes.csv"
-    if default:
+    if default and not has_yield:
         return default, "Buch-Standard"
     return None, ""
 
@@ -160,6 +188,7 @@ class Book:
     authors: list[str] = ()
     descriptions: dict[str, str] = field(default_factory=dict)
     printed_servings: dict[str, int | None] = field(default_factory=dict)
+    yields: dict[str, tuple[float | None, str]] = field(default_factory=dict)
 
 
 def build_plan(row: dict, book: Book) -> Plan:
@@ -203,8 +232,12 @@ def build_plan(row: dict, book: Book) -> Plan:
         tags.append(CHAPTER_PREFIX + chapter)
     tags += [AUTHOR_PREFIX + a for a in book.authors]
     printed = book.printed_servings.get(row["recipe_id"])
-    servings, servings_source = servings_for(row, printed, book.default_servings)
+    yield_quantity, yield_text = book.yields.get(row["recipe_id"], (None, None))
+    has_yield = row["recipe_id"] in book.yields
+    servings, servings_source = servings_for(row, printed, book.default_servings, has_yield)
     return Plan(
+        yield_quantity=yield_quantity,
+        yield_text=yield_text or None,
         servings=servings,
         servings_source=servings_source,
         chapter=chapter,
@@ -284,5 +317,6 @@ def load_plans(album: str, folder: Path, default_servings: float | None = None) 
         authors=load_authors(folder),
         descriptions=load_descriptions(folder),
         printed_servings={r["id"]: r.get("servings") for r in groups["recipes"]},
+        yields=load_yields(folder),
     )
     return [build_plan(r, book) for r in rows]
