@@ -83,9 +83,10 @@ Einleitungstext als Beschreibung.
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
 
-**Fotos in Immich:** Buch 1-3 gelöscht (02.12.2026), `fetch` geht für diese Bücher nicht mehr; die
+**Fotos in Immich:** Buch 1-3 gelöscht (02.12.2026), Buch 4-6 gelöscht (19.12.2026, vorher
+Vorschaubilder vollständig, Sicherung geprüft); `fetch` geht für diese Bücher nicht mehr, die
 Vorschaubilder liegen lokal in `data/` (`mise run backup-data`). Fehlt etwas, fotografiert der
-Nutzer die Seite neu. Buch 4 ist noch in Immich - löschen nur auf Wunsch des Nutzers.
+Nutzer die Seite neu. Künftige Bücher: Löschreihenfolge in `docs/ablauf.md`, nur auf Wunsch.
 
 **Handarbeit in Buch 4** (bei erneutem `group` beachten): Bildanalysen P011/P015/P028/P044 von
 Hand (Original in `analysis-backup/`); in `recipes.csv` Fotos R037-R040, R093/R094, Teller auf
@@ -97,14 +98,12 @@ Doppelseiten-Fotos R047-R063, Randspalte R005-R008. Bewusst nicht fotografiert: 
 (rundes „10“-Symbol). Zutatenlisten R041 R074 R088 R098 R100 R116 R124 R135 R138 selbst gelesen
 (`zutatenlisten/`). Einheit „Knoblauchzehen“ (vom Parser
 angelegt) nach Neuzerlegen von 12 Rezepten entfernt.
-Fotos in Immich bleiben bis auf Wunsch.
 
 **Handarbeit in Buch 6:** in `recipes.csv` Fotos R005 R006 R007 R010 R018 R019 R021 R026 R030/R031
 (P062 Teller 1/2) R058 R074 R079 R086 R087 R089 R093 R096 R097 R099 R108 R112, Notizen/Bewertung
 R025 R026 R058 R086 R087 (Post-its wanderten mit falschen Fotos); `yields.csv`, 13 Personen-Spannen.
 Zeilen in `line_fixes.csv` (u. a. Kardamom-/Vanillemark, Zesten, Nester); R093 per `zutaten-lesen`.
-Sicherung vor der Seitenzahl-Korrektur: `vor-seitenzahl-fix/`. Fotos in Immich bleiben bis auf
-Wunsch.
+Sicherung vor der Seitenzahl-Korrektur: `vor-seitenzahl-fix/`.
 
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs

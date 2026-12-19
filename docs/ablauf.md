@@ -426,3 +426,22 @@ mise run backup-data -- snapshots       # Schnappschüsse ansehen; "check" prüf
 mise run backup-data -- restore /tmp/wiederherstellung   # letzten Stand zurückholen (nie direkt nach data/)
 mise run backup-data -- restore /tmp/w --include data/<buch>/recipes.csv   # nur eine Datei
 ```
+
+**Fotos nach Abschluss eines Buchs löschen** (macht der Nutzer selbst; der Immich-Key des Tools
+darf nur lesen). Danach geht `fetch` für das Buch nicht mehr; fehlt später eine Seite, wird sie neu
+fotografiert. Reihenfolge:
+
+1. Voraussetzung: Buch freigegeben (kein `ungeprüft`), keine offene Handarbeit, die neue
+   Vorschaubilder bräuchte.
+2. Vollständigkeit prüfen: Zahl der Dateien in `data/<buch>/previews/` = Zahl der Einträge in
+   `assets.json`.
+3. `mise run backup-data`, dann `mise run backup-data -- check`.
+4. Warten, bis der synchronisierte Sicherungsordner hochgeladen ist.
+5. Immich im Browser: Album öffnen, alle Fotos auswählen (erstes anklicken, Shift + letztes),
+   löschen (Papierkorb). Danach das leere Album löschen - Album allein löschen lässt die Fotos
+   stehen.
+6. Handy: Ist in der Immich-App das Löschen auf dem Server gelöschter Fotos auch auf dem Gerät
+   eingeschaltet, sind sie schon weg; sonst dort vom Gerät löschen. Erst Server, dann Handy, damit
+   bis zuletzt eine Kopie bleibt.
+7. Papierkorb in Immich leert sich nach 30 Tagen von selbst (bis dahin wiederherstellbar).
+8. In `CLAUDE.md` (Stand) eintragen, welche Bücher an welchem Tag gelöscht wurden.
