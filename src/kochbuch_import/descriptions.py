@@ -10,6 +10,8 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from . import pruefseite
+
 PAGE = "beschreibungen.html"
 
 NEW, SAME, REPLACE, NONE = "neu", "gleich", "ersetzen", "kein Text"
@@ -72,64 +74,138 @@ def write_csv(path: Path, intros: dict[str, str | None]) -> None:
         writer.writerows([rid, text] for rid, text in sorted(intros.items()) if text)
 
 
+HINTS_FILE = "description_hints.csv"  # Claudes offene Fragen nach dem Abgleich am Foto: recipe_id,reason
+FILE = pruefseite.FILES["beschreibungen"]
+COLUMNS = ["recipe_id", "choice", "description"]
+EXAMPLES = 4
+
+
+def load_hints(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    with path.open(newline="", encoding="utf-8") as f:
+        return {r["recipe_id"].strip().upper(): r["reason"].strip() for r in csv.DictReader(f)}
+
+
+def questions(item: dict, hints: dict[str, str]) -> list[str]:
+    """Warum ein Text eine Entscheidung braucht: fremde Zeichen (Lesefehler) oder Claudes Frage."""
+    asked = []
+    odd = foreign_chars(item["intro"])
+    if odd:
+        asked.append(f"Fremde Zeichen im gelesenen Text ({odd}) – Lesefehler?")
+    if item["id"] in hints:
+        asked.append(hints[item["id"]])
+    return asked
+
+
 def _paragraphs(text: str) -> str:
     if not (text or "").strip():
         return '<p class="empty">(leer)</p>'
     return "".join(f"<p>{html.escape(p.strip())}</p>" for p in text.split("\n\n") if p.strip())
 
 
-def _card(item: dict) -> str:
-    pages = "".join(
-        f'<a href="{html.escape(p)}" target="_blank"><img src="{html.escape(p)}" alt="Seite"></a>'
-        for p in item["pages"]
-    )
-    share = f" · {item['similarity']:.0%} gleich" if item["status"] == REPLACE else ""
-    odd = foreign_chars(item["intro"])
-    if odd:
-        share += f' · <b class="odd">Lesefehler? fremde Zeichen: {html.escape(odd)}</b>'
+def _figures(item: dict) -> str:
+    return "".join(pruefseite.figure(p, f"S. {item['page']}") for p in item["pages"])
 
-    return (
-        f'<div class="card {item["status"].replace(" ", "-")}"><h3>{html.escape(item["id"])} '
-        f"{html.escape(item['title'])} <small>S. {html.escape(item['page'])}{share}</small></h3>"
-        f'<div class="row"><div class="pages">{pages}</div>'
-        f'<div class="col"><h4>Jetzt in Mealie</h4>{_paragraphs(item["current"])}</div>'
-        f'<div class="col"><h4>Aus dem Buch gelesen</h4>{_paragraphs(item["intro"] or "")}</div></div></div>'
+
+def _card(item: dict, asked: list[str]) -> str:
+    esc = pruefseite.esc
+    choices = [("intro", "Gelesenen Text übernehmen – hier korrigierbar:")]
+    if (item["current"] or "").strip():
+        choices.append(("keep", "Mealie-Text behalten"))
+    field = f"<textarea data-field='description' rows='16'>{esc(item['intro'] or '')}</textarea>"
+    current = (
+        f"<details><summary>Jetzt in Mealie</summary>{_paragraphs(item['current'])}</details>"
+        if (item["current"] or "").strip()
+        else "<p class='muted'>In Mealie bisher leer.</p>"
+    )
+    return pruefseite.decision_card(
+        key=item["id"],
+        fixed={"recipe_id": item["id"]},
+        default={"choice": "intro", "description": item["intro"] or ""},
+        head=pruefseite.card_head(item["id"], item["title"], f"S. {item['page']}"),
+        body="".join(pruefseite.question(q) for q in asked)
+        + current
+        + pruefseite.options("choice", choices, "intro", {"intro": field}),
+        figures=_figures(item),
     )
 
 
 STYLE = """
-body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 1400px; padding: 16px; color: #222; }
-.steps { background: #f3f6fb; border-radius: 8px; padding: 10px 16px; }
-.card { border: 1px solid #ccc; border-left: 6px solid #999; border-radius: 6px; margin: 12px 0; padding: 8px 12px; }
-.card.ersetzen { border-left-color: #d08a00; } .card.neu { border-left-color: #2b8a3e; }
-.card.kein-Text { border-left-color: #888; } .card.gleich { border-left-color: #2b8a3e; }
-.row { display: flex; gap: 16px; } .col { flex: 1; } .pages { flex: 0 0 220px; }
-.pages img { width: 220px; border: 1px solid #ddd; margin-bottom: 4px; }
-h3 { margin: 4px 0; } h3 small { color: #666; font-weight: normal; } h4 { margin: 4px 0; color: #555; }
-.empty { color: #999; font-style: italic; } .odd { color: #c00; }
+.decision { grid-template-columns:1fr 1fr; } .decision figure img { height:560px; }
+.decision textarea { width:100%; font:inherit; padding:6px 8px; border-radius:6px; border:1px solid var(--line);
+  background:var(--bg); color:var(--fg); }
+.decision details summary { cursor:pointer; color:var(--muted); } .empty { color:var(--muted); font-style:italic; }
+.example p { margin:4px 0; }
 """
 
 
-def write_page(path: Path, title: str, items: list[dict]) -> None:
-    order = [REPLACE, NEW, NONE, SAME]
-    counts = {s: sum(1 for i in items if i["status"] == s) for s in order}
-    sections = []
-    for s in order:
-        cards = "".join(_card(i) for i in items if i["status"] == s)
-        if not cards:
-            continue
-        head = f"{STATUS_TEXT[s]} ({counts[s]})"
-        if s == SAME:
-            sections.append(f"<details><summary><h2 style='display:inline'>{head}</h2></summary>{cards}</details>")
-        else:
-            sections.append(f"<h2>{head}</h2>{cards}")
+def _short(text: str, limit: int = 220) -> str:
+    text = " ".join((text or "").split())
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
+
+
+def write_page(path: Path, title: str, items: list[dict], hints: dict[str, str] | None = None) -> int:
+    """Prüfseite der Einleitungstexte (Bausteine aus pruefseite): oben nur Texte mit offener Frage
+    (fremde Zeichen, Claudes Frage aus description_hints.csv), Empfehlung „übernehmen“ mit
+    korrigierbarem Text; darunter wenige Beispiele, alle Texte eingeklappt. Ohne offene Frage keine
+    Seite (eine alte wird entfernt). Gibt die Zahl der Entscheidungen zurück."""
+    esc = pruefseite.esc
+    hints = hints or {}
+    asked = {i["id"]: questions(i, hints) for i in items}
+    decisions = [i for i in items if asked[i["id"]]]
+    if not decisions:
+        path.unlink(missing_ok=True)
+        return 0
+    calm = [i for i in items if not asked[i["id"]] and i["intro"]]
+    step = max(len(calm) // EXAMPLES, 1)
+    examples = [
+        pruefseite.example_card(
+            f"<b>{esc(i['id'])} {esc(i['title'])}</b> · {esc(STATUS_TEXT[i['status']].split(':')[0])}"
+            f"<p>{esc(_short(i['intro']))}</p>",
+            i["pages"][0] if i["pages"] else None,
+        )
+        for i in calm[::step][:EXAMPLES]
+    ]
+    rows = "".join(
+        f"<tr><td>{esc(i['id'])}</td><td>{esc(i['title'])}</td><td>{esc(STATUS_TEXT[i['status']].split(':')[0])}</td>"
+        f"<td>{esc(i['intro'] or '–')}</td></tr>"
+        for i in items
+    )
     path.write_text(
-        f"<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'><title>Beschreibungen: {html.escape(title)}"
-        f"</title><style>{STYLE}</style></head><body><h1>Beschreibungen: {html.escape(title)}</h1>"
-        "<div class='steps'><p>Links die Seite (anklicken zum Vergrößern), daneben die Beschreibung in Mealie "
-        "und der aus dem Buch gelesene Einleitungstext. Noch ist nichts in Mealie geändert.</p>"
-        "<p><b>Was du tun musst:</b> die gelesenen Texte überfliegen. Ist einer falsch gelesen oder fehlt einer, "
-        "sag mir die Rezeptnummer - sonst einfach „passt“. Danach übernehme ich die Texte nach Mealie "
-        "(die alten Beschreibungen werden vorher gesichert).</p></div>" + "".join(sections) + "</body></html>",
+        pruefseite.page_head(
+            "Beschreibungen prüfen", kind="beschreibungen", album=title, file=FILE, columns=COLUMNS, extra_style=STYLE
+        )
+        + pruefseite.status_box(len(decisions), "Text", "Texte")
+        + pruefseite.heading("Deine Entscheidung", f"({len(decisions)})")
+        + "".join(_card(i, asked[i["id"]]) for i in decisions)
+        + pruefseite.examples(examples)
+        + pruefseite.rest(
+            f"Alle {len(items)} Texte, so wie sie nach Mealie gehen", f"<table class='all'>{rows}</table>"
+        )
+        + pruefseite.page_end(FILE),
         encoding="utf-8",
     )
+    return len(decisions)
+
+
+def apply_decisions(path: Path, decisions: Path) -> list[str]:
+    """Freigabe von beschreibungen.html in descriptions.csv: übernommener (ggf. korrigierter) Text,
+    oder Zeile entfernen („Mealie-Text behalten“: sync lässt die Beschreibung dann, wie sie ist)."""
+    with path.open(newline="", encoding="utf-8") as f:
+        texts = {r["recipe_id"]: r["description"] for r in csv.DictReader(f)}
+    log = []
+    with decisions.open(newline="", encoding="utf-8") as f:
+        for d in csv.DictReader(f):
+            rid = d["recipe_id"]
+            if d["choice"] == "keep":
+                log.append(f"{rid}: Mealie-Text bleibt" + (" (aus descriptions.csv entfernt)" if rid in texts else ""))
+                texts.pop(rid, None)
+                continue
+            text = (d.get("description") or "").strip()
+            log.append(
+                f"{rid}: " + ("passt" if text == texts.get(rid) else "Text korrigiert" if text else "leer - entfernt")
+            )
+            texts[rid] = text or None
+    write_csv(path, texts)
+    return log

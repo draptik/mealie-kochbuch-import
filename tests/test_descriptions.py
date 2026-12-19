@@ -15,16 +15,33 @@ def test_write_csv_leaves_out_recipes_without_text(tmp_path):
     assert path.read_text() == 'recipe_id,description\nR001,"Absatz 1\n\nAbsatz 2"\n'
 
 
-def test_write_page_lists_changes_first(tmp_path):
+def test_write_page_asks_only_open_questions(tmp_path):
     item = {"pages": ["previews/a.jpg"], "page": "143", "similarity": 0.2}
     items = [
         {**item, "id": "R001", "title": "Gleich", "current": "A", "intro": "A", "status": descriptions.SAME},
         {**item, "id": "R056", "title": "Curry", "current": "", "intro": "Curry <gehört>", "status": descriptions.NEW},
+        {**item, "id": "R057", "title": "Reis", "current": "", "intro": "Reiskrครäcker", "status": descriptions.NEW},
     ]
     path = tmp_path / "b.html"
-    descriptions.write_page(path, "Buch", items)
+    path.write_text("alt")
+    assert descriptions.write_page(path, "Buch", items[:2]) == 0 and not path.exists()  # nichts offen: keine Seite
+    assert descriptions.write_page(path, "Buch", items, {"R056": "Zweiter Absatz unsicher"}) == 2
     text = path.read_text()
-    assert text.index("R056") < text.index("R001") and "Curry &lt;gehört&gt;" in text
+    top = text.split("<details class='rest'>")[0]
+    assert "R057" in top and "Fremde Zeichen im gelesenen Text (คร)" in top
+    assert "Zweiter Absatz unsicher" in top and "Curry &lt;gehört&gt;" in top
+    assert "data-key='R001'" not in text  # geklärt: nur eingeklappt
+    assert "beschreibungen-freigabe.csv" in text
+
+
+def test_apply_decisions_corrects_or_keeps_mealie_text(tmp_path):
+    path = tmp_path / "descriptions.csv"
+    descriptions.write_csv(path, {"R001": "Alt", "R002": "Reiskrครäcker", "R003": "Bleibt"})
+    freigabe = tmp_path / "beschreibungen-freigabe.csv"
+    freigabe.write_text("recipe_id,choice,description\nR001,keep,Alt\nR002,intro,Reiskräcker\nR003,intro,Bleibt\n")
+    log = descriptions.apply_decisions(path, freigabe)
+    assert path.read_text() == "recipe_id,description\nR002,Reiskräcker\nR003,Bleibt\n"
+    assert log == ["R001: Mealie-Text bleibt (aus descriptions.csv entfernt)", "R002: Text korrigiert", "R003: passt"]
 
 
 def test_foreign_chars_flags_other_scripts_only():

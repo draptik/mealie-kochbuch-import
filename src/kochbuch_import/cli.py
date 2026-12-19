@@ -265,6 +265,10 @@ def cmd_freigabe(settings: Settings, args) -> None:
         for line in apply(_album_dir(settings, args.album) / "recipes.csv", datei):
             print(line)
         cmd_group(settings, argparse.Namespace(album=args.album, vorschlag_uebernehmen=False, portionen=None))
+    elif kind == "beschreibungen":
+        for line in descriptions.apply_decisions(_album_dir(settings, args.album) / planning.DESCRIPTIONS_FILE, datei):
+            print(line)
+        print(f'Nach Mealie mit: kochbuch sync "{args.album}" --nur-buchdaten')
     elif kind == "pruefung":
         cmd_review_foods(settings, argparse.Namespace(album=args.album, apply=str(datei)))
     else:
@@ -823,10 +827,17 @@ def cmd_descriptions(settings: Settings, args) -> None:
             }
         )
     page = folder / descriptions.PAGE
-    descriptions.write_page(page, args.album, items)
+    hints = descriptions.load_hints(folder / descriptions.HINTS_FILE)
+    asked = descriptions.write_page(page, args.album, items, hints)
     counts = {s: sum(1 for i in items if i["status"] == s) for s in descriptions.STATUS_TEXT}
     print(", ".join(f"{s}: {n}" for s, n in counts.items()))
-    print(f"Prüfseite: {page}")
+    odd = [i["id"] for i in items if descriptions.foreign_chars(i["intro"])]
+    if odd:
+        print(f"Fremde Zeichen (Lesefehler?): {', '.join(odd)} - am Foto prüfen, in descriptions.csv korrigieren")
+    if asked:
+        print(f"{asked} Texte brauchen eine Entscheidung - Prüfseite: {page.resolve()}")
+    else:
+        print("Keine offene Frage, keine Prüfseite (Texte am Foto prüfen; Fragen in description_hints.csv)")
 
 
 def _food_review_data(settings: Settings, folder: Path, mealie: Mealie) -> tuple:
