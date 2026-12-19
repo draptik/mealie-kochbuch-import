@@ -341,6 +341,8 @@ def cmd_group(settings: Settings, args) -> None:
     flagged = review.write_notes_html(result, by_label, args.album, folder / "notizen.html")
 
     print(f"{len(result.recipes)} Rezepte, {checks} zu prüfen, {len(result.unassigned_photos)} Fotos ohne Rezept")
+    for label, (read, guess) in result.number_fixes.items():
+        print(f"  Seitenzahl {label}: {read} gelesen, aus den Nachbarseiten {guess or '?'} erschlossen")
     print(f"Foto-Zuordnung (neue Anfragen): {_cost(result.match_usage)}")
     print(f"Notizen nachgelesen (neue Anfragen): {_cost(notes_usage)}")
     for count, page, what in ((decisions, "review.html", "Zuordnung"), (flagged, "notizen.html", "Notizen")):

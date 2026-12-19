@@ -637,3 +637,72 @@ def test_ambiguous_reference_confirms_model_choice():
     assert eintopf.photo_method == "model"
     assert eintopf.photo_page in {"P005", "P006"}
     assert not any(r.startswith("Fotohinweis") for r in eintopf.reasons)
+
+
+def test_numbered_photo_page_next_to_recipe_is_no_alarm():
+    # Ottolenghi Comfort: Bildseiten tragen Seitenzahlen; eine fotografierte Bildseite neben dem
+    # Rezept ist kein Grund zur Prüfung, nur zwei echte Textseiten als Nachbarn.
+    raw = [
+        analysis("dish_photo", 24),
+        analysis("recipe", 25, ["Ei und Kresse"], ["Eier"]),
+        analysis("recipe", 26, ["Shakshuka"], ["Eier"]),
+        analysis("recipe", 27, ["Frittata"], ["Eier"]),
+        analysis("dish_photo", 28),
+    ]
+    _, _, result = build(raw)
+    by_title = {r.title: r for r in result.recipes}
+    assert by_title["Ei und Kresse"].photo_page == "P001"
+    assert by_title["Ei und Kresse"].status == "ok"
+    assert by_title["Frittata"].status == "ok"
+    shakshuka = by_title["Shakshuka"]
+    assert shakshuka.photo_page is None or any("Nachbarseiten" in r for r in shakshuka.reasons)
+
+
+def test_misread_page_numbers_are_fixed_from_neighbours():
+    # Ottolenghi Comfort: blasse Eckzahl „22“ als „29“ gelesen; ohne Korrektur galt die Seite als
+    # Neuaufnahme von S. 29 (Frittata) und das Rezept fehlte.
+    raw = [
+        analysis("recipe", 29, ["Dutch Baby"], ["Mehl"]),  # P001, eigentlich S. 22
+        analysis("dish_photo", 23),
+        analysis("dish_photo", 24),
+        analysis("recipe", 25, ["Ei und Kresse"], ["Eier"]),
+        analysis("recipe", 26, ["Shakshuka"], ["Eier"]),
+        analysis("recipe", 246, ["Bananenbrot"], ["Banane"]),  # P006, eigentlich S. 27
+        analysis("dish_photo", 28),
+        analysis("recipe", 29, ["Frittata"], ["Eier"]),
+        analysis("recipe", 30, ["Omelett"], ["Eier"]),
+    ]
+    _, _, result = build(raw)
+    assert result.number_fixes == {"P001": [29, 22], "P006": [246, 27]}
+    assert result.duplicates == {}
+    by_title = {r.title: r for r in result.recipes}
+    assert by_title["Dutch Baby"].page_number == 22
+    assert by_title["Bananenbrot"].page_number == 27
+    assert any("S. 29 gelesen" in r for r in by_title["Dutch Baby"].reasons)
+    assert by_title["Frittata"].status == "ok"
+
+
+def test_retaken_page_out_of_order_is_no_misread():
+    # später neu fotografierte Seite: Zahl passt nicht in die Folge, ist aber richtig
+    raw = [
+        analysis("recipe", 10, ["Suppe"], ["Linsen"]),
+        analysis("recipe", 11, ["Salat"], ["Gurke"]),
+        analysis("recipe", 12, ["Kuchen"], ["Mehl"]),
+        analysis("recipe", 13, ["Brot"], ["Mehl"]),
+        analysis("recipe", 11, ["Salat"], ["Gurke"]),  # Neuaufnahme von S. 11
+    ]
+    _, _, result = build(raw)
+    assert result.number_fixes == {}
+    assert result.duplicates == {"P002": "P005"}
+
+
+def test_same_number_different_title_is_no_retake():
+    raw = [
+        analysis("recipe", 40, ["Suppe"], ["Linsen"]),
+        analysis("recipe", 41, ["Salat"], ["Gurke"]),
+        analysis("recipe", 90, ["Kuchen"], ["Mehl"]),
+        analysis("recipe", 91, ["Brot"], ["Mehl"]),
+        analysis("recipe", 41, ["Pasta"], ["Nudeln"]),  # verlesen, Nachbarn ohne Zahl
+    ]
+    _, _, result = build(raw)
+    assert {r.title for r in result.recipes} == {"Suppe", "Salat", "Kuchen", "Brot", "Pasta"}

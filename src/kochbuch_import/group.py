@@ -41,9 +41,12 @@ class Page:
     preview: str
     analysis: dict
     slot: int | None = None  # Platz in der Aufnahmereihenfolge, falls abweichend (neu fotografiert)
+    number_fix: int | None = None  # aus den Nachbaraufnahmen erschlossen, Modell hat sich verlesen
 
     @property
     def number(self) -> int | None:
+        if self.number_fix is not None:
+            return self.number_fix
         return self.analysis["printed_page_number"]
 
     @property
@@ -92,6 +95,7 @@ class Result:
     missing_page_numbers: list[int]  # nur echte Lücken - erschlossene Bildseiten zählen als vorhanden
     photo_page_count: int
     match_usage: dict
+    number_fixes: dict[str, list[int]] = field(default_factory=dict)  # Label -> [gelesen, erschlossen]
 
     def to_json(self) -> dict:
         data = asdict(self)
@@ -126,6 +130,64 @@ def _drop_bursts(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
     return [p for p in pages if p.label not in duplicates], duplicates
 
 
+NUMBER_WINDOW = 3  # Seitenzahlen je Seite, gegen die eine gelesene Zahl geprüft wird
+NUMBER_MIN_CONFLICTS = 2  # so viele Nachbarn widersprechen: verlesen
+
+
+def _same_titles(a: Page, b: Page) -> bool:
+    """Ohne Titel auf einer Seite (Fortsetzung, Bildseite) nicht entscheidbar: gilt als gleich."""
+    ta, tb = a.analysis.get("recipe_titles") or [], b.analysis.get("recipe_titles") or []
+    return not ta or not tb or any(_title_ratio(x, y) >= TITLE_MATCH_RATIO for x in ta for y in tb)
+
+
+def _number_conflicts(numbered: list[Page], i: int) -> int:
+    """Wie viele der nächsten Nachbarn mit Seitenzahl stehen zur Zahl von numbered[i] in falscher
+    Reihenfolge (davor eine größere oder gleiche, danach eine kleinere oder gleiche)?"""
+    n = numbered[i].number
+    before = numbered[max(0, i - NUMBER_WINDOW) : i]
+    after = numbered[i + 1 : i + 1 + NUMBER_WINDOW]
+    return sum(p.number >= n for p in before) + sum(p.number <= n for p in after)
+
+
+def _is_retake(page: Page, pages: list[Page]) -> bool:
+    """Neu fotografierte Seite: gleicher Typ und gleicher Titel (Zahl der ersten Aufnahme kann
+    fehlen), ohne Titel gleiche Zahl."""
+    titled = bool(page.analysis.get("recipe_titles"))
+    return any(
+        other is not page
+        and other.type == page.type
+        and _same_titles(page, other)
+        and (other.number == page.number or (titled and other.analysis.get("recipe_titles")))
+        for other in pages
+    )
+
+
+def _fix_misread_numbers(pages: list[Page]) -> dict[str, list[int]]:
+    """Seitenzahlen, die nicht in die Folge der Nachbaraufnahmen passen, hat das Modell verlesen
+    (blass gedruckt, schräg fotografiert: „29“ statt „22“). Die schlimmste zuerst ersetzen, bis
+    keine mehr heraussticht; neu fotografierte Seiten (gleiche Zahl, gleicher Titel) bleiben."""
+    fixes = {}
+    while True:
+        numbered = sorted((p for p in pages if p.number is not None), key=lambda p: p.index)
+        candidates = [(_number_conflicts(numbered, i), i) for i, p in enumerate(numbered) if not _is_retake(p, pages)]
+        conflicts, worst = max(candidates, default=(0, -1))
+        if conflicts < NUMBER_MIN_CONFLICTS:
+            return fixes
+        page = numbered[worst]
+        read = page.number
+        prev = numbered[worst - 1] if worst > 0 else None
+        nxt = numbered[worst + 1] if worst + 1 < len(numbered) else None
+        if prev is not None:
+            guess = prev.number + (page.index - prev.index)
+            if nxt is not None and guess >= nxt.number:
+                guess = prev.number + 1 if prev.number + 1 < nxt.number else None
+        else:
+            guess = nxt.number - (nxt.index - page.index)
+        page.analysis = {**page.analysis, "printed_page_number": None}  # verlesene Zahl gilt nicht mehr
+        page.number_fix = guess
+        fixes[page.label] = [read, guess]
+
+
 def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
     """Gleiche Seitenzahl (unlesbar: gleicher Titel) und gleicher Typ zweimal = Seite neu
     fotografiert; die letzte Aufnahme bleibt.
@@ -140,7 +202,9 @@ def _drop_duplicates(pages: list[Page]) -> tuple[list[Page], dict[str, str]]:
 
     def keeper_of(page: Page) -> Page | None:
         if page.number is not None:
-            return last_shot.get((page.number, page.type))
+            keeper = last_shot.get((page.number, page.type))
+            # gleiche Zahl, anderer Titel: eine der beiden Zahlen ist verlesen, keine Neuaufnahme
+            return keeper if keeper is not None and _same_titles(page, keeper) else None
         # Seitenzahl auf der (unscharfen) alten Aufnahme unlesbar: gleicher Titel auf einer späteren
         titles = page.analysis.get("recipe_titles") or []
         if page.type == "dish_photo" or not titles:
@@ -266,23 +330,26 @@ def _attach_continuations(pages: list[Page], recipes: list[Recipe]) -> list[Page
     return orphans
 
 
+TEXT_PAGE_TYPES = ("recipe", "recipe_with_photo", "continuation")
+
+
 def _expects_photo(recipe: Recipe, seen_numbers: set[int]) -> bool:
     n = recipe.page_number
     return n is not None and (n - 1 not in seen_numbers or n + 1 not in seen_numbers)
 
 
-def _check_distance(recipe: Recipe, page: Page, answer: dict, seen_numbers: set[int]) -> None:
+def _check_distance(recipe: Recipe, page: Page, answer: dict, text_numbers: set[int]) -> None:
     distance = abs(recipe.time_index - page.index)
     if answer["confidence"] != "high":
         recipe.flag(f"Foto {page.label}: Modell nur '{answer['confidence']}' sicher ({answer['reason']})")
     elif distance > AUTO_MAX_DISTANCE:
         recipe.flag(f"Foto {page.label}: {distance} Aufnahmen vom Rezept entfernt")
-    elif recipe.page_number is not None and not _expects_photo(recipe, seen_numbers):
+    elif recipe.page_number is not None and not _expects_photo(recipe, text_numbers):
         recipe.flag(f"Foto {page.label}: beide Nachbarseiten von S. {recipe.page_number} sind Textseiten")
 
 
 def _match_numbered_photo(
-    page: Page, recipes: list[Recipe], seen_numbers: set[int], vision: Vision, images: dict, usage: Counter
+    page: Page, recipes: list[Recipe], text_numbers: set[int], vision: Vision, images: dict, usage: Counter
 ) -> dict | None:
     """Bildseite mit nummerierten Tellern: gehört einer ganzen Sammelseite. Gibt bei Misserfolg
     den Eintrag für unassigned zurück."""
@@ -318,7 +385,7 @@ def _match_numbered_photo(
     for recipe in candidates[choice]:
         recipe.photo_page, recipe.photo_method = page.label, "model"
         _pick_dish(recipe, page)
-        _check_distance(recipe, page, answer, seen_numbers)
+        _check_distance(recipe, page, answer, text_numbers)
     return None
 
 
@@ -407,7 +474,7 @@ def _match_references(pages: list[Page], recipes: list[Recipe]) -> tuple[set[str
 def _match_photos(
     pages: list[Page],
     recipes: list[Recipe],
-    seen_numbers: set[int],
+    text_numbers: set[int],
     vision: Vision,
     images: dict,
     claimed: frozenset[str] = frozenset(),
@@ -418,7 +485,7 @@ def _match_photos(
         if page.type != "dish_photo" or page.label in claimed:
             continue
         if _numbered_dishes(page):
-            miss = _match_numbered_photo(page, recipes, seen_numbers, vision, images, usage)
+            miss = _match_numbered_photo(page, recipes, text_numbers, vision, images, usage)
             if miss:
                 unassigned.append(miss)
             continue
@@ -453,7 +520,7 @@ def _match_photos(
 
         recipe = candidates[choice]
         recipe.photo_page, recipe.photo_method = page.label, "model"
-        _check_distance(recipe, page, answer, seen_numbers)
+        _check_distance(recipe, page, answer, text_numbers)
     return unassigned, dict(usage)
 
 
@@ -499,13 +566,16 @@ def _flag_illegible(recipes: list[Recipe], by_label: dict[str, Page]) -> None:
 
 def build(pages: list[Page], vision: Vision, images: dict) -> Result:
     pages, bursts = _drop_bursts(pages)
+    number_fixes = _fix_misread_numbers(pages)
     pages, duplicates = _drop_duplicates(pages)
     duplicates = {**bursts, **duplicates}
     seen_numbers = {p.number for p in pages if p.number is not None}
+    # Nur Textseiten: eine fotografierte Bildseite daneben spricht für, nicht gegen ein Foto.
+    text_numbers = {p.number for p in pages if p.number is not None and p.type in TEXT_PAGE_TYPES}
     recipes = _build_recipes(pages)
     orphans = _attach_continuations(pages, recipes)
     claimed, open_hints = _match_references(pages, recipes)
-    unassigned, usage = _match_photos(pages, recipes, seen_numbers, vision, images, frozenset(claimed))
+    unassigned, usage = _match_photos(pages, recipes, text_numbers, vision, images, frozenset(claimed))
     for recipe in recipes:
         if recipe.id not in open_hints:
             continue
@@ -520,6 +590,12 @@ def build(pages: list[Page], vision: Vision, images: dict) -> Result:
     for recipe in recipes:
         if recipe.photo_page is None and _expects_photo(recipe, seen_numbers):
             recipe.reasons.append("kein Foto, Nachbarseite fehlt (Bildseite nicht fotografiert?)")
+
+    for recipe in recipes:
+        for label in recipe.text_pages:
+            if label in number_fixes:
+                read, guess = number_fixes[label]
+                recipe.flag(f"Seite {label}: S. {read} gelesen, aus den Nachbarseiten S. {guess or '?'} erschlossen")
 
     by_label = {p.label: p for p in pages}
     _infer_photo_numbers(recipes, by_label, seen_numbers)
@@ -539,4 +615,5 @@ def build(pages: list[Page], vision: Vision, images: dict) -> Result:
         missing_page_numbers=missing,
         photo_page_count=sum(p.type == "dish_photo" for p in pages),
         match_usage=usage,
+        number_fixes=number_fixes,
     )
