@@ -217,3 +217,15 @@ def test_review_page_asks_only_unsettled(tmp_path):
     assert newfoods.recommended_rows(items, proposals, findings[:1], hints) == [
         {"decision": "map", "name": "Tahin", "target": "Tahini", "note": ""}
     ]  # R001 ok: keine Zeile; Tahin zugeordnet
+
+
+def test_apply_maps_plural_too(tmp_path):
+    # Buch 6: „Limettenblätter“ wird erst nach der Alias-Suche zu „Limettenblatt“
+    approved, aliases = tmp_path / "approved.csv", tmp_path / "aliases.csv"
+    approved.write_text("name\n")
+    aliases.write_text("name,food,note\n")
+    rows = [{"decision": "map", "name": "Limettenblatt", "target": "Kaffir-Limettenblatt", "note": ""}]
+    plurals = {"limettenblatt": "Limettenblätter"}
+    newfoods.apply(rows, {"kaffir-limettenblatt"}, approved, aliases, plurals)
+    with aliases.open() as f:
+        assert [r["name"] for r in csv.DictReader(f)] == ["Limettenblatt", "Limettenblätter"]

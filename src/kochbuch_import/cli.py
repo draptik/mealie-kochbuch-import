@@ -808,7 +808,13 @@ def cmd_review_foods(settings: Settings, args) -> None:
 
 def _apply_food_decisions(settings: Settings, folder: Path, mealie: Mealie, rows: list[dict]) -> None:
     names = {name_key(f["name"]) for f in mealie.organizers("foods")}
-    kept, mapped, renamed = newfoods.apply(rows, names)
+    new_foods = folder / "new-foods.json"
+    plurals = (
+        {name_key(f["name"]): f.get("plural") or "" for f in json.loads(new_foods.read_text())}
+        if new_foods.exists()
+        else {}
+    )
+    kept, mapped, renamed = newfoods.apply(rows, names, plurals=plurals)
     fixed = newfoods.apply_line_fixes(rows, folder / importer.LINE_FIXES_FILE)
     print(f"Behalten ({len(kept)}): {', '.join(kept) or '-'}")
     print(f"Zugeordnet ({len(mapped)}, food_aliases.csv): {', '.join(mapped) or '-'}")

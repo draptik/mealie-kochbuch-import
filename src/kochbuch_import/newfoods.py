@@ -583,10 +583,13 @@ def apply(
     food_names: set[str],
     approved_file: Path = APPROVED_FILE,
     aliases_file: Path = FOOD_ALIASES_FILE,
+    plurals: dict[str, str] | None = None,
 ) -> tuple[list[str], list[str], list[str]]:
     """Freigabe übernehmen; gibt (behalten, zugeordnet, umbenannt) zurück. Ziel einer Zuordnung muss
     es in Mealie geben; ein neuer Name (rename) wird als Zuordnung eingetragen und gleich freigegeben,
-    das Lebensmittel entsteht beim Neuzerlegen."""
+    das Lebensmittel entsteht beim Neuzerlegen. plurals (name_key -> Mehrzahl, aus new-foods.json):
+    die Zuordnung gilt auch für die Mehrzahl - die Alias-Suche sieht den Namen vor der Einzahl-Form
+    („Limettenblätter“, Buch 6)."""
     approved, aliases = load_approved(approved_file), load_food_aliases(aliases_file)
     bad = [r["name"] for r in rows if r["decision"] == "map" and name_key(r["target"]) not in food_names]
     if bad:
@@ -609,6 +612,11 @@ def apply(
                 kept.append(name)
             elif row["decision"] == "map" and name_key(name) not in aliases:
                 alias_w.writerow([name, target, row["note"].strip()])
+                aliases[name_key(name)] = (target, row["note"].strip())
+                plural = (plurals or {}).get(name_key(name), "").strip()
+                if plural and name_key(plural) not in aliases:
+                    alias_w.writerow([plural, target, row["note"].strip()])
+                    aliases[name_key(plural)] = (target, row["note"].strip())
                 mapped.append(name)
             elif row["decision"] == "rename" and name_key(name) not in aliases:
                 alias_w.writerow([name, target, ""])
