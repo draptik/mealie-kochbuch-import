@@ -14,6 +14,7 @@ Checkliste; Details in den Abschnitten unten. `<album>` = Albumname in Immich, z
 | 1 | Claude | Fotos laden, Seiten einordnen 🌐, Rezepte bilden 🌐 (Endzeit nennen) | `mise run kochbuch -- run "<album>"` |
 | 1b | Claude | `data/<album>/chapters.csv` aus den Kapitel-Kopfzeilen anlegen (Vorschaubilder ansehen, kostenlos), `authors.txt` mit dem Autor | – |
 | 1c | Claude | Einleitungstexte lesen 🌐 (ca. 0,05 $ pro 100 Rezepte), Funde auf `beschreibungen.html` gegen die Seiten prüfen, Lesefehler in `descriptions.csv` korrigieren | `mise run kochbuch -- descriptions "<album>"` |
+| 1d | Claude | Rezepte ohne Personenzahl: Ergibt-Zeile („Ergibt 15 Cookies“) und Personen-Spannen („Für 6–8 Personen“) lesen 🌐 (unter 1 Cent); schreibt `yields.csv`, Spannen als kleinere Zahl von Hand in `recipes.csv` (Spalte `servings`) | `mise run kochbuch -- ergibt "<album>"` |
 | 2 | Nutzer | `data/<album>/review.html` prüfen, Fehler in `recipes.csv` melden (Lücken, unscharfe Seiten, falsche Fotos); `notizen.html`: Notizen am Foto gegenlesen, Portionen aus Notizen | – |
 | 3 | Claude | Einheiten prüfen; fehlende dem Nutzer vorlegen, erst nach Freigabe `--apply` | `mise run kochbuch -- check-units` |
 | 4 | Claude | Probelauf: mögliche Dubletten (Titel), Portionen. Nach jedem Import meldet die Dubletten-Prüfung Rezepte, die es schon gibt: dem Nutzer vorlegen, mit `dublette` auf die Buchfassung umstellen (Abschnitt 3) | `mise run kochbuch -- import "<album>" --portionen N --dry-run` |
@@ -296,6 +297,20 @@ Die Beschreibung in Mealie ist der gedruckte Einleitungstext, wörtlich:
 - Beim Import wird die Beschreibung aus `descriptions.csv` gesetzt; fehlt sie, soll Mealies KI
   nur den gedruckten Text übernehmen (Hinweis im Prompt).
 
+## Ergibt und Personen-Spannen (`yields.csv`)
+
+Das Bildmodell liest bei `analyze` nur feste Personenzahlen („Für 4 Personen“). Ohne Zahl gälte
+der Buch-Standard - bei Gebäck („Ergibt 15 Brownie-Cookies“) und Spannen („Für 6–8 Personen“)
+falsch. `ergibt` liest für alle Rezepte ohne Personenzahl die Zeile nach (Zwischenspeicher
+`yields/`, `--neu-lesen` fragt neu):
+
+- Ergibt-Angaben kommen nach `data/<album>/yields.csv` (`recipe_id,quantity,text`; ist die Datei
+  schon da, nach `yields.suggested.csv`). Import und `sync` setzen in Mealie „Ergibt“
+  (`recipeYieldQuantity`, `recipeYield`) und keine Portionen; der Buch-Standard gilt für diese
+  Rezepte nicht.
+- Personen-Spannen nennt der Befehl nur: die kleinere Zahl von Hand in `recipes.csv`, Spalte
+  `servings` (wie bei Zutaten-Spannen: Menge ist die kleinere Zahl).
+
 ## 6. Notizen, Portionen, Buchdaten, Foto nachtragen (`sync`)
 
 Für Korrekturen nach dem Import (falsch gelesene Notiz, Portionen aus einer Notiz, vertauschtes
@@ -314,6 +329,8 @@ mise run kochbuch -- sync "Kochbuch: Pilot" --portionen 2 --only R036,R037 --fot
 - Portionen wie beim Import (`servings` vor Seite vor `--portionen`). Bild nur mit `--foto` und
   `--only`. Bei geändertem Foto wird die Fotoseitenzahl der Quelle aus den Nachbarseiten
   erschlossen.
+- Bewertungs-Tag (`verdict`: lecker, nicht unser Geschmack, umstritten) wie in `recipes.csv`,
+  z. B. wenn ein Post-it mit dem Foto einem anderen Rezept gehört; nicht mit `--nur-buchdaten`.
 - Buchdaten: Kapitel-Tag (fehlender kommt dazu; jedes andere Kapitel geht - auch eins, das
   Mealies KI beim Import aus den vorhandenen Tags gewählt hat -, außer Kapiteln von Büchern, die
   das Rezept als Dublette ergänzt haben; bei einer ergänzten Dublette gehen nur andere Kapitel

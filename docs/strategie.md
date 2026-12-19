@@ -254,6 +254,8 @@ Verlauf der Bücher (Details je Buch: `CLAUDE.md`, Abschnitt Stand):
 - **Buch 4, Simple & Clever Cooking** (03.12.2026): 116 Rezepte an einem Abend, neues Layout.
 - **Buch 5, Simple Ottolenghi** (13.12.2026): 135 Rezepte an einem Tag; Fotos teils auf dem
   Kopf, Rezepte über mehrere Seiten, Fotos auf Vor-/Folgeseiten.
+- **Buch 6, Ottolenghi Comfort** (18./19.12.2026): 116 Rezepte; Einzelseiten mit Seitenzahl,
+  Bildverweise im Einleitungstext, Post-its, Gebäck mit „Ergibt …“.
 
 Lehren aus Buch 2 und 3 und den Dubletten (Regeln stehen in `docs/ablauf.md` und
 `docs/zutaten-regeln.md`):
@@ -303,6 +305,26 @@ siehe …“, ein Teil der Aufnahmen auf dem Kopf:
   dass die Prüfung es meldete; Mealie legte „Knoblauchzehen“ als Einheit an - beides im Code.
 - **`review.html` zeigt `recipes.csv`**, nicht den neuen Vorschlag: nach Änderungen an `group`
   `recipes.csv` vor der Prüfung neu erzeugen.
+
+Lehren aus Buch 6 (Ottolenghi Comfort) - Einzelseiten, Bildseiten mit eigener Seitenzahl,
+Bildverweis im Einleitungstext:
+
+- **Verlesene Seitenzahlen verschluckten Rezepte:** Blasse Eckzahlen („29“ statt „22“) machten
+  aus einer Rezeptseite scheinbar eine Neuaufnahme einer anderen; 3 Rezepte fehlten. Jetzt prüft
+  `group` jede Zahl gegen die Nachbaraufnahmen, und eine Neuaufnahme braucht denselben Titel.
+- **„Beide Nachbarseiten sind Textseiten“** zählte fotografierte Bildseiten mit Seitenzahl als
+  Textseiten: 49 Fehlalarme. Jetzt zählen nur echte Textseiten.
+- **Bildverweise stehen im Einleitungstext** („siehe S. 95“); `analyze` übersah sie oft,
+  `descriptions` liest sie mit und entfernt sie aus der Beschreibung. Abgleich mit der
+  Zuordnung fand zwei vertauschte Paare.
+- **Gebäck und Spannen** bekamen den Buch-Standard (23 von 116): neuer Befehl `ergibt`.
+- **Fotozuordnung war die größte Fehlerquelle** (21 Rezepte von Hand): zwei Rezeptseiten gefolgt
+  von zwei Fotoseiten, kleine Schrittfotos statt ganzseitiger, Fotos auf Fortsetzungsseiten.
+  Post-its auf dem Foto wanderten mit; `sync` gleicht jetzt auch den Bewertungs-Tag ab. Vor der
+  Stichprobe unbenutzte Fotoseiten und doppelt vergebene Fotos prüfen.
+- **Parser legt Einheiten aus „Samen aus 8 Kardamomkapseln“, „Mark von 1 Vanilleschote“,
+  „Nester“, „Rezeptmengen“ an**: Zeilenkorrektur, das Wort im Hinweis kann erneut als Einheit
+  gelesen werden - Probelauf zeigt es.
 
 ## Offene Punkte
 

@@ -22,6 +22,10 @@ Im echten Betrieb (Homelab) geprüft; bei neuen Versionen nachprüfen.
 - Den Bildzuschnitt gibt es nur im KI-Import-Dialog (erstes Bild = Titelbild); das Bild eines
   bestehenden Rezepts lässt sich nur per Upload/URL ersetzen: `PUT /api/recipes/{slug}/image`
   (multipart `image` + `extension`).
+- Portionen und Ergibt sind getrennte Felder: `recipeServings` (Zahl, 0 = leer) und
+  `recipeYieldQuantity` (Zahl) + `recipeYield` (Text, z. B. „Brownie-Cookies“), beide per
+  `PATCH /api/recipes/{slug}` setzbar (Buch 6). Die KI setzte bei Gebäck mit „Ergibt …“ keine
+  Portionen.
 - Jeder PATCH vergibt neue Schritt-IDs und `dateUpdated` (deshalb vom Rollback-Vergleich
   ausgenommen).
 - Lebensmittel/Einheiten haben `name`, `pluralName`, `abbreviation`, `useAbbreviation`,

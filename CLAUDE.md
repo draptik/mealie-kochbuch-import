@@ -64,11 +64,11 @@ Betreff höchstens 72 Zeichen, ohne Punkt am Ende. Der `commit-msg`-Hook
 (`scripts/check-commit-msg.py`, über pre-commit) prüft das Format und lehnt KI-Attribution ab.
 Wenn nichts passt: fragen statt raten.
 
-## Stand (13.12.2026) - hier weitermachen
+## Stand (19.12.2026) - hier weitermachen
 
 Phasen 1-3 erledigt, **Phase 4 (weitere Bücher)** läuft; Verlauf und Lehren: `docs/strategie.md`,
-Phase 4. Alle fünf Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
-Kapitel-Tags, `Autor: …` (Buch 1-4 Stevan Paul, Buch 5 Yotam Ottolenghi) und gedrucktem
+Phase 4. Alle sechs Bücher sind fertig und freigegeben (ohne `ungeprüft`, ohne `Batch N`), mit
+Kapitel-Tags, `Autor: …` (Buch 1-4 Stevan Paul, Buch 5/6 Yotam Ottolenghi) und gedrucktem
 Einleitungstext als Beschreibung.
 
 | Buch (Album) | Ordner `data/…` | Portionen | Rezepte, `skip` | bewusst gelassen |
@@ -78,6 +78,7 @@ Einleitungstext als Beschreibung.
 | Kochbuch Meine Grüne Japanische Küche | `kochbuch-meine-gruene-japanische-kueche` | 2 (gedruckte Angabe hat Vorrang) | 80 + Shabu Shabu/Sukiyaki an Buch 2 ergänzt, R005 R022 R042 | R020 „1 Teelöffelspitze“, R056 Druckfehler „Shitake“ |
 | Kochbuch Simple & Clever Cooking | `kochbuch-simple-clever-cooking` | 2 (gedruckt 4/6 hat Vorrang; R094/R098: 2, R100 Pizza: 4) | 116, R099 (Pizza als ein Rezept R100) | „Text verloren“ R089/R111/R117, Fehlalarm „Plural zweifelhaft“ R013/R014 |
 | Kochbuch Simple Ottolenghi | `kochbuch-simple-ottolenghi` | 4 (gedruckt bei jedem Rezept, hat Vorrang) | 138, R004 R099 R102 | Fehlalarm „Spanne fehlt“ R058/R110, R121 „geräuchert“ als Hinweis |
+| Ottolenghi Comfort | `ottolenghi-comfort` | 4 (gedruckt hat Vorrang; Spannen: kleinere Zahl; 10× „Ergibt …“ statt Portionen) | 116, kein `skip` | Fehlalarm „Plural zweifelhaft“ Senfsamen, R079 Rinderhack, R095 Menge im Hinweis |
 
 Korrekturen stecken in `data/<buch>/line_fixes.csv`, `recipes.csv`, `descriptions.csv`; Sicherungen
 (`*-backup.json`) liegen im jeweiligen Ordner.
@@ -98,6 +99,13 @@ Doppelseiten-Fotos R047-R063, Randspalte R005-R008. Bewusst nicht fotografiert: 
 angelegt) nach Neuzerlegen von 12 Rezepten entfernt.
 Fotos in Immich bleiben bis auf Wunsch.
 
+**Handarbeit in Buch 6:** in `recipes.csv` Fotos R005 R006 R007 R010 R018 R019 R021 R026 R030/R031
+(P062 Teller 1/2) R058 R074 R079 R086 R087 R089 R093 R096 R097 R099 R108 R112, Notizen/Bewertung
+R025 R026 R058 R086 R087 (Post-its wanderten mit falschen Fotos); `yields.csv`, 13 Personen-Spannen.
+Zeilen in `line_fixes.csv` (u. a. Kardamom-/Vanillemark, Zesten, Nester); R093 per `zutaten-lesen`.
+Sicherung vor der Seitenzahl-Korrektur: `vor-seitenzahl-fix/`. Fotos in Immich bleiben bis auf
+Wunsch.
+
 **Weiter mit:** nächstes Buch - Skill `neues-buch` (`.claude/skills/`; Ablauf, Haltepunkte),
 Prüfseite mit Skill `pruefseite`. Vorher vom Nutzer: Albumname, Portionen, OK fürs
 OpenAI-Guthaben, Besonderheiten des Layouts.
@@ -106,6 +114,10 @@ OpenAI-Guthaben, Besonderheiten des Layouts.
 
 - Fotohinweis (`photo_reference`) findet nur Bildseiten vom Typ `dish_photo`; Fotos auf Folgeseiten
   (Buch 5: P067, P093) und deren Teller fehlen dann (`dishes` leer) - von Hand nachgetragen.
+- Fotos auf der Fortsetzungsseite eines Rezepts (Seitentyp `continuation`, Buch 6: P011, P166, P196, P202)
+  bleiben unbeachtet - von Hand in `recipes.csv` gesetzt.
+- Bildverweise im Einleitungstext („siehe S. 95“) übersieht `analyze` oft; `descriptions` liest
+  sie mit, `group` nutzt sie noch nicht (Buch 6: zwei vertauschte Paare).
 - Runde Symbole unter dem Titel (Buch 5: „10“) liest das Bildmodell als Rezeptnummer.
 
 - **WICHTIG - Konzept der Prüf-/Review-Seiten überarbeiten** (Nutzerwunsch 03.12.2026, eigene
@@ -118,7 +130,12 @@ OpenAI-Guthaben, Besonderheiten des Layouts.
   Nutzer Zielbild und Varianten abstimmen.
 - Ein `refresh` über Buch 1 hätte ~68 Rezepte geändert, teils schlechter („½ Pckg.
   Vanillezucker“ -> Lebensmittel „Pckg“) - Zerlegung bei neuen Büchern im Blick behalten.
-- Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu.
+- Zwei Fotoseiten hintereinander (Buch 2, R036/R037) ordnet `group.py` falsch zu. Buch 6: Muster
+  „zwei Rezeptseiten, dann zwei Fotoseiten“ - ein Foto bleibt liegen, eins wird doppelt oder
+  dem Nachbarn vergeben (R021, R026, R058, R086/R087, R099, R112, R006/R007, R097); Post-its auf
+  dem Foto wandern mit. Nach `group` unbenutzte Fotoseiten und doppelte Fotos prüfen.
+- Rezeptseite mit kleinem Schrittfoto (`recipe_with_photo`) bekommt dieses statt des
+  ganzseitigen Fotos auf der Nachbarseite (Buch 6: R074, R089, R097) - Nutzer will das große.
 - `notizen.html` kennt den Buch-Standard nicht (Fehlalarm bei „2 Personen“).
 - Neu aufgenommene Seiten mittendrin verschieben die Rezept-IDs; dann gleicht `group` den
   Vorschlag nicht ab (`--vorschlag-uebernehmen` nur ohne Verschiebung) - von Hand abgleichen.
