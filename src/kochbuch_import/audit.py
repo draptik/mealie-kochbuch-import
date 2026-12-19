@@ -1,7 +1,7 @@
 """Zutaten-Prüfung importierter Rezepte: findet Zeilen, die der Parser oder die Reparaturen
-vermutlich falsch zerlegt haben, und schreibt eine filterbare Prüfseite (zutaten.html)."""
+vermutlich falsch zerlegt haben. Ergebnis in audit.json und als Liste in der Konsole; was der
+Nutzer entscheiden soll, kommt auf pruefung.html (review-foods)."""
 
-import html
 import json
 import re
 from pathlib import Path
@@ -173,9 +173,9 @@ def recipe_findings(recipe: dict, alias_names: dict[str, list[str]] | None = Non
     return findings
 
 
-def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: set[str] | None = None) -> dict:
+def run(mealie: Mealie, state_file: Path, out_dir: Path, only: set[str] | None = None) -> dict:
     """Prüft alle neu angelegten Rezepte des Albums (Dubletten nicht: deren Zutaten sind
-    unverändert), schreibt audit.json + zutaten.html und gibt die Funde zurück."""
+    unverändert), schreibt audit.json und gibt die Funde zurück."""
     state = read_json(state_file, {})
     result = {"recipes": [], "new_foods": [f["name"] for f in state.get("created_foods", [])]}
     alias_names = _alias_names(load_food_aliases())
@@ -199,7 +199,6 @@ def run(mealie: Mealie, base_url: str, state_file: Path, out_dir: Path, only: se
             }
         )
     (out_dir / "audit.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
-    write_page(result, base_url, out_dir / "zutaten.html")
     return result
 
 
@@ -215,75 +214,11 @@ def summary(result: dict) -> list[str]:
     return out
 
 
-STYLE = """
-:root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --warn:#b25000; --line:#d2d2d7; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#161617; --fg:#f5f5f7; --muted:#a1a1a6; --card:#232325; --warn:#ff9f0a; --line:#3a3a3c; }
-}
-[hidden] { display:none !important; }
-body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; margin:0 auto;
-       padding:16px; max-width:1100px; }
-h1 { font-size:1.5rem; } .muted { color:var(--muted); }
-.filters { position:sticky; top:0; background:var(--bg); padding:8px 0; display:flex; gap:6px;
-           flex-wrap:wrap; border-bottom:1px solid var(--line); }
-.filters label { background:var(--card); border-radius:14px; padding:3px 10px; cursor:pointer; }
-.card { background:var(--card); border-radius:10px; padding:10px 12px; margin:10px 0; }
-.card h2 { font-size:1.05rem; margin:0 0 6px; } .card h2 a { color:inherit; }
-table { border-collapse:collapse; width:100%; }
-td { border-top:1px solid var(--line); padding:4px 6px; vertical-align:top; }
-td.p { color:var(--warn); white-space:nowrap; }
-@media (max-width:640px) { td.p { white-space:normal; } }
-"""
-
-SCRIPT = """
-function update() {
-  const on = new Set([...document.querySelectorAll('.filters input:checked')].map(i => i.value));
-  document.querySelectorAll('tr[data-p]').forEach(tr => {
-    tr.hidden = !tr.dataset.p.split('|').some(p => on.has(p));
-  });
-  document.querySelectorAll('.card').forEach(c => {
-    c.hidden = !c.querySelector('tr[data-p]:not([hidden])');
-  });
-}
-document.querySelectorAll('.filters input').forEach(i => i.addEventListener('change', update));
-"""
-
-
-def write_page(result: dict, base_url: str, target: Path) -> None:
-    esc = html.escape
-    counts: dict[str, int] = {}
-    cards = []
-    for recipe in result["recipes"]:
-        if not recipe["findings"]:
-            continue
-        rows = []
-        for finding in recipe["findings"]:
-            for problem in finding["problems"]:
-                counts[problem] = counts.get(problem, 0) + 1
-            rows.append(
-                f'<tr data-p="{esc("|".join(finding["problems"]))}"><td>{esc(finding["line"])}</td>'
-                f"<td>{'<br>'.join(esc(r) for r in finding['rows'])}</td>"
-                f'<td class="p">{"<br>".join(esc(p) for p in finding["problems"])}</td></tr>'
-            )
-        url = f"{base_url}/g/home/r/{recipe['slug']}"
-        cards.append(
-            f'<div class="card"><h2><span class="muted">{esc(recipe["id"])}</span> '
-            f'<a href="{esc(url)}" target="_blank">{esc(recipe["name"])}</a></h2>'
-            f"<table>{''.join(rows)}</table></div>"
-        )
-    filters = "".join(
-        f'<label title="{esc(PROBLEMS.get(p, ""))}"><input type="checkbox" value="{esc(p)}" checked> '
-        f"{esc(p)} ({n})</label>"
-        for p, n in sorted(counts.items(), key=lambda x: -x[1])
-    )
-    new_foods = ", ".join(esc(n) for n in result["new_foods"]) or "keine"
-    flagged = len(cards)
-    target.write_text(
-        f'<!doctype html><html lang="de"><head><meta charset="utf-8">'
-        f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Zutaten-Prüfung</title><style>{STYLE}</style></head><body>"
-        f"<h1>Zutaten-Prüfung</h1><p class=muted>{flagged} von {len(result['recipes'])} Rezepten mit "
-        f"Funden. Spalten: Originalzeile, Ergebnis in Mealie, Fund.</p>"
-        f"<p><b>Neu angelegte Lebensmittel:</b> {new_foods}</p>"
-        f'<div class="filters">{filters}</div>{"".join(cards)}<script>{SCRIPT}</script></body></html>'
-    )
+def details(result: dict, limit: int = 40) -> list[str]:
+    """Die Funde einzeln für die Konsole: Rezept, Problem, Buchzeile; bei sehr vielen gekürzt."""
+    out = [
+        f"  {r['id']} {r['name']}: {', '.join(f['problems'])} – {f['line']}"
+        for r in result["recipes"]
+        for f in r["findings"]
+    ]
+    return out if len(out) <= limit else out[:limit] + [f"  … und {len(out) - limit} weitere (audit.json)"]

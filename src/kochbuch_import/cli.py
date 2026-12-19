@@ -505,13 +505,13 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
         units_before = len(mealie.created_units)
         created += importer.run(mealie, chunk, state_file, line_fixes)
         new_units = [u["name"] for u in mealie.created_units[units_before:]]
-        result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
+        result = audit.run(mealie, state_file, folder, {p.recipe_id for p in chunk})
         from_steps = [r["id"] for r in result["recipes"] if audit.has_list_from_steps(r["findings"])]
         if from_steps:  # gegenprüfen: gedruckte Liste selbst lesen; stimmt sie mit Mealies überein, Fehlalarm
             vision = Vision(settings.openai_model)
             for plan in (p for p in chunk if p.recipe_id in from_steps):
                 _read_book_list(folder, plan, vision)
-            result = audit.run(mealie, settings.mealie_url, state_file, folder, {p.recipe_id for p in chunk})
+            result = audit.run(mealie, state_file, folder, {p.recipe_id for p in chunk})
             confirmed = [r["id"] for r in result["recipes"] if audit.has_list_from_steps(r["findings"])]
             false_alarms = [rid for rid in from_steps if rid not in confirmed]
             if false_alarms:
@@ -528,15 +528,14 @@ def _import_batches(settings: Settings, mealie: Mealie, plans: list, folder: Pat
             print(f"Angehalten: neue Einheit(en) {', '.join(new_units)} - meist ein Parser-Fehler, erst prüfen")
             break
         if len(flagged) > limit and not last:
-            print(f"Angehalten: mehr als {limit} Rezepte mit Funden - erst prüfen (zutaten.html)")
+            print(f"Angehalten: mehr als {limit} Rezepte mit Funden - erst prüfen (audit.json, review-foods)")
             break
     return created
 
 
 def _audit(settings: Settings, mealie: Mealie, folder: Path, only: set[str] | None = None) -> None:
-    result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder, only)
-    print("\n".join(audit.summary(result)))
-    print(f"Prüfseite: {(folder / 'zutaten.html').resolve()}")
+    result = audit.run(mealie, folder / "imported.json", folder, only)
+    print("\n".join(audit.summary(result) + audit.details(result)))
 
 
 def cmd_audit(settings: Settings, args) -> None:
@@ -847,7 +846,7 @@ def _food_review_data(settings: Settings, folder: Path, mealie: Mealie) -> tuple
     write_json(folder / "new-foods.json", items)
     proposals = newfoods.propose(items, Vision(settings.openai_model).review_new_foods, folder / "answers")
     proposals = newfoods.with_food_hints(proposals, folder / newfoods.FOOD_HINTS_FILE)
-    result = audit.run(mealie, settings.mealie_url, folder / "imported.json", folder)
+    result = audit.run(mealie, folder / "imported.json", folder)
     findings = [
         {
             "recipe": r["id"],
@@ -1076,7 +1075,7 @@ def main() -> None:
         type=float,
         help="Standard des Buchs für Rezepte ohne eigene Angabe (Seite bzw. Spalte servings in recipes.csv)",
     )
-    p = sub.add_parser("audit", help="Zutaten importierter Rezepte prüfen, Prüfseite zutaten.html schreiben")
+    p = sub.add_parser("audit", help="Zutaten importierter Rezepte prüfen (audit.json, Funde in der Konsole)")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--only", help="nur diese Rezepte, z. B. R013,R002")
     p = sub.add_parser("rollback", help="importierte Rezepte dieses Albums wieder aus Mealie löschen")

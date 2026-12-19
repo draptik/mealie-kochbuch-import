@@ -67,13 +67,14 @@ def test_run_writes_page_and_skips_merged(tmp_path):
             "kuchen": {"name": "Kuchen", "recipeIngredient": [{"title": "Teig", "note": ""}]},
         }
     )
-    result = audit.run(mealie, "http://mealie", tmp_path / "imported.json", tmp_path)
+    result = audit.run(mealie, tmp_path / "imported.json", tmp_path)
     assert [r["id"] for r in result["recipes"]] == ["R001", "R002"]
     assert result["recipes"][0]["findings"][0]["problems"] == ["Spanne fehlt"]
     assert result["recipes"][1]["findings"] == []
     assert audit.summary(result)[0] == "Zutaten-Prüfung: 1 von 2 Rezepten mit Funden"
-    page = (tmp_path / "zutaten.html").read_text()
-    assert "http://mealie/g/home/r/suppe" in page and "Zunge" in page and "kuchen" not in page
+    assert audit.details(result) == ["  R001 Suppe: Spanne fehlt – 1–2 Zwiebeln"]
+    assert not (tmp_path / "zutaten.html").exists()  # keine eigene Seite mehr
+    assert audit.details(result, limit=0) == ["  … und 1 weitere (audit.json)"]
 
 
 def test_approved_alias_is_no_lost_text():
@@ -142,18 +143,18 @@ def test_list_without_amounts_is_fine_when_the_book_prints_it_so(tmp_path):
 
     state = tmp_path / "imported.json"
     state.write_text(json.dumps({"recipes": {"R011": "moehren"}}))
-    result = audit.run(FakeMealie(), "http://mealie", state, tmp_path)
+    result = audit.run(FakeMealie(), state, tmp_path)
     assert audit.has_list_from_steps(result["recipes"][0]["findings"])  # noch nicht gegengelesen
 
     (tmp_path / audit.BOOK_READS).mkdir()
     printed = {"sections": [{"title": None, "lines": lines}]}
     (tmp_path / audit.BOOK_READS / "R011.json").write_text(json.dumps(printed))
-    result = audit.run(FakeMealie(), "http://mealie", state, tmp_path)
+    result = audit.run(FakeMealie(), state, tmp_path)
     assert not audit.has_list_from_steps(result["recipes"][0]["findings"])  # Buch druckt es so
 
     printed = {"sections": []}  # Kurzrezept ohne gedruckte Liste
     (tmp_path / audit.BOOK_READS / "R011.json").write_text(json.dumps(printed))
-    result = audit.run(FakeMealie(), "http://mealie", state, tmp_path)
+    result = audit.run(FakeMealie(), state, tmp_path)
     assert not audit.has_list_from_steps(result["recipes"][0]["findings"])
 
 
