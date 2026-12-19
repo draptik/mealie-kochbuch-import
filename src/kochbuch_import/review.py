@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from . import pruefseite
 from .group import Page, Recipe, Result
 from .planning import SKIP_STATUS, parse_notes
 
@@ -92,23 +93,6 @@ document.addEventListener('keydown', e => {
 });
 """
 
-# Filter (zu prüfen, ohne Foto, mit Notizen, Titelsuche)
-SCRIPT = """
-const boxes = [...document.querySelectorAll('.filters input[type=checkbox]')];
-const search = document.querySelector('.filters input[type=search]');
-function update() {
-  const want = boxes.filter(b => b.checked).map(b => b.value);
-  const q = search.value.trim().toLowerCase();
-  let shown = 0;
-  document.querySelectorAll('.card').forEach(c => {
-    const ok = want.every(w => c.dataset[w] === '1') && (!q || c.textContent.toLowerCase().includes(q));
-    c.hidden = !ok; shown += ok;
-  });
-  document.getElementById('shown').textContent = shown;
-}
-boxes.concat(search).forEach(i => i.addEventListener('input', update));
-"""
-
 
 def _figure(page: Page, css_class: str = "") -> str:
     caption = page.label + (f" · S. {page.number}" if page.number is not None else "")
@@ -133,15 +117,6 @@ def _ranges(numbers: list[int]) -> str:
             parts.append(str(n) if n == start else f"{start}–{n}")
             start = None
     return ", ".join(parts)
-
-
-def _crop_figure(crop: str, page: Page) -> str:
-    caption = f"Zuschnitt aus {page.label}"
-    return (
-        f'<figure class="photo"><a href="{html.escape(crop)}" target="_blank">'
-        f'<img loading="lazy" src="{html.escape(crop)}" alt="{caption}"></a>'
-        f"<figcaption>{html.escape(caption)}</figcaption></figure>"
-    )
 
 
 NOTE_LABELS = {label: kind for kind, label in NOTE_KINDS.items()}
@@ -201,70 +176,21 @@ DECISIONS_FILE = "review-freigabe.csv"
 PHOTO_TYPES = ("dish_photo", "recipe_with_photo")
 NEARBY = 3  # Bildseiten so viele Aufnahmen vor/nach der Rezeptseite stehen zur Wahl
 
-DECIDE_STYLE = """
-.card > .decide { grid-column:1 / -1; margin-top:4px; padding-top:8px; border-top:1px solid var(--bg);
-  display:flex; flex-wrap:wrap; gap:6px 18px; align-items:flex-start; font-size:13px; }
-.decide .verdict button { font-size:15px; padding:6px 14px; }
-.decide button { font:inherit; border:1px solid var(--muted); background:var(--bg); color:var(--fg);
-  border-radius:6px; padding:3px 8px; margin:2px 4px 2px 0; cursor:pointer; vertical-align:top; }
-.decide button.on { border:2px solid var(--ok); background:color-mix(in srgb, var(--ok) 15%, var(--bg)); }
-.decide .verdict button.on[data-act=skip] { border-color:var(--warn); background:color-mix(in srgb, var(--warn) 15%, var(--bg)); }
-.decide .pick { display:flex; flex-wrap:wrap; align-items:flex-start; gap:2px; margin-top:4px; }
-.decide .pick img { display:block; height:84px; border-radius:4px; }
-.decide .dishview { display:block; width:96px; background-repeat:no-repeat; border-radius:4px; }
-.decide .label { color:var(--muted); margin-right:4px; align-self:center; }
-.card.changed { outline:3px solid var(--ok); }
-#progress { position:sticky; top:0; z-index:5; }
-#progress button { font:inherit; padding:4px 12px; margin-left:12px; cursor:pointer; }
+REVIEW_COLUMNS = ["recipe_id", "status", "photo_page", "dish"]
+
+REVIEW_STYLE = """
+.pick .dishview { display:block; width:96px; background-repeat:no-repeat; border-radius:4px; }
 """
 
-DECIDE_SCRIPT = """
-// Vorausgewählt ist die Empfehlung aus recipes.csv; gespeichert werden nur Abweichungen.
-// Ein gespeicherter Klick gilt nur, solange recipes.csv dieselbe Empfehlung hat (base).
-const KEY = 'review:' + document.title;
-const state = JSON.parse(localStorage.getItem(KEY) || '{}');
-const decks = [...document.querySelectorAll('.decide')];
-function base(d) { return [d.dataset.status, d.dataset.photo, d.dataset.dish].join('|'); }
-function cur(d) {
-  const saved = state[d.dataset.id];
-  if (saved && saved.base === base(d)) return saved;
-  return {status: d.dataset.status, photo: d.dataset.photo, dish: d.dataset.dish, base: base(d)};
-}
-function changed(d) { return [cur(d).status, cur(d).photo, cur(d).dish].join('|') !== base(d); }
-function render(d) {
-  const s = cur(d);
-  d.querySelectorAll('[data-act]').forEach(b => b.classList.toggle('on', b.dataset.act === s.status));
-  d.querySelectorAll('[data-photo]').forEach(b => b.classList.toggle('on', b.dataset.photo === s.photo));
-  d.querySelectorAll('.dishes').forEach(x => { x.hidden = x.dataset.for !== s.photo; });
-  d.querySelectorAll('[data-dish]').forEach(b => b.classList.toggle('on', b.dataset.dish === s.dish));
-  const card = d.closest('.card');
-  card.classList.toggle('changed', changed(d));
-  card.dataset.changed = changed(d) ? '1' : '0';
-}
-function progress() {
-  const own = decks.filter(changed).length;
-  document.getElementById('count').textContent =
-    own ? `${own} von dir geändert.` : '';
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('.decide button'); if (!b) return;
-  e.preventDefault();
-  const d = b.closest('.decide'); const s = {...cur(d)};
-  if (b.dataset.act) s.status = b.dataset.act;
-  if (b.dataset.photo !== undefined) { s.photo = b.dataset.photo; s.dish = ''; s.status = 'ok'; }
-  if (b.dataset.dish !== undefined) { s.dish = b.dataset.dish; s.status = 'ok'; }
-  state[d.dataset.id] = s;
-  localStorage.setItem(KEY, JSON.stringify(state)); render(d); progress();
-});
-document.getElementById('download').addEventListener('click', () => {
-  const rows = decks.filter(d => d.dataset.check === '1' || changed(d))
-    .map(d => { const s = cur(d); return [d.dataset.id, s.status, s.photo, s.dish].join(','); });
-  const csv = 'recipe_id,status,photo_page,dish\\n' + rows.join('\\n') + '\\n';
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
-  a.download = 'review-freigabe.csv'; a.click();
-});
-decks.forEach(render); progress();
+# Anderes Foto oder anderer Teller heißt: das Rezept wird übernommen
+REVIEW_SCRIPT = """
+window.pruefseite = {
+  onChange(field, v) {
+    if (field === 'photo_page') { v.dish = ''; v.status = 'ok'; }
+    if (field === 'dish') v.status = 'ok';
+    return v;
+  },
+};
 """
 
 
@@ -289,8 +215,9 @@ def _dish_view(page: Page, box: dict, size: tuple[int, int]) -> str:
     )
 
 
-def _decide_block(r: Recipe, pages: dict[str, Page], folder: Path) -> str:
-    """Klick-Entscheidungen einer Karte: passt/auslassen, Bildseite, eigener Teller."""
+def _photo_picks(r: Recipe, pages: dict[str, Page], folder: Path) -> str:
+    """Breite Auswahl unter der Karte: Bildseite (Nachbarn der Rezeptseite) und eigener Teller."""
+    esc = pruefseite.esc
     anchor = r.time_index
     nearby = sorted(
         (p for p in pages.values() if p.type in PHOTO_TYPES and abs(p.index - anchor) <= NEARBY),
@@ -298,32 +225,33 @@ def _decide_block(r: Recipe, pages: dict[str, Page], folder: Path) -> str:
     )
     if r.photo_page and r.photo_page in pages and pages[r.photo_page] not in nearby:
         nearby.append(pages[r.photo_page])
-    photos = ["<button data-photo=''>kein Foto</button>"]
+
+    def tag(on: bool) -> str:
+        return "<span class='tag'>Empfehlung</span>" if on else ""
+
+    photos = [f"<button data-field='photo_page' data-value=''>kein Foto{tag(not r.photo_page)}</button>"]
     dishes = []
     for p in nearby:
         photos.append(
-            f"<button data-photo='{p.label}'><img loading='lazy' src='{html.escape(p.preview)}' alt=''>{p.label}</button>"
+            f"<button data-field='photo_page' data-value='{p.label}'><img loading='lazy' src='{esc(p.preview)}' alt=''>"
+            f"{p.label}{tag(p.label == r.photo_page)}</button>"
         )
         boxes = [d for d in p.analysis.get("dishes") or [] if d.get("bbox")]
         if len(boxes) >= 2:
             size = _photo_size(p, folder)
+            mine = r.dish if p.label == r.photo_page else None
             buttons = "".join(
-                f"<button data-dish='{i}'>{_dish_view(p, d['bbox'], size)}"
-                f"{f'Nr. {d["number"]}' if d.get('number') is not None else f'Teller {i}'}</button>"
+                f"<button data-field='dish' data-value='{i}'>{_dish_view(p, d['bbox'], size)}"
+                f"{f'Nr. {d["number"]}' if d.get('number') is not None else f'Teller {i}'}{tag(i == mine)}</button>"
                 for i, d in enumerate(p.analysis["dishes"], 1)
                 if d.get("bbox")
             )
             dishes.append(
-                f"<div class='pick dishes' data-for='{p.label}' hidden><span class='label'>Teller:</span>"
-                f"<button data-dish=''>ganzes Foto</button>{buttons}</div>"
+                f"<div class='pick' data-show-when='photo_page={p.label}'><span class='label'>Teller:</span>"
+                f"<button data-field='dish' data-value=''>ganzes Foto{tag(p.label == r.photo_page and not mine)}</button>"
+                f"{buttons}</div>"
             )
-    status = SKIP_STATUS if r.status == SKIP_STATUS else "ok"
-    return (
-        f"<div class='decide' data-id='{r.id}' data-check='{int(r.status == 'check')}' data-status='{status}' "
-        f"data-photo='{r.photo_page or ''}' data-dish='{r.dish or ''}'>"
-        "<div class='verdict'><button data-act='ok'>✓ passt</button><button data-act='skip'>⊘ auslassen</button></div>"
-        f"<div class='pick'><span class='label'>Foto:</span>{''.join(photos)}</div>{''.join(dishes)}</div>"
-    )
+    return f"<div class='pick'><span class='label'>Foto:</span>{''.join(photos)}</div>{''.join(dishes)}"
 
 
 def apply_decisions(csv_path: Path, decisions: Path) -> list[str]:
@@ -416,32 +344,44 @@ def _photo_text(r: Recipe) -> str:
 
 
 def _example_card(r: Recipe, pages: dict[str, Page]) -> str:
+    esc = pruefseite.esc
     img = r.crop or (pages[r.photo_page].preview if r.photo_page in pages else pages[r.text_pages[0]].preview)
     number = f"Nr. {r.number} · " if r.number is not None else ""
-    return (
-        f"<div class='example'><span class='badge'>Beispiel · nichts zu tun</span>"
-        f"<a href='{html.escape(img)}' target='_blank'><img loading='lazy' src='{html.escape(img)}' alt=''></a>"
-        f"<b>{html.escape(r.title)}</b><br>{number}S. {r.page_number if r.page_number is not None else '?'} · "
-        f"{html.escape(_photo_text(r))}</div>"
+    return pruefseite.example_card(
+        f"<b>{esc(r.title)}</b><br>{number}S. {r.page_number if r.page_number is not None else '?'} · "
+        f"{esc(_photo_text(r))}",
+        img,
     )
 
 
 def _decision_card(r: Recipe, pages: dict[str, Page], folder: Path) -> str:
     advice = [x.removeprefix("Empfehlung: ") for x in r.reasons if x.startswith("Empfehlung: ")]
     questions = [x for x in r.reasons if not x.startswith("Empfehlung: ")]
-    figures = [_figure(pages[label]) for label in r.text_pages if label in pages]
-    if r.photo_page and r.photo_page not in r.text_pages and r.photo_page in pages:
-        figures.append(_figure(pages[r.photo_page]))
+    labels = list(r.text_pages)
+    if r.photo_page and r.photo_page not in labels:
+        labels.append(r.photo_page)
+    figures = [pruefseite.figure(pages[x].preview, _caption(pages[x])) for x in labels if x in pages]
     if r.crop and r.photo_page in pages:
-        figures.append(_crop_figure(r.crop, pages[r.photo_page]))
-    page = f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
-    return (
-        f"<div class='card decision'><div class='meta'><span class='id'>{r.id}</span><br>"
-        f"<b>{html.escape(r.title)}</b><br>{page}"
-        + "".join(f"<p class='question'><b>Frage:</b> {html.escape(q)}</p>" for q in questions)
-        + "".join(f"<p class='advice'><b>Meine Empfehlung:</b> {html.escape(a)}</p>" for a in advice)
-        + f"</div><div class='thumbs'>{''.join(figures)}</div>{_decide_block(r, pages, folder)}</div>"
+        figures.append(pruefseite.figure(r.crop, f"Zuschnitt aus {r.photo_page}", "photo"))
+    status = SKIP_STATUS if r.status == SKIP_STATUS else "ok"
+    choices = [("ok", "Passt – so übernehmen"), (SKIP_STATUS, "Auslassen – nicht importieren")]
+    return pruefseite.decision_card(
+        key=r.id,
+        fixed={"recipe_id": r.id},
+        default={"status": status, "photo_page": r.photo_page or "", "dish": str(r.dish or "")},
+        head=pruefseite.card_head(
+            r.id, r.title, f"S. {r.page_number}" if r.page_number is not None else "ohne Seitenzahl"
+        ),
+        body="".join(pruefseite.question(q) for q in questions)
+        + "".join(pruefseite.advice(a) for a in advice)
+        + pruefseite.options("status", choices, status),
+        figures="".join(figures),
+        below=_photo_picks(r, pages, folder),
     )
+
+
+def _caption(page: Page) -> str:
+    return page.label + (f" · S. {page.number}" if page.number is not None else "")
 
 
 def _page_head(title: str, extra_style: str = "") -> str:
@@ -456,50 +396,56 @@ def write_html(result: Result, pages: dict[str, Page], album: str, target: Path)
     """Prüfseite: oben nur, was eine Entscheidung braucht (mit vorausgewählter Empfehlung), darunter
     wenige Beispiele zur Kontrolle, alles andere eingeklappt (Nutzerwunsch 03.12.2026). Ohne
     Entscheidung keine Seite (eine alte wird entfernt). Gibt die Zahl der Entscheidungen zurück."""
+    esc = pruefseite.esc
     recipes = sorted(result.recipes, key=lambda r: (r.page_number is None, r.page_number or 0, r.time_index))
     decisions = [r for r in recipes if r.status == "check"]
     if not decisions:
         target.unlink(missing_ok=True)
         return 0
-    examples = _examples(recipes)
-    parts = [_page_head(f"Prüfung {album}", DECIDE_STYLE), f"<h1>Zuordnung prüfen – {html.escape(album)}</h1>"]
-    parts.append(
-        f"<div class='status todo' id=progress><b>{len(decisions)} "
-        f"{'Rezept braucht' if len(decisions) == 1 else 'Rezepte brauchen'} deine Entscheidung.</b> "
-        "<span id=count></span><button id=download>Fertig – review-freigabe.csv herunterladen</button>"
-        "<span class='summary'>Meine Empfehlung ist vorausgewählt. Klick nur, wo du anderer Meinung bist.</span></div>"
-        f"<h2>Deine Entscheidung <span class='count'>({len(decisions)})</span></h2>"
-    )
+    parts = [
+        pruefseite.page_head(
+            "Zuordnung prüfen",
+            kind="review",
+            album=album,
+            file=DECISIONS_FILE,
+            columns=REVIEW_COLUMNS,
+            extra_style=REVIEW_STYLE,
+        ),
+        pruefseite.status_box(len(decisions), "Rezept", "Rezepte"),
+        pruefseite.heading("Deine Entscheidung", f"({len(decisions)})"),
+    ]
     parts += [_decision_card(r, pages, target.parent) for r in decisions]
-    parts.append(
-        "<h2>Beispiele <span class='count'>– nur zum Ansehen, nichts zu tun</span></h2><div class='examples'>"
-        + "".join(_example_card(r, pages) for r in examples)
-        + "</div>"
-    )
+    parts.append(pruefseite.examples([_example_card(r, pages) for r in _examples(recipes)]))
     rows = "".join(
-        f"<tr><td>{r.id}</td><td>{html.escape(r.title)}</td><td>S. {r.page_number if r.page_number is not None else '?'}</td>"
-        f"<td>{html.escape(_photo_text(r)) if r.status != SKIP_STATUS else 'ausgelassen'}</td></tr>"
+        f"<tr><td>{r.id}</td><td>{esc(r.title)}</td><td>S. {r.page_number if r.page_number is not None else '?'}</td>"
+        f"<td>{esc(_photo_text(r)) if r.status != SKIP_STATUS else 'ausgelassen'}</td></tr>"
         for r in recipes
     )
     extra = []
     if result.unassigned_photos:
         extra.append(
-            "<h3>Fotos ohne Rezept</h3><div class='grid'>"
-            + "".join(_figure(pages[u["page"]]) for u in result.unassigned_photos if u["page"] in pages)
+            "<h3>Fotos ohne Rezept</h3><div class='figures'>"
+            + "".join(
+                pruefseite.figure(pages[u["page"]].preview, _caption(pages[u["page"]]))
+                for u in result.unassigned_photos
+                if u["page"] in pages
+            )
             + "</div>"
         )
     if result.other_pages:
         extra.append(
-            "<h3>Keine Rezeptseiten</h3><div class='grid'>"
-            + "".join(_figure(pages[label]) for label in result.other_pages if label in pages)
+            "<h3>Keine Rezeptseiten</h3><div class='figures'>"
+            + "".join(pruefseite.figure(pages[x].preview, _caption(pages[x])) for x in result.other_pages if x in pages)
             + "</div>"
         )
     parts.append(
-        f"<details><summary>Alle {len(recipes)} Rezepte, Fotos ohne Rezept, fehlende Seiten</summary>"
-        f"<p class='summary'>Nicht fotografierte Seiten: {_ranges(result.missing_page_numbers) or 'keine'}</p>"
-        f"<table class='all'>{rows}</table>{''.join(extra)}</details>"
+        pruefseite.rest(
+            f"Alle {len(recipes)} Rezepte, Fotos ohne Rezept, fehlende Seiten",
+            f"<p class='muted'>Nicht fotografierte Seiten: {_ranges(result.missing_page_numbers) or 'keine'}</p>"
+            f"<table class='all'>{rows}</table>{''.join(extra)}",
+        )
     )
-    parts.append(f"<script>{LIGHTBOX_SCRIPT}{DECIDE_SCRIPT}</script></body></html>")
+    parts.append(pruefseite.page_end(DECISIONS_FILE, REVIEW_SCRIPT))
     target.write_text("\n".join(parts))
     return len(decisions)
 

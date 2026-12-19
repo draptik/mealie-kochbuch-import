@@ -25,6 +25,7 @@ from . import (
     names,
     newfoods,
     planning,
+    pruefseite,
     reparse,
     review,
     rotate,
@@ -250,6 +251,21 @@ def cmd_review_decisions(settings: Settings, args) -> None:
     for line in review.apply_decisions(folder / "recipes.csv", args.datei):
         print(line)
     cmd_group(settings, args)
+
+
+def cmd_freigabe(settings: Settings, args) -> None:
+    """Heruntergeladene Freigabe einer Prüfseite übernehmen; die Seite erkennt der Dateiname."""
+    datei = args.datei or pruefseite.newest_download(Path.home() / "Downloads")
+    if datei is None or not datei.exists():
+        raise SystemExit(f"{datei or 'Keine *-freigabe.csv im Downloadordner'} - auf der Prüfseite herunterladen")
+    kind = pruefseite.kind_of(datei.name)
+    print(f"Freigabe: {datei} ({kind or 'unbekannt'})")
+    if kind == "review":
+        cmd_review_decisions(settings, argparse.Namespace(album=args.album, datei=datei, vorschlag_uebernehmen=False))
+    elif kind == "pruefung":
+        cmd_review_foods(settings, argparse.Namespace(album=args.album, apply=str(datei)))
+    else:
+        raise SystemExit(f"{datei.name}: Freigabe dieser Seite wird (noch) nicht unterstützt")
 
 
 def _compare_suggestion(folder: Path, take: bool) -> None:
@@ -1013,6 +1029,9 @@ def main() -> None:
     p = sub.add_parser("review-freigabe", help="Klick-Entscheidungen aus review.html in recipes.csv übernehmen")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("datei", type=Path, help="heruntergeladene review-freigabe.csv")
+    p = sub.add_parser("freigabe", help="heruntergeladene Freigabe einer Prüfseite übernehmen (Seite am Dateinamen)")
+    p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
+    p.add_argument("datei", type=Path, nargs="?", help="Freigabedatei; ohne Angabe die jüngste im Downloadordner")
     p = sub.add_parser("import", help="Rezepte aus recipes.csv nach Mealie importieren (kostet)")
     p.add_argument("album", help="Albumname in Immich, z. B. 'Kochbuch: Pilot'")
     p.add_argument("--dry-run", action="store_true", help="nur anzeigen, was angelegt würde")
@@ -1142,6 +1161,7 @@ def main() -> None:
         "analyze": cmd_analyze,
         "group": cmd_group,
         "review-freigabe": cmd_review_decisions,
+        "freigabe": cmd_freigabe,
         "run": cmd_run,
         "import": cmd_import,
         "rollback": cmd_rollback,

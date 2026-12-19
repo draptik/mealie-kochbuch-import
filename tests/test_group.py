@@ -515,7 +515,7 @@ def test_review_page_has_click_choices(tmp_path):
     soup.reasons.append("Empfehlung: passt - geprüft")
     review.write_html(result, by_label, "Testbuch", tmp_path / "review.html")
     page = (tmp_path / "review.html").read_text()
-    assert "data-act='ok'" in page and "data-photo='P002'" in page and "review-freigabe.csv" in page
+    assert "data-field='status' value='ok'" in page and "data-value='P002'" in page and "review-freigabe.csv" in page
     assert "<b>Frage:</b> Foto unsicher" in page and "<b>Meine Empfehlung:</b> passt - geprüft" in page
 
 
