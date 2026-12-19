@@ -1063,3 +1063,12 @@ def test_inflected_food_in_a_line_uses_the_existing_food():
     (pepper,) = ingredients.structured_ingredients(mealie, [{"note": line}])
     assert pepper["food"]["id"] == "food-schwarzer Pfeffer"
     assert mealie.created_foods == []
+
+
+def test_decimal_comma_survives_alternative():
+    # Ottolenghi Comfort R096: „in 1,5 cm große Würfel“ wurde zu „in 1, 5 cm …“
+    line = "200 g weiße Rübchen (oder ¼ Steckrübe), geschält und in 1,5 cm große Würfel geschnitten (200 g)"
+    note = "geschält und in 1,5 cm große Würfel geschnitten (200 g)"
+    assert ingredients._with_alternative(note, line) == (
+        "geschält und in 1,5 cm große Würfel geschnitten (200 g), oder ¼ Steckrübe"
+    )

@@ -104,7 +104,9 @@ def _with_alternative(note: str, line: str) -> str:
     else:
         return note
     # Teile, die der Parser vom Anfang der Alternative behalten hat ("einige; z. B."), fallen weg
-    kept = [p for p in re.split(r"\s*[;,]\s*", note) if p and p.casefold() not in alternative.casefold()]
+    # Dezimalkomma („1,5 cm“) trennt nicht
+    parts = re.split(r"\s*;\s*|\s*(?<!\d),\s*|\s*,(?!\d)\s*", note)
+    kept = [p for p in parts if p and p.casefold() not in alternative.casefold()]
     return ", ".join([*kept, alternative])
 
 
