@@ -49,7 +49,10 @@ im Kurzablauf und Abschnitt 4.
 ## Gelesene Texte (Einleitungen, Notizen)
 
 Bildmodell und Mealies KI verlesen sich beide. Jeden Wortunterschied zwischen den Lesungen
-**gegen das Seitenfoto** prüfen (Vorschaubild lesen), Korrektur in `descriptions.csv`. Auf
+**gegen das Seitenfoto** prüfen (Vorschaubild lesen), Korrektur in `descriptions.csv`. Was ich am
+Foto klären konnte, ist keine Frage. Nur echte Zweifel als `recipe_id,reason` in
+`description_hints.csv`; dann `descriptions` erneut (liest aus dem Zwischenspeicher, kostet nichts)
+und `beschreibungen.html` öffnen. Fremde Zeichen fragt die Seite von selbst ab - vorher beheben. Auf
 Sammelseiten verwechselt das Modell gern Einleitung und Zubereitung; gedruckte Herkunftsangaben
 gehören dazu, typografische Apostrophe (’) wie im Buch.
 
